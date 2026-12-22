@@ -68,7 +68,8 @@ object HaModel {
     private val DETECTORS = setOf("door", "window", "garage_door", "opening", "lock", "motion", "occupancy", "presence", "smoke", "gas", "carbon_monoxide", "moisture", "tamper", "safety")
     /** Covers that only let light in or out. Anything else might be a way into the house. */
     private val SOFT_COVERS = setOf("blind", "curtain", "shade", "shutter", "awning")
-    private val WAY_IN = Regex("\\b(doors?|gates?|garage|locks?|unlock|alarm|disarm)\\b", RegexOption.IGNORE_CASE)
+    /** Matched inside words too ("Frontdoor"). Asking once too often is fine; not asking is not. */
+    private val WAY_IN = Regex("(?<!\\bin)(?<!\\bout)door|gate|garage|(?<!\\bc)(?<!\\bb)lock|alarm|disarm|latch|bolt|entry", RegexOption.IGNORE_CASE)
 
     fun shown(e: HaEntity): Boolean = when (e.domain) {
         "sensor" -> e.kind in SENSORS
@@ -90,18 +91,18 @@ object HaModel {
     private fun soundsLikeWayIn(e: HaEntity) = WAY_IN.containsMatchIn(e.name) || WAY_IN.containsMatchIn(e.id.substringAfter('.').replace('_', ' '))
 
     /** What one tap does. Null when there is nothing to switch (a sensor), or it can't be reached. */
-    fun tap(e: HaEntity): HaAction? {
+    fun tap(e: HaEntity, find: (String) -> HaEntity? = { null }): HaAction? {
         if (!e.available) return null
         val on = e.isOn
         return when (e.domain) {
             "light", "fan" -> HaAction(e.domain, if (on) "turn_off" else "turn_on", e.id)
             "switch", "input_boolean" -> HaAction(e.domain, if (on) "turn_off" else "turn_on", e.id,
-                question = if (soundsLikeWayIn(e)) "Switch ${e.name} ${if (on) "off" else "on"}?" else null)
+                question = switchQuestion(e))
             "cover" -> HaAction("cover", if (on) "close_cover" else "open_cover", e.id, question = coverQuestion(e, if (on) "Close" else "Open"))
             "lock" -> HaAction("lock", if (on) "lock" else "unlock", e.id, question = "${if (on) "Lock" else "Unlock"} ${e.name}?")
             "media_player" -> HaAction("media_player", "media_play_pause", e.id)
             // A scene lists what it changes, so only ask when a lock, a door or an alarm is among it.
-            "scene" -> HaAction("scene", "turn_on", e.id, question = if (sceneTouchesWayIn(e)) if (e.list("entity_id").isEmpty()) "Run ${e.name}?" else "Run ${e.name}? It may change a lock, a door or an alarm." else null)
+            "scene" -> HaAction("scene", "turn_on", e.id, question = if (!sceneIsHarmless(e, find)) if (e.list("entity_id").isEmpty()) "Run ${e.name}?" else "Run ${e.name}? It may change a lock, a door or an alarm." else null)
             // What a script or button does can't be seen from here, so it is always asked.
             "script" -> HaAction("script", "turn_on", e.id, question = "Run ${e.name}?")
             "button" -> HaAction("button", "press", e.id, question = "Press ${e.name}?")
@@ -111,12 +112,18 @@ object HaModel {
 
     private fun coverQuestion(e: HaEntity, verb: String) = if (e.kind in SOFT_COVERS && !soundsLikeWayIn(e)) null else "$verb ${e.name}?"
 
-    private fun sceneTouchesWayIn(e: HaEntity): Boolean {
+    private fun switchQuestion(e: HaEntity) = if (soundsLikeWayIn(e)) "Switch ${e.name} ${if (e.isOn) "off" else "on"}?" else null
+
+    /** Only when everything in it is known and none of it would ask by itself. Scenes from another hub don't say what they change. */
+    private fun sceneIsHarmless(e: HaEntity, find: (String) -> HaEntity?): Boolean {
         val touched = e.list("entity_id")
-        // Scenes that come from another hub don't say what they change, so those are asked too.
-        return touched.isEmpty() || soundsLikeWayIn(e) || touched.any { id ->
-            val d = id.substringBefore('.')
-            d == "lock" || d == "alarm_control_panel" || d == "cover" || d == "script" || d == "button" || WAY_IN.containsMatchIn(id.substringAfter('.').replace('_', ' '))
+        return touched.isNotEmpty() && !soundsLikeWayIn(e) && touched.all { id ->
+            when (id.substringBefore('.')) {
+                "light", "fan", "media_player", "climate" -> true
+                "switch", "input_boolean" -> find(id)?.let { switchQuestion(it) == null } ?: false
+                "cover" -> find(id)?.let { coverQuestion(it, "Move") == null } ?: false
+                else -> false
+            }
         }
     }
 

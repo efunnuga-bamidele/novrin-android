@@ -73,15 +73,32 @@ import com.dele.ascend.home.HaAuth
 import com.dele.ascend.home.HaEntity
 import com.dele.ascend.home.HaModel
 import com.dele.ascend.home.HomeAssistant
-import com.dele.ascend.home.HomeAssistant.Status
+import com.dele.ascend.home.HaLink.Status
 import kotlinx.coroutines.launch
 
 private const val HA_APP = "io.homeassistant.companion.android"
+
+/** My Home over the whole screen, for the layouts without the Novrin menu. */
+@Composable
+fun MyHomeOverlay(vm: LauncherViewModel, glass: Boolean, onClose: () -> Unit) {
+    var sockets by remember { mutableStateOf(false) }
+    if (sockets) { SmartHomeOverlay(glass) { sockets = false }; return }
+    androidx.activity.compose.BackHandler { onClose() }
+    Box(Modifier.fillMaxSize().background(Sys.Bg).clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}) {
+        if (glass) GlassWallpaper()
+        Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+            GlassButton("Back to home", Modifier.padding(start = 20.dp, top = 12.dp), onClick = onClose)
+            MyHomePage(vm) { sockets = true }
+        }
+    }
+}
 
 /** My Home: your rooms from Home Assistant, live. */
 @Composable
 fun MyHomePage(vm: LauncherViewModel, onSockets: () -> Unit) {
     val ha = HomeAssistant
+    val ctx = LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { SmartHome.init(ctx) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).pageSpace(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         when (ha.status) {
             Status.NOT_SET_UP -> HomeSetup(vm)
@@ -95,15 +112,14 @@ fun MyHomePage(vm: LauncherViewModel, onSockets: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomeFooter(vm: LauncherViewModel, onSockets: () -> Unit) {
-    val scope = rememberCoroutineScope()
     var leaving by remember { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (SmartHome.linked) GlassButton("Sockets added to Novrin", onClick = onSockets)
+        GlassButton(if (SmartHome.linked) "Sockets added to Novrin" else "Add sockets without Home Assistant", onClick = onSockets)
         if (HomeAssistant.linked) GlassButton("Disconnect Home Assistant") { leaving = true }
     }
     Spacer(Modifier.height(8.dp))
     if (leaving) AskDialog("Disconnect Home Assistant?", "Novrin forgets the address and your sign-in. Nothing in your home changes.", "Disconnect", { leaving = false }) {
-        scope.launch { HomeAssistant.signOut(); vm.systemMessage = "Home Assistant is disconnected" }
+        HomeAssistant.signOut(); vm.systemMessage = "Home Assistant is disconnected"
     }
 }
 
@@ -152,6 +168,12 @@ private fun HomeRooms(vm: LauncherViewModel) {
         Text(ha.problem + " Novrin keeps trying." + if (rooms.isNotEmpty()) " Below is how things were before." else "", color = Sys.Text, fontSize = 15.sp, lineHeight = 21.sp)
         GlassButton("Try again now", bright = true) { ha.retry() }
     }
+    if (ha.status == Status.OTHER_NETWORK) Column(Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(18.dp), strong = true).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("This isn't the network you signed in on", color = Color(0xFFFFC857), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text("To keep your sign-in safe, Novrin only connects to ${short(ha.address)} on your home network. If you are at home and only your router changed, connect here.",
+            color = Sys.Text, fontSize = 15.sp, lineHeight = 21.sp)
+        GlassButton("I'm at home, connect") { ha.trustThisNetwork() }
+    }
     if (rooms.isEmpty()) {
         if (ha.live) Text("Home Assistant has no lights, switches or other devices to show yet.", color = Sys.Dim, fontSize = 15.sp)
         return
@@ -164,7 +186,7 @@ private fun HomeRooms(vm: LauncherViewModel) {
         Text("Scenes", color = Sys.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ha.scenes.mapNotNull { ha.entities[it] }.forEach { s ->
-                GlassButton(s.name) { if (ha.live) HaModel.tap(s)?.let(run) else vm.systemMessage = "Home Assistant isn't connected right now." }
+                GlassButton(s.name) { if (ha.live) HaModel.tap(s) { ha.entities[it] }?.let(run) else vm.systemMessage = "Home Assistant isn't connected right now." }
             }
         }
     }
@@ -270,6 +292,7 @@ fun HomeQuickList(onOpen: (() -> Unit)?) {
     when (ha.status) {
         Status.SIGN_IN -> Text("Home Assistant needs you to sign in again.", color = Sys.Text, fontSize = 14.sp)
         Status.UNREACHABLE -> Text("Can't reach your home right now.", color = Sys.Text, fontSize = 14.sp)
+        Status.OTHER_NETWORK -> Text("You are away from your home network.", color = Sys.Text, fontSize = 14.sp)
         Status.CONNECTING -> Text("Connecting…", color = Sys.Dim, fontSize = 14.sp)
         else -> {
             val all = ha.rooms.flatMap { it.entities }.mapNotNull { ha.entities[it] }
@@ -292,13 +315,16 @@ fun HomeQuickList(onOpen: (() -> Unit)?) {
         modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onOpen() }.padding(4.dp))
 }
 
+/** The address without http://, but only when it still means the same when read back. */
+private fun short(base: String) = base.removePrefix("http://").takeIf { (HaAddress.parse(it) as? HaAddress.Ok)?.base == base } ?: base
+
 // ── Setting up ───────────────────────────────────────────────────
 
 @Composable
 private fun HomeSetup(vm: LauncherViewModel, known: String = "", problem: String = "") {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var address by rememberSaveable { mutableStateOf(known.substringAfter("http://")) }
+    var address by rememberSaveable { mutableStateOf(short(known)) }
     var note by remember { mutableStateOf(problem) }
     var useToken by rememberSaveable { mutableStateOf(false) }
     var token by remember { mutableStateOf("") } // never saved with the screen
@@ -328,7 +354,7 @@ private fun HomeSetup(vm: LauncherViewModel, known: String = "", problem: String
             HomeAssistant.found.forEach { base ->
                 val chosen = (HaAddress.parse(address) as? HaAddress.Ok)?.base == base
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Sys.Text.copy(alpha = if (chosen) 0.18f else 0.08f))
-                    .clickable(role = Role.Button) { address = base.substringAfter("http://"); note = "" }.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                    .clickable(role = Role.Button) { address = short(base); note = "" }.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     AIcon(if (chosen) "check" else "wifi", Sys.Cyan, 22.dp)
                     Column(Modifier.weight(1f)) {

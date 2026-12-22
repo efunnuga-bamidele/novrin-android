@@ -1,140 +1,94 @@
 package com.dele.ascend.home
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.dele.ascend.home.HaLink.Status
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import java.net.SocketTimeoutException
 
 /** My Home: the live picture of your Home Assistant, shared by the home card, the My Home page and standby. */
 object HomeAssistant {
-    enum class Status { NOT_SET_UP, CONNECTING, LIVE, UNREACHABLE, SIGN_IN }
-
-    var status by mutableStateOf(Status.NOT_SET_UP); private set
-    /** Why it can't be reached, or why you need to sign in again. */
-    var problem by mutableStateOf(""); private set
-    var address by mutableStateOf(""); private set
-    val entities = mutableStateMapOf<String, HaEntity>()
-    var rooms by mutableStateOf<List<HaRoom>>(emptyList()); private set
-    var scenes by mutableStateOf<List<String>>(emptyList()); private set
-    /** Home Assistants that announce themselves on this Wi-Fi. */
-    val found = mutableStateListOf<String>()
-
-    val linked: Boolean get() = status != Status.NOT_SET_UP
-    val live: Boolean get() = status == Status.LIVE
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val http by lazy { HaAuth.http() }
     private val auth by lazy { HaAuth(http) }
+    private val link by lazy { HaLink(scope, http) }
+    private var app: Context? = null
     private var store: HaStore? = null
     private var signIn: HaSignIn? = null
-    private var registry = HaRegistry()
-    private var client: HaClient? = null
-    private var loop: Job? = null
     private var leaving: Job? = null
-    private val nudge = Channel<Unit>(Channel.CONFLATED)
+
+    val status: Status get() = link.status
+    /** Why it can't be reached, or why you need to sign in again. */
+    val problem: String get() = link.problem
+    val entities get() = link.entities
+    val rooms get() = link.rooms
+    val scenes get() = link.scenes
+    val linked: Boolean get() = status != Status.NOT_SET_UP
+    val live: Boolean get() = status == Status.LIVE
+    var address by mutableStateOf(""); private set
+    /** Home Assistants that announce themselves on this Wi-Fi. */
+    val found = mutableStateListOf<String>()
 
     /** The home screen is showing: connect, and stay connected. */
     fun onVisible(ctx: Context) {
+        app = ctx.applicationContext
         leaving?.cancel()
         val s = store ?: HaStore(ctx).also { store = it }
-        if (signIn == null) {
-            signIn = s.load()
-            signIn?.let { address = it.base; status = Status.CONNECTING }
-        }
-        start()
-        nudge.trySend(Unit)
+        if (signIn == null) s.load()?.let { signIn = it; address = it.base; link.use(it, allowed = atHome(it)) }
+        else retry()
     }
 
     /** Another app is in front: let go after a minute, so the tablet can rest. */
     fun onHidden() {
         leaving?.cancel()
-        leaving = scope.launch { delay(60_000); stop(); if (linked && status != Status.SIGN_IN) status = Status.CONNECTING }
-    }
-
-    private suspend fun stop() { loop?.cancelAndJoin(); loop = null }
-
-    private fun start() {
-        val s = signIn ?: return
-        if (loop?.isActive == true || status == Status.SIGN_IN) return
-        loop = scope.launch { keepConnected(s) }
+        leaving = scope.launch { delay(60_000); link.stop() }
     }
 
     /** Try again now, instead of waiting for the next try. */
-    fun retry() { if (status == Status.UNREACHABLE) status = Status.CONNECTING; start(); nudge.trySend(Unit) }
+    fun retry() { signIn?.let { link.start(allowed = atHome(it)) } }
 
-    private suspend fun keepConnected(s: HaSignIn) {
-        var tries = 0
-        while (true) {
-            val ended = Channel<Throwable>(Channel.CONFLATED)
-            var wasLive = false
-            val me = Any(); connection = me
-            // Handed to the main thread in order, and dropped once this connection is no longer the current one.
-            fun post(f: () -> Unit) { scope.launch { if (connection === me) f() } }
-            var patience: Job? = null
-            val reason: Throwable = try {
-                val access = if (s.refresh) withContext(Dispatchers.IO) { auth.refresh(s.base, s.secret).access } else s.secret
-                patience = scope.launch { delay(25_000); if (!wasLive) ended.trySend(SocketTimeoutException()) }
-                val c = HaClient(http, s.base, access, object : HaClient.Listener {
-                    override fun onStates(states: List<HaEntity>) = post {
-                        val now = states.associateBy { it.id }
-                        entities.keys.toList().filter { it !in now }.forEach { entities.remove(it) }
-                        entities.putAll(now)
-                        arrange(); wasLive = true; problem = ""; status = Status.LIVE
-                    }
-                    override fun onChanged(id: String, entity: HaEntity?) = post {
-                        val isNew = id !in entities
-                        if (entity == null) entities.remove(id) else entities[id] = entity
-                        if (isNew || entity == null) arrange()
-                    }
-                    override fun onRegistry(registry: HaRegistry) = post { this@HomeAssistant.registry = registry; arrange() }
-                    override fun onClosed(reason: Throwable) { ended.trySend(reason) }
-                })
-                client = c
-                c.connect()
-                ended.receive()
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) { e }
-            finally { patience?.cancel(); client?.close(); client = null; connection = null }
-            problem = haProblem(reason, s.base)
-            if (reason is HaSignInException) { status = Status.SIGN_IN; return }
-            status = Status.UNREACHABLE
-            if (wasLive) tries = 0
-            while (nudge.tryReceive().isSuccess) Unit
-            withTimeoutOrNull(WAITS[tries.coerceAtMost(WAITS.lastIndex)] * 1000L) { nudge.receive() }
-            tries++
+    /** You said this network is fine too: remember it and connect. */
+    fun trustThisNetwork() {
+        val s = signIn?.copy(network = networkNow()) ?: return
+        signIn = s
+        scope.launch { withContext(Dispatchers.IO) { store?.save(s) }; link.use(s) }
+    }
+
+    /**
+     * A plain http address is only used on the network where you signed in. Another Wi-Fi can have something else
+     * at the same address, and it would be handed your sign-in. An https address proves who it is, so it works anywhere.
+     */
+    private fun atHome(s: HaSignIn) = s.base.startsWith("https://") || (s.network.isNotEmpty() && s.network == networkNow())
+
+    /** What this Wi-Fi or cable network looks like: its router, name servers and local name. Works under a VPN too. */
+    private fun networkNow(): String = runCatching {
+        val cm = app!!.getSystemService(ConnectivityManager::class.java)
+        @Suppress("DEPRECATION")
+        cm.allNetworks.firstNotNullOfOrNull { n ->
+            val c = cm.getNetworkCapabilities(n) ?: return@firstNotNullOfOrNull null
+            val local = c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+            if (!local || c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return@firstNotNullOfOrNull null
+            val p = cm.getLinkProperties(n) ?: return@firstNotNullOfOrNull null
+            val v4 = p.dnsServers.mapNotNull { it.hostAddress }.filter { ':' !in it }.sorted()
+            val router = p.routes.filter { it.isDefaultRoute }.mapNotNull { it.gateway?.hostAddress }.filter { ':' !in it }.sorted()
+            "$router $v4 ${p.domains.orEmpty()}"
         }
-    }
-    private var connection: Any? = null
-    private val WAITS = listOf(2, 5, 10, 30, 60)
+    }.getOrNull().orEmpty()
 
-    private fun arrange() {
-        rooms = HaModel.rooms(entities.values, registry)
-        scenes = HaModel.scenes(entities.values, registry).map { it.id }
-    }
-
-    /** Runs [action]. Anything with a question is refused until you have said yes to it. */
-    fun run(action: HaAction, confirmed: Boolean = false, done: (String?) -> Unit) {
-        if (action.question != null && !confirmed) { done("Please confirm first."); return }
-        val c = client
-        if (c == null || !live) { done("Home Assistant isn't connected right now."); return }
-        c.call(action) { error -> scope.launch { done(error) } }
-    }
+    fun run(action: HaAction, confirmed: Boolean = false, done: (String?) -> Unit) = link.run(action, confirmed, done)
 
     fun attempt(base: String) = HaAuth.Attempt(base)
 
@@ -142,30 +96,26 @@ object HomeAssistant {
     suspend fun finish(attempt: HaAuth.Attempt, code: String): String? = try {
         val t = withContext(Dispatchers.IO) { auth.exchange(attempt, code) }
         if (t.refresh == null) "Home Assistant didn't give a lasting sign-in. Please try again."
-        else { use(HaSignIn(attempt.base, t.refresh, true)); null }
-    } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; haProblem(e, attempt.base) }
+        else { use(HaSignIn(attempt.base, t.refresh, true, networkNow())); null }
+    } catch (e: Exception) { if (e is CancellationException) throw e; haProblem(e, attempt.base) }
 
     /** Uses a long-lived token you made in Home Assistant. */
-    suspend fun useToken(base: String, token: String) = use(HaSignIn(base, token.trim(), false))
+    suspend fun useToken(base: String, token: String) = use(HaSignIn(base, token.trim(), false, networkNow()))
 
     private suspend fun use(s: HaSignIn) {
-        stop()
         withContext(Dispatchers.IO) { store?.save(s) }
-        signIn = s; address = s.base; problem = ""; registry = HaRegistry(); entities.clear(); arrange()
-        status = Status.CONNECTING
-        start()
+        signIn = s; address = s.base
+        link.use(s)
     }
 
-    /** Forgets the sign-in here, and tells Home Assistant to cancel it when that is possible. */
-    suspend fun signOut() {
+    /** Forgets the sign-in here first, then asks Home Assistant to cancel it. It finishes even if you leave the page. */
+    fun signOut() {
         val s = signIn
-        stop()
-        signIn = null; address = ""; problem = ""; registry = HaRegistry(); entities.clear(); arrange()
-        status = Status.NOT_SET_UP
-        withContext(Dispatchers.IO) {
-            store?.clear()
-            if (s != null && s.refresh) runCatching { auth.revoke(s.base, s.secret) }
-        }
+        store?.clear()
+        signIn = null; address = ""
+        val home = s != null && atHome(s)
+        link.forget()
+        if (s != null && s.refresh && home) scope.launch(Dispatchers.IO) { runCatching { auth.revoke(s.base, s.secret) } }
     }
 
     /** Looks for Home Assistant on this Wi-Fi until the returned function is called. */

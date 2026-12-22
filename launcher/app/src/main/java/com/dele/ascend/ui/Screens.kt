@@ -320,7 +320,7 @@ fun AscendApp(vm: LauncherViewModel, actions: HostActions) {
     if (managePlaces) PlacesDialog(vm) { managePlaces = false }
     if (vm.showPenPad) PenPad { vm.showPenPad = false }
     if (pages) Unit // shown as a page above
-    else if (hub == "smart") SmartHomeOverlay(Sys.desk && Glass.active(vm.osStyle) && vm.wallpaperMode == "THEME") { hub = "" }
+    else if (hub == "smart") MyHomeOverlay(vm, Sys.desk && Glass.active(vm.osStyle) && vm.wallpaperMode == "THEME") { hub = "" }
     else if (hub.isNotEmpty()) HubSheet(hub, vm, onAsk = { ask = it }, onSettings = { showControl = true }, onProgress = {},
         onSplitPicker = { splitPick = true }, onDismiss = { hub = "" })
     if (splitPick || vm.splitFirst != null) SplitPickerDialog(vm, vm.splitFirst) { splitPick = false; vm.splitFirst = null }
@@ -606,6 +606,7 @@ private fun FoldersPage(vm: LauncherViewModel, onLong: (AppEntry) -> Unit, onFol
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).then(pagePadding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (vm.homeLayout == "AEVORA") PageHeader(Section.APPS, "${vm.apps.size} apps on this device")
         SectionTitle(if (mode == Mode.WORK) "Work loadout" else "Home loadout", trailing = "hold & drag to move")
         val loadout = vm.ordered("loadout_${mode.name}", vm.loadout(mode))
         AppGrid(loadout, onClick = { vm.launch(it) }, onLong = onLong,

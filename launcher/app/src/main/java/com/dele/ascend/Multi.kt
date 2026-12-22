@@ -169,6 +169,7 @@ open class ToolActivity : ComponentActivity() {
         if (floating) FloatWin.setup(this)
         val ui: @androidx.compose.runtime.Composable () -> Unit = {
             var tool by rememberSaveable { mutableStateOf(start) }
+            com.dele.ascend.ui.PlainSystemBars()
             Box(Modifier.fillMaxSize().background(Sys.Bg)) {
                 Backdrop()
                 Column(Modifier.fillMaxSize().then(if (floating) Modifier else Modifier.systemBarsPadding()).imePadding().verticalScroll(rememberScrollState()).padding(14.dp)) {

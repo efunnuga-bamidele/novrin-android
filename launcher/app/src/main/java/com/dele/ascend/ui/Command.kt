@@ -421,8 +421,8 @@ private val GALAXY_AI = listOf(
 @Composable
 private fun OpenModeChips(mode: OpenMode, onMode: (OpenMode) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip("▢ Full", highlight = mode == OpenMode.FULL) { onMode(OpenMode.FULL) }
-        Chip("◱ Floating", highlight = mode == OpenMode.FLOAT) { onMode(OpenMode.FLOAT) }
+        Chip(if (Sys.deep) "Full screen" else "▢ Full", highlight = mode == OpenMode.FULL) { onMode(OpenMode.FULL) }
+        Chip(if (Sys.deep) "Floating window" else "◱ Floating", highlight = mode == OpenMode.FLOAT) { onMode(OpenMode.FLOAT) }
     }
 }
 
@@ -523,7 +523,7 @@ fun HubContent(
         }
         "field" -> {
             val on = vm.shiftStart > 0L
-            ActionLine(if (on) "⏹  End shift (${vm.shiftToday() / 60} h ${vm.shiftToday() % 60} m today)" else "▶  Start shift") {
+            if (!page) ActionLine(if (on) "⏹  End shift (${vm.shiftToday() / 60} h ${vm.shiftToday() % 60} m today)" else "▶  Start shift") {
                 if (on) vm.endShift() else vm.startShift(); onDone()
             }
             ActionLine("📝  Site note") { onDone(); onAsk("note") }
@@ -948,7 +948,7 @@ private fun BigToggle(icon: String, title: String, sub: String, modifier: Modifi
     val shape = RoundedCornerShape(24.dp)
     Row(modifier.clip(shape).background(Sys.Text.copy(alpha = if (Sys.theme.light) 0.08f else 0.12f)).clickable { onClick() }
         .padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(icon, fontSize = 22.sp)
+        if (Sys.deep) Symbol(icon, 38.dp) else Text(icon, fontSize = 22.sp)
         Spacer(Modifier.width(8.dp))
         Column { Text(title, color = Sys.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold); Text(sub, color = Sys.Dim, fontSize = 11.sp) }
     }

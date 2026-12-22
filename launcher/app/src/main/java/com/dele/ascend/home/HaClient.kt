@@ -123,7 +123,8 @@ class HaClient(private val http: OkHttpClient, private val base: String, private
 
     private fun dropWaiting() {
         val lost = JSONObject().put("success", false).put("error", JSONObject().put("message", "The connection to Home Assistant was lost."))
-        waiting.keys.toList().forEach { waiting.remove(it)?.invoke(lost) }
+        // Not toList(): answers leave this map on another thread, and copying a map that empties meanwhile throws.
+        for (id in waiting.keys) waiting.remove(id)?.invoke(lost)
     }
 
     private fun handle(ws: WebSocket, m: JSONObject) {
@@ -150,7 +151,7 @@ class HaClient(private val http: OkHttpClient, private val base: String, private
         var areas: JSONArray? = null; var devices: JSONArray? = null
         send(JSONObject().put("type", "config/area_registry/list")) { areas = it.optJSONArray("result") }
         send(JSONObject().put("type", "config/device_registry/list")) { devices = it.optJSONArray("result") }
-        send(JSONObject().put("type", "config/entity_registry/list_for_display")) { listener.onRegistry(HaRegistry.of(areas, devices, it.optJSONObject("result"))) }
+        send(JSONObject().put("type", "config/entity_registry/list_for_display")) { if (!over.get()) listener.onRegistry(HaRegistry.of(areas, devices, it.optJSONObject("result"))) }
     }
 
     private fun send(message: JSONObject, answer: (JSONObject) -> Unit) = synchronized(ids) {

@@ -215,8 +215,23 @@ private val SYMBOLS = mapOf(
     "📍" to ("pin" to Palette.PINK), "📸" to ("scan" to Palette.TEAL), "🔒" to ("lock" to Palette.VIOLET),
     "🔔" to ("bell" to Palette.ORANGE), "⚙" to ("gear" to Palette.INDIGO), "📶" to ("wifi" to Palette.BLUE),
     "🔆" to ("sun" to Palette.ORANGE), "🔊" to ("sound" to Palette.PINK), "📺" to ("screen" to Palette.MAGENTA),
+    "ᛒ" to ("bluetooth" to Palette.BLUE), "✈" to ("plane" to Palette.TEAL), "🔗" to ("link" to Palette.VIOLET), "🗄" to ("storage" to Palette.INDIGO),
+    "📦" to ("cube" to Palette.ORANGE), "🔐" to ("shield" to Palette.TEAL), "🕐" to ("clock" to Palette.MAGENTA), "🌐" to ("globe" to Palette.BLUE),
+    "♿" to ("person" to Palette.GREEN), "ℹ" to ("info" to Palette.INDIGO),
     "✎" to ("pen" to Palette.PINK), "◧" to ("split" to Palette.TEAL), "🎨" to ("palette" to Palette.MAGENTA),
 )
+
+/** Status and navigation bar symbols that suit the page behind them, for windows of their own. */
+@Composable
+fun PlainSystemBars() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val light = Sys.theme.light
+    androidx.compose.runtime.SideEffect {
+        val w = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+        w.isNavigationBarContrastEnforced = false
+        androidx.core.view.WindowCompat.getInsetsController(w, view).apply { isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light }
+    }
+}
 
 /** A tile's symbol: a glass emblem in the Novrin look, the plain symbol in the others. */
 @Composable

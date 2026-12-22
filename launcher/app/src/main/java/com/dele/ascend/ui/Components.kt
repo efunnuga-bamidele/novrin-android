@@ -183,13 +183,13 @@ fun Chip(text: String, highlight: Boolean = false, onClick: (() -> Unit)? = null
     var m = Modifier
         .clip(shape)
         .background(if (Sys.deep) Color.White.copy(alpha = 0.13f) else Sys.Panel.copy(alpha = 0.94f))  // solid enough to read over any wallpaper
-        .background(if (highlight) Sys.Cyan.copy(alpha = 0.14f) else Color.Transparent)
+        .background(if (highlight) (if (Sys.deep) Sys.Cyan else Sys.Cyan.copy(alpha = 0.14f)) else Color.Transparent)
         .border(1.dp, if (Sys.theme.pro) {
             if (highlight) Sys.Cyan.copy(alpha = 0.70f) else Sys.Text.copy(alpha = 0.16f)
         } else if (highlight) Sys.Cyan else Sys.CyanDim, shape)
     if (onClick != null) m = m.clickable { onClick() }
     Box(m.padding(horizontal = 14.dp, vertical = 8.dp)) {
-        Text(text, color = if (highlight) Sys.Cyan else Sys.Text, fontFamily = Sys.Mono, fontSize = 12.sp,
+        Text(text, color = if (highlight) (if (Sys.deep) Sys.Bg else Sys.Cyan) else Sys.Text, fontFamily = Sys.Mono, fontSize = if (Sys.deep) 13.sp else 12.sp,
             letterSpacing = if (Sys.theme.pro) 0.sp else 1.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

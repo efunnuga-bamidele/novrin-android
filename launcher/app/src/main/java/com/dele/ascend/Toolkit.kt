@@ -101,7 +101,20 @@ open class WebToolActivity : ComponentActivity() {
             FloatWin.setup(this)
             setContentView(FloatWin.wrap(this, title.toString(), web) {
                 startActivity(WebToolActivity.intent(this, file).setClass(this, WebToolActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish() })
-        } else setContentView(web)
+        } else {
+            // Keep the page clear of the status bar, the navigation bar and the keyboard.
+            val frame = android.widget.FrameLayout(this).apply { setBackgroundColor(0xFF3A1207.toInt()); addView(web) }
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(frame) { v, i ->
+                val b = i.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout() or
+                    androidx.core.view.WindowInsetsCompat.Type.ime())
+                v.setPadding(b.left, b.top, b.right, b.bottom)
+                androidx.core.view.WindowInsetsCompat.CONSUMED
+            }
+            window.isNavigationBarContrastEnforced = false
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+            androidx.core.view.WindowCompat.getInsetsController(window, frame).apply { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false }
+            setContentView(frame)
+        }
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl("file:///android_asset/steam/$file")
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (web.canGoBack()) web.goBack() else finish() }

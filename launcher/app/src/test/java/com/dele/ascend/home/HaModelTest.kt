@@ -47,6 +47,21 @@ class HaModelTest {
         listOf("alarm_disarm", "alarm_arm_away", "alarm_arm_home").forEach { assertNotNull(HaModel.alarm(e("alarm_control_panel.a", "x"), it).question) }
     }
 
+    @Test fun `names written as one word are recognised, clocks and outdoor lights are not`() {
+        listOf("Frontdoor", "Garage2", "Doorlock", "Gate_relay", "Side entry").forEach { assertNotNull(it, HaModel.tap(e("switch.x", "off", """{"friendly_name":"$it"}"""))!!.question) }
+        listOf("Alarm clock").forEach { assertNotNull(it, HaModel.tap(e("switch.x", "off", """{"friendly_name":"$it"}"""))!!.question) }
+        listOf("Clock", "Outdoor heater", "Indoor fan", "Kettle").forEach { assertNull(it, HaModel.tap(e("switch.x", "off", """{"friendly_name":"$it"}"""))!!.question) }
+    }
+
+    @Test fun `a scene asks when something in it would ask, or can't be judged`() {
+        val home = listOf(e("switch.relay_3", "off", """{"friendly_name":"Garage door"}"""), e("switch.lamp", "off"), e("cover.blind", "open", """{"device_class":"blind"}"""),
+            e("cover.main", "open")).associateBy { it.id }
+        fun asks(vararg ids: String) = HaModel.tap(e("scene.evening", "unknown", """{"entity_id":[${ids.joinToString(",") { "\"$it\"" }}]}"""), home::get)!!.question != null
+        assertTrue(asks("light.a", "switch.relay_3"))
+        assertTrue(asks("switch.not_known")); assertTrue(asks("group.everything")); assertTrue(asks("automation.x")); assertTrue(asks("cover.main"))
+        assertEquals(false, asks("light.a", "switch.lamp", "cover.blind"))
+    }
+
     @Test fun `sensors and lost devices can't be tapped`() {
         assertNull(HaModel.tap(e("sensor.t", "20")))
         assertNull(HaModel.tap(e("light.a", "unavailable")))

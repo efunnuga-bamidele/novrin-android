@@ -140,6 +140,13 @@ fun AIcon(name: String, color: Color, size: Dp = 22.dp) {
             "shield" -> line(12f, 3f, 19f, 5.8f, 19f, 11.5f, 17f, 16.5f, 12f, 21f, 7f, 16.5f, 5f, 11.5f, 5f, 5.8f, 12f, 3f)
             "eye" -> { line(2.5f, 12f, 6.5f, 7.8f, 12f, 6f, 17.5f, 7.8f, 21.5f, 12f, 17.5f, 16.2f, 12f, 18f, 6.5f, 16.2f, 2.5f, 12f); circle(12f, 12f, 2.8f) }
             "minus" -> line(5f, 12f, 19f, 12f)
+            "bluetooth" -> line(7f, 7.5f, 17f, 16.5f, 12f, 21f, 12f, 3f, 17f, 7.5f, 7f, 16.5f)
+            "plane" -> line(3f, 11f, 21f, 3f, 14f, 21f, 11f, 13f, 3f, 11f)
+            "link" -> { drawArc(color, 90f, 180f, false, Offset(3f * u, 8f * u), androidx.compose.ui.geometry.Size(8f * u, 8f * u), style = st); line(7f, 8f, 10.5f, 8f); line(7f, 16f, 10.5f, 16f)
+                drawArc(color, -90f, 180f, false, Offset(13f * u, 8f * u), androidx.compose.ui.geometry.Size(8f * u, 8f * u), style = st); line(13.5f, 8f, 17f, 8f); line(13.5f, 16f, 17f, 16f); line(8.5f, 12f, 15.5f, 12f) }
+            "storage" -> { rect(3.5f, 4f, 17f, 7f, 2f); rect(3.5f, 13f, 17f, 7f, 2f); circle(7.3f, 7.5f, 0.6f); circle(7.3f, 16.5f, 0.6f) }
+            "globe" -> { circle(12f, 12f, 9f); line(3f, 12f, 21f, 12f); drawOval(color, Offset(8f * u, 3f * u), androidx.compose.ui.geometry.Size(8f * u, 18f * u), style = st) }
+            "person" -> { circle(12f, 7.5f, 4f); line(4.5f, 20.5f, 5.5f, 16.8f, 8.5f, 14.8f, 15.5f, 14.8f, 18.5f, 16.8f, 19.5f, 20.5f) }
             "up" -> line(5f, 15f, 12f, 8f, 19f, 15f)
             "down" -> line(5f, 9f, 12f, 16f, 19f, 9f)
             "refresh" -> { drawArc(color, -50f, 290f, false, Offset(4.5f * u, 4.5f * u), androidx.compose.ui.geometry.Size(15f * u, 15f * u), style = st); line(17.2f, 2.8f, 17f, 6.8f, 13f, 6.6f) }

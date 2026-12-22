@@ -1007,9 +1007,9 @@ private fun Pill(text: String, accent: Boolean = false, onClick: () -> Unit) {
 @Composable
 fun SmartQuickList(onOpen: () -> Unit) {
     val ctx = LocalContext.current
+    LaunchedEffect(Unit) { SmartHome.init(ctx); SmartHome.startSampler(ctx) }
     if (com.dele.ascend.home.HomeAssistant.linked) { HomeQuickList(onOpen); return }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { SmartHome.init(ctx); SmartHome.startSampler(ctx) }
     if (!SmartHome.linked) {
         Text("Connect Home Assistant to see your rooms here.", color = Sys.Dim, fontSize = 13.sp)
         GlassButton("Set up My Home", bright = true, onClick = onOpen)

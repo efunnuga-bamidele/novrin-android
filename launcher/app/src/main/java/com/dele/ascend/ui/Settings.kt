@@ -75,6 +75,7 @@ private fun nice(s: String) = s.lowercase().replace('_', ' ').replaceFirstChar {
 fun SettingsScreen(vm: LauncherViewModel, actions: HostActions, onEditName: () -> Unit, onClose: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(0) }
     BackHandler { onClose() }
+    PlainSystemBars()
     // Solid and touch-proof: taps in empty space must never reach the home screen underneath.
     Box(Modifier.fillMaxSize().background(Sys.Bg)
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}) {
@@ -271,8 +272,8 @@ private fun ColumnScope.LookTab(vm: LauncherViewModel) {
         Toggle("Follow my phone's colours", "Changes by itself when you change wallpaper", vm.followPhone) { vm.toggleFollowPhone() }
         Toggle("Glass finish", "Clear glass cards · off for plain solid panels", vm.glass) { vm.toggleGlass() }
         // Novrin has one look, day and night.
-        if (!Sys.deep) Toggle("Light by day, dark at night", if (vm.darkHours.isBlank()) "Follows the tablet's dark mode" else "On your own schedule below", vm.autoDark) { vm.toggleAutoDark() }
-        if (vm.autoDark && !Sys.deep) Choices(listOf("" to "Tablet's dark mode", "19-7" to "Dark 19:00–07:00", "20-7" to "Dark 20:00–07:00",
+        if (vm.osStyle != "Aevora") Toggle("Light by day, dark at night", if (vm.darkHours.isBlank()) "Follows the tablet's dark mode" else "On your own schedule below", vm.autoDark) { vm.toggleAutoDark() }
+        if (vm.autoDark && vm.osStyle != "Aevora") Choices(listOf("" to "Tablet's dark mode", "19-7" to "Dark 19:00–07:00", "20-7" to "Dark 20:00–07:00",
             "21-6" to "Dark 21:00–06:00", "22-7" to "Dark 22:00–07:00"), vm.darkHours) { vm.pickDarkHours(it) }
         Toggle("Standby while charging", "Clock, next event and smart home after a minute idle on charge", vm.standby) { vm.toggleStandby() }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

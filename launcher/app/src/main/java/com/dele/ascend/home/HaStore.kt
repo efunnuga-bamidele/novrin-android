@@ -11,8 +11,8 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** The Home Assistant address and sign-in. [refresh] is true for a normal sign-in, false for a token you pasted. */
-data class HaSignIn(val base: String, val secret: String, val refresh: Boolean) {
+/** The Home Assistant address and sign-in. [refresh] is true for a normal sign-in, false for a token you pasted. [network] is where you signed in. */
+data class HaSignIn(val base: String, val secret: String, val refresh: Boolean, val network: String = "") {
     override fun toString() = "HaSignIn(hidden)" // never let it end up in a log
 }
 
@@ -27,12 +27,12 @@ class HaStore(context: Context) {
         val (iv, data) = (sp.getString("signin", null) ?: return null).split(':').map { Base64.decode(it, Base64.NO_WRAP) }
         val c = Cipher.getInstance(MODE).apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv)) }
         val o = JSONObject(String(c.doFinal(data), Charsets.UTF_8))
-        HaSignIn(o.getString("base"), o.getString("secret"), o.getBoolean("refresh"))
+        HaSignIn(o.getString("base"), o.getString("secret"), o.getBoolean("refresh"), o.optString("network"))
     }.getOrNull()
 
     fun save(s: HaSignIn) {
         val c = Cipher.getInstance(MODE).apply { init(Cipher.ENCRYPT_MODE, key()) }
-        val data = c.doFinal(JSONObject().put("base", s.base).put("secret", s.secret).put("refresh", s.refresh).toString().toByteArray())
+        val data = c.doFinal(JSONObject().put("base", s.base).put("secret", s.secret).put("refresh", s.refresh).put("network", s.network).toString().toByteArray())
         sp.edit().putString("signin", Base64.encodeToString(c.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(data, Base64.NO_WRAP)).apply()
     }
 

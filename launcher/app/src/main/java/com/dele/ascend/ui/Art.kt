@@ -255,6 +255,7 @@ fun CoverScreen(vm: LauncherViewModel) {
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { vm.showCover = false }
             .systemBarsPadding().padding(28.dp)
     ) {
+        if (Sys.deep) { NovrinCover(vm, now) { vm.showCover = false }; return@Box }
         Column(
             Modifier.fillMaxWidth().align(if (minimal) Alignment.Center else Alignment.TopCenter).padding(top = if (minimal) 0.dp else 56.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

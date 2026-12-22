@@ -82,13 +82,18 @@ private const val HA_APP = "io.homeassistant.companion.android"
 @Composable
 fun MyHomeOverlay(vm: LauncherViewModel, glass: Boolean, onClose: () -> Unit) {
     var sockets by remember { mutableStateOf(false) }
-    if (sockets) { SmartHomeOverlay(glass) { sockets = false }; return }
+    if (sockets) SmartHomeOverlay(glass) { sockets = false } else PageOverlay(glass, onClose) { MyHomePage(vm) { sockets = true } }
+}
+
+/** A section's page over the whole screen, with a way back. */
+@Composable
+fun PageOverlay(glass: Boolean, onClose: () -> Unit, page: @Composable () -> Unit) {
     androidx.activity.compose.BackHandler { onClose() }
     Box(Modifier.fillMaxSize().background(Sys.Bg).clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}) {
         if (glass) GlassWallpaper()
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
             GlassButton("Back to home", Modifier.padding(start = 20.dp, top = 12.dp), onClick = onClose)
-            MyHomePage(vm) { sockets = true }
+            page()
         }
     }
 }

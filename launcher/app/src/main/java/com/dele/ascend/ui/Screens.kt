@@ -154,7 +154,7 @@ fun AscendApp(vm: LauncherViewModel, actions: HostActions) {
         scope.launch { if (hidden) pager.scrollToPage(p) else pager.animateScrollToPage(p) }
     }
     val current = Section.ofHub(hub) ?: if (pages && hub == "sockets") Section.MY_HOME else when (pager.currentPage) { PAGE_HOME -> Section.HOME; PAGE_SEARCH -> Section.SEARCH; else -> Section.APPS }
-    Sys.homeSection = current
+    Sys.homeSection = if (vm.showCover) Section.HOME else current
     val pick: (Section) -> Unit = { s ->
         when (s) {
             Section.HOME -> goTo(PAGE_HOME)
@@ -328,6 +328,7 @@ fun AscendApp(vm: LauncherViewModel, actions: HostActions) {
     if (vm.showPenPad) PenPad { vm.showPenPad = false }
     if (pages) Unit // shown as a page above
     else if (hub == "smart") MyHomeOverlay(vm, Sys.desk && Glass.active(vm.osStyle) && vm.wallpaperMode == "THEME") { hub = "" }
+    else if (hub == Section.NOVRIN.hub) PageOverlay(Sys.desk && Glass.active(vm.osStyle) && vm.wallpaperMode == "THEME", { hub = "" }) { NovrinAppsPage(vm) }
     else if (hub.isNotEmpty()) HubSheet(hub, vm, onAsk = { ask = it }, onSettings = { showControl = true }, onProgress = {},
         onSplitPicker = { splitPick = true }, onDismiss = { hub = "" })
     if (splitPick || vm.splitFirst != null) SplitPickerDialog(vm, vm.splitFirst) { splitPick = false; vm.splitFirst = null }

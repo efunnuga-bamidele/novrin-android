@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
@@ -466,7 +467,7 @@ private fun ColumnScope.WidgetsTab(vm: LauncherViewModel) {
 private fun ColumnScope.LockTab(vm: LauncherViewModel, onClose: () -> Unit) {
     val ctx = LocalContext.current
     SystemPanel("Cover screen") {
-        Text("A lock-screen style page shown when you wake the phone, before your home screen.", color = Sys.Dim, fontSize = 13.sp)
+        Text("A clock page shown after you unlock, before your home screen.", color = Sys.Dim, fontSize = 13.sp)
         Spacer(Modifier.height(8.dp))
         Choices(COVER_STYLES, vm.coverStyle) { vm.setCover(it) }
         Spacer(Modifier.height(6.dp))
@@ -488,7 +489,7 @@ private fun ColumnScope.LockTab(vm: LauncherViewModel, onClose: () -> Unit) {
         Text(status, color = if (access || admin) Sys.Ok else Sys.Warn, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(vertical = 4.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("🔒 Lock now", highlight = true) { if (!ScreenLock.lock(ctx)) vm.showLockSetup = true }
+            Chip(if (Sys.deep) "Lock now" else "🔒 Lock now", highlight = true) { if (!ScreenLock.lock(ctx)) vm.showLockSetup = true }
             Chip(if (access || admin) "Change method" else "Set up") { vm.showLockSetup = true }
             if (admin) Chip("Remove permission") { ScreenLock.removeAdmin(ctx); vm.systemMessage = "Screen-lock permission removed" }
         }
@@ -500,7 +501,22 @@ private fun ColumnScope.LockTab(vm: LauncherViewModel, onClose: () -> Unit) {
         ActionLine("PIN, pattern & fingerprint  ›") { startSafely(ctx, Intent(Settings.ACTION_SECURITY_SETTINGS)) }
         ActionLine("Lock screen notifications  ›") { startSafely(ctx, Intent("android.settings.NOTIFICATION_SETTINGS")) }
         ActionLine("Screen timeout & always-on  ›") { startSafely(ctx, Intent(Settings.ACTION_DISPLAY_SETTINGS)) }
-        Text("To change the lock-screen picture, use Wallpaper › Phone wallpaper › Lock screen.", color = Sys.Dim, fontSize = 12.sp)
+        if (!Sys.deep) Text("To change the lock-screen picture, use Wallpaper › Phone wallpaper › Lock screen.", color = Sys.Dim, fontSize = 12.sp)
+        else {
+            Label("Novrin picture behind the PIN screen")
+            Text("Tap a colour to use it. It replaces the picture you have there now.", color = Sys.Dim, fontSize = 13.sp)
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Palette.entries.forEach { p ->
+                    val picture = remember(p) { novrinPicture(p, 160, 220).asImageBitmap() }
+                    val name = p.name.lowercase().replaceFirstChar { it.uppercase() }
+                    Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = "Use $name on the lock screen") { vm.useNovrinLockPicture(p) },
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        androidx.compose.foundation.Image(picture, null, Modifier.size(80.dp, 110.dp).clip(RoundedCornerShape(14.dp)))
+                        Text(name, color = Sys.Text, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+                    }
+                }
+            }
+        }
     }
 }
 

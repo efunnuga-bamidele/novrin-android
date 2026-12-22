@@ -194,8 +194,7 @@ open class ToolActivity : ComponentActivity() {
 
 
 /**
- * The floating edge panel: a slim handle on the right edge of the screen, over any app.
- * Tap it for your favourite apps and tools, opened full screen, beside the current app, or floating.
+ * Slim handles on both edges of the screen, over any app. They open the same Controls and Tools panels as on the home screen.
  */
 class EdgePanelService : Service() {
     companion object {
@@ -222,15 +221,16 @@ class EdgePanelService : Service() {
     private fun applyVisibility() {
         val vis = if (homeShowing) View.GONE else View.VISIBLE
         handle?.visibility = vis; leftHandle?.visibility = vis
-        if (homeShowing) closePanel()
     }
 
     private lateinit var wm: WindowManager
     private var handle: View? = null
     private var leftHandle: View? = null
-    private var panelLeft = false
-    private var panel: View? = null
-    private var mode = OpenMode.SPLIT
+
+    /** Right after a restart the launcher may not be loaded yet; opening it does that. */
+    private fun openPanel(left: Boolean) {
+        if (!SliderActivity.open(this, left)) runCatching { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -258,7 +258,6 @@ class EdgePanelService : Service() {
         if (instance === this) instance = null
         runCatching { handle?.let { wm.removeView(it) } }
         runCatching { leftHandle?.let { wm.removeView(it) } }
-        runCatching { panel?.let { wm.removeView(it) } }
         super.onDestroy()
     }
 
@@ -269,28 +268,30 @@ class EdgePanelService : Service() {
     )
 
     private fun accent(): Int {
-        val a = Sys.theme.accent
+        val a = if (Sys.deep) com.dele.ascend.ui.Palette.VIOLET.bright else Sys.theme.accent
         return Color.argb(255, (a.red * 255).toInt(), (a.green * 255).toInt(), (a.blue * 255).toInt())
     }
 
     private fun showHandle(left: Boolean) {
         val prefs = Prefs(this)
-        Sys.theme = Themes.byId(prefs.themeId)
+        Sys.theme = Themes.byId(prefs.themeId); Sys.style = prefs.osStyle; com.dele.ascend.ui.Glass.on = prefs.glass
         // A slim visible bar inside a wider invisible strip, so a finger can find it: tap it or swipe it inwards.
         val bar = View(this).apply {
             background = GradientDrawable().apply {
-                cornerRadius = dp(8).toFloat()
-                setColor(Color.argb(200, Color.red(accent()), Color.green(accent()), Color.blue(accent())))
+                // Rounded on the inner side only, like the handles on the home screen.
+                val r = dp(8).toFloat()
+                cornerRadii = if (left) floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) else floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
+                setColor(Color.argb(217, Color.red(accent()), Color.green(accent()), Color.blue(accent())))
             }
         }
         val v = android.widget.FrameLayout(this).apply {
             contentDescription = if (left) "Open Novrin controls" else "Open Novrin edge panel"
-            addView(bar, android.widget.FrameLayout.LayoutParams(dp(9), dp(110), if (left) Gravity.START else Gravity.END))
+            addView(bar, android.widget.FrameLayout.LayoutParams(dp(7), dp(118), if (left) Gravity.START else Gravity.END))
             if (Build.VERSION.SDK_INT >= 29) addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
                 view.systemGestureExclusionRects = listOf(android.graphics.Rect(0, 0, view.width, view.height))
             }
         }
-        val p = overlayParams(dp(30), dp(110)).apply {
+        val p = overlayParams(dp(30), dp(118)).apply {
             gravity = (if (left) Gravity.START else Gravity.END) or Gravity.TOP
             y = (resources.displayMetrics.heightPixels * 0.34f).toInt()
         }
@@ -305,7 +306,7 @@ class EdgePanelService : Service() {
                 }
                 MotionEvent.ACTION_UP -> {
                     val inward = if (left) e.rawX - downX else downX - e.rawX
-                    if (kotlin.math.abs(e.rawY - downY) < dp(12) || inward > dp(14)) togglePanel(p.y, left)
+                    if (kotlin.math.abs(e.rawY - downY) < dp(12) || inward > dp(14)) openPanel(left)
                     true
                 }
                 else -> false
@@ -315,125 +316,6 @@ class EdgePanelService : Service() {
         runCatching { wm.addView(v, p) }
     }
 
-    private fun togglePanel(y: Int, left: Boolean = false) {
-        panel?.let { runCatching { wm.removeView(it) }; panel = null; if (panelLeft == left) return }
-        // The same Tools / Controls sliders as the home screen; the small strip is only a fallback.
-        if (SliderActivity.open(this, left)) return
-        panelLeft = left
-        val prefs = Prefs(this)
-        val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(10), dp(8), dp(10))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(26).toFloat()
-                setColor(Color.argb(235, 18, 22, 32))
-                setStroke(dp(1), Color.argb(60, 255, 255, 255))
-            }
-        }
-        fun label(t: String, size: Float = 11f, bold: Boolean = false) = TextView(this).apply {
-            text = t; setTextColor(Color.WHITE); textSize = size; gravity = Gravity.CENTER
-            if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-        }
-        fun item(icon: View, text: String, onClick: () -> Unit) {
-            val box = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-                setPadding(0, dp(6), 0, dp(6))
-                isClickable = true
-                setOnClickListener { onClick() }
-            }
-            box.addView(icon, LinearLayout.LayoutParams(dp(40), dp(40)))
-            box.addView(label(text, 10f))
-            col.addView(box, LinearLayout.LayoutParams(dp(68), LinearLayout.LayoutParams.WRAP_CONTENT))
-        }
-        fun emoji(e: String) = TextView(this).apply {
-            text = e; textSize = 20f; gravity = Gravity.CENTER
-            background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(Color.argb(60, 255, 255, 255)) }
-        }
-
-        val modeLabel = label(modeText(), 11f, true).apply {
-            setPadding(0, dp(4), 0, dp(8))
-            setTextColor(accent())
-            isClickable = true
-        }
-        if (left) modeLabel.text = "Controls"
-        else modeLabel.setOnClickListener {
-            mode = when (mode) { OpenMode.SPLIT -> OpenMode.FLOAT; OpenMode.FLOAT -> OpenMode.FULL; OpenMode.FULL -> OpenMode.SPLIT }
-            modeLabel.text = modeText()
-        }
-        col.addView(modeLabel, LinearLayout.LayoutParams(dp(68), LinearLayout.LayoutParams.WRAP_CONTENT))
-
-        fun openIntent(i: Intent) {
-            closePanel()
-            if (!Splitter.open(this, i, mode) && mode == OpenMode.SPLIT) {
-                Toast.makeText(this, "For split screen, switch on “Novrin screen lock” in Accessibility (Settings › Lock).", Toast.LENGTH_LONG).show()
-            }
-        }
-
-        fun global(action: Int) {
-            closePanel()
-            if (AscendAccess.instance?.performGlobalAction(action) != true)
-                Toast.makeText(this, "Switch on “Novrin screen lock” in Accessibility for this.", Toast.LENGTH_LONG).show()
-        }
-        fun go(i: Intent) { closePanel(); runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-        if (left) {
-            // The left handle: quick controls, the same idea as the Controls slider on the home screen.
-            item(emoji("⌂"), "Novrin") { go(Intent(this, MainActivity::class.java)) }
-            item(emoji("⚙"), "Settings") { closePanel(); SettingsActivity.open(this) }
-            packageManager.getLaunchIntentForPackage("org.aevora.pocket")?.let { echo -> item(emoji("✦"), "ECHO") { go(echo) } }
-            item(emoji("📶"), "Internet") { go(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)) }
-            item(emoji("ᛒ"), "Bluetooth") { go(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
-            item(emoji("🔦"), "Torch") { closePanel(); Torch.toggle(this) }
-            item(emoji("📸"), "Screenshot") { global(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT) }
-            item(emoji("🔔"), "Alerts") { global(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS) }
-            item(emoji("☰"), "Quick panel") { global(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS) }
-            item(emoji("▣"), "Recents") { global(AccessibilityService.GLOBAL_ACTION_RECENTS) }
-            item(emoji("🔒"), "Lock") { global(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) }
-            item(emoji("✕"), "Close") { closePanel() }
-        } else {
-        // Favourite apps: the dock.
-        prefs.dock.take(5).forEach { key ->
-            val intent = Splitter.launchIntentFor(this, key) ?: return@forEach
-            val pkg = key.substringBefore('/')
-            val icon = ImageView(this).apply {
-                runCatching { setImageDrawable(packageManager.getApplicationIcon(pkg)) }
-            }
-            val name = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault("App")
-            item(icon, name.take(9)) { openIntent(intent) }
-        }
-        item(emoji("♨"), "Steam") { openIntent(Splitter.toolIntent(this, "steam")) }
-        item(emoji("🔥"), "Boiler") { openIntent(Splitter.toolIntent(this, "boiler")) }
-        item(emoji("⇄"), "Convert") { openIntent(Splitter.toolIntent(this, "convert")) }
-        item(emoji("⚡"), "Electrical") { openIntent(Splitter.toolIntent(this, "electrical")) }
-        item(emoji("🧰"), "All tools") { openIntent(Splitter.toolIntent(this, null)) }
-        val calc = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALCULATOR)
-        item(emoji("🧮"), "Calculator") { openIntent(calc) }
-        item(emoji("🔦"), "Torch") { closePanel(); Torch.toggle(this) }
-        item(emoji("⧉"), "Split now") {
-            closePanel()
-            if (AscendAccess.instance?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN) != true)
-                Toast.makeText(this, "Switch on “Novrin screen lock” in Accessibility to split screens.", Toast.LENGTH_LONG).show()
-        }
-        item(emoji("⌂"), "Novrin") {
-            closePanel()
-            runCatching { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        }
-        item(emoji("✕"), "Close") { closePanel() }
-        }
-
-        val scroll = ScrollView(this).apply { addView(col); isVerticalScrollBarEnabled = false }
-        val h = (resources.displayMetrics.heightPixels * 0.62f).toInt()
-        val p = overlayParams(LinearLayout.LayoutParams.WRAP_CONTENT, h).apply {
-            gravity = (if (left) Gravity.START else Gravity.END) or Gravity.TOP
-            x = dp(14)
-            this.y = (y - h / 3).coerceAtLeast(dp(40))
-        }
-        panel = scroll
-        runCatching { wm.addView(scroll, p) }
-    }
-
-    private fun modeText() = when (mode) { OpenMode.SPLIT -> "⧉ Split"; OpenMode.FLOAT -> "◱ Float"; OpenMode.FULL -> "▢ Full" }
-
-    private fun closePanel() { panel?.let { runCatching { wm.removeView(it) } }; panel = null }
 }
 
 /** Torch on/off from anywhere. */

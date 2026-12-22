@@ -1046,6 +1046,18 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         systemMessage = "Theme made from your wallpaper"
     }
 
+    /** Puts the Novrin colours behind the device's own PIN screen. Square, so it fits however the device is held. */
+    fun useNovrinLockPicture(palette: com.dele.ascend.ui.Palette) {
+        val ctx = getApplication<Application>()
+        val side = ctx.resources.displayMetrics.let { maxOf(it.widthPixels, it.heightPixels) }
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { WallpaperManager.getInstance(ctx).setBitmap(com.dele.ascend.ui.novrinPicture(palette, side, side), null, true, WallpaperManager.FLAG_LOCK) != 0 }.getOrDefault(false)
+            }
+            systemMessage = if (ok) "Lock screen picture set" else "The device did not accept the picture."
+        }
+    }
+
     /** Sets the phone's own home and/or lock screen wallpaper. [target]: HOME, LOCK or BOTH. */
     fun applyPhoneWallpaper(target: String, fromImage: Boolean) {
         val ctx = getApplication<Application>()

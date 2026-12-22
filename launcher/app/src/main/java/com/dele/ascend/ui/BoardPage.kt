@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -46,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -169,11 +169,28 @@ private fun Sections(view: HaView) = BoxWithConstraints(Modifier.fillMaxWidth())
 private fun Cards(cards: List<HaCard>, total: Int) {
     HaBoard.lines(cards, total) { it.columns(total) }.forEach { line ->
         val even = line.size > 1 && line.all { it.type == "tile" || it.type == "button" }
-        Row(if (even) Modifier.height(IntrinsicSize.Min) else Modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            line.forEach { c -> Box(Modifier.weight(c.columns(total).toFloat()).then(if (even) Modifier.fillMaxHeight() else Modifier), propagateMinConstraints = true) { BoardCard(c) } }
+        if (even) EvenLine(line.map { it.columns(total) }, total) { line.forEach { c -> Box(propagateMinConstraints = true) { BoardCard(c) } } }
+        else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            line.forEach { c -> Box(Modifier.weight(c.columns(total).toFloat()), propagateMinConstraints = true) { BoardCard(c) } }
             val left = total - line.sumOf { it.columns(total) }
             if (left > 0) Spacer(Modifier.weight(left.toFloat()))
         }
+    }
+}
+
+/** Cards side by side, all as tall as the tallest. The height is only a minimum, so words are never cut off. */
+@Composable
+private fun EvenLine(columns: List<Int>, total: Int, content: @Composable () -> Unit) = Layout(content, Modifier.fillMaxWidth()) { cards, limits ->
+    val gap = 8.dp.roundToPx()
+    // As wide as the same cards would be in a full line, so that every line on the page lines up.
+    val left = total - columns.sum()
+    val room = (limits.maxWidth - gap * (cards.size - 1 + if (left > 0) 1 else 0)).coerceAtLeast(0)
+    val widths = columns.map { room * it / total }
+    val tall = cards.indices.maxOf { cards[it].minIntrinsicHeight(widths[it]) }
+    val placed = cards.mapIndexed { i, c -> c.measure(Constraints(minWidth = widths[i], maxWidth = widths[i], minHeight = tall)) }
+    layout(limits.maxWidth, placed.maxOf { it.height }) {
+        var x = 0
+        placed.forEach { it.placeRelative(x, 0); x += it.width + gap }
     }
 }
 

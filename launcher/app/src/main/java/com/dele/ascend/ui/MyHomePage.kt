@@ -108,9 +108,10 @@ fun MyHomePage(vm: LauncherViewModel, onSockets: () -> Unit) {
         when (ha.status) {
             Status.NOT_SET_UP -> HomeSetup(vm)
             Status.SIGN_IN -> { HomeSetup(vm, ha.address, ha.problem) }
-            else -> HomeRooms(vm)
+            else -> ha.board.let { b -> if (b != null) BoardPage(b, vm, { HomeNotices() }) { HomeRooms(vm, plain = true); HomeFooter(vm, onSockets) } else HomeRooms(vm) }
         }
-        HomeFooter(vm, onSockets)
+        // With a dashboard these sit under "All devices".
+        if (ha.board == null || ha.status == Status.NOT_SET_UP || ha.status == Status.SIGN_IN) HomeFooter(vm, onSockets)
     }
 }
 
@@ -132,7 +133,7 @@ private fun HomeFooter(vm: LauncherViewModel, onSockets: () -> Unit) {
 
 /** Sends an action. One with a question shows it first, and is only sent after a yes. */
 @Composable
-private fun rememberRunner(): (HaAction) -> Unit {
+internal fun rememberRunner(): (HaAction) -> Unit {
     val ctx = LocalContext.current
     var asking by remember { mutableStateOf<HaAction?>(null) }
     fun send(a: HaAction, confirmed: Boolean) = HomeAssistant.run(a, confirmed) { problem ->
@@ -143,7 +144,7 @@ private fun rememberRunner(): (HaAction) -> Unit {
 }
 
 @Composable
-private fun AskDialog(title: String, text: String, yes: String, onClose: () -> Unit, onYes: () -> Unit) {
+internal fun AskDialog(title: String, text: String, yes: String, onClose: () -> Unit, onYes: () -> Unit) {
     AlertDialog(onDismissRequest = onClose, containerColor = Sys.Popup, tonalElevation = 0.dp, shape = RoundedCornerShape(24.dp),
         title = { Text(title, color = Sys.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) },
         text = if (text.isBlank()) null else ({ Text(text, color = Sys.Dim, fontSize = 15.sp) }),
@@ -151,23 +152,11 @@ private fun AskDialog(title: String, text: String, yes: String, onClose: () -> U
         dismissButton = { TextButton(onClose) { Text("Cancel", color = Sys.Text, fontSize = 16.sp) } })
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Why your home can't be reached just now, and what to do. */
 @Composable
-private fun HomeRooms(vm: LauncherViewModel) {
+private fun HomeNotices() {
     val ha = HomeAssistant
-    val run = rememberRunner()
-    var room by rememberSaveable { mutableStateOf("") }
     val rooms = ha.rooms
-    val shown = rooms.filter { it.name == room }.ifEmpty { rooms }
-    val lights = shown.flatMap { it.entities }.filter { it.startsWith("light.") && ha.entities[it]?.isOn == true }
-    val on = rooms.sumOf { r -> r.entities.count { (it.startsWith("light.") || it.startsWith("switch.")) && ha.entities[it]?.isOn == true } }
-    PageHeader(Section.MY_HOME, when (ha.status) {
-        Status.LIVE -> if (rooms.isEmpty()) "Connected" else if (on == 0) "Everything is off" else if (on == 1) "1 thing is on" else "$on things are on"
-        Status.CONNECTING -> "Connecting to your home…"
-        else -> "Not connected"
-    }) {
-        if (ha.live && lights.isNotEmpty()) GoButton("moon", "Lights off") { lights.forEach { run(HaAction("light", "turn_off", it)) } }
-    }
     if (ha.status == Status.UNREACHABLE) Column(Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(18.dp), strong = true).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Can't reach your home", color = Color(0xFFFFC857), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         Text(ha.problem + " Novrin keeps trying." + if (rooms.isNotEmpty()) " Below is how things were before." else "", color = Sys.Text, fontSize = 15.sp, lineHeight = 21.sp)
@@ -180,6 +169,26 @@ private fun HomeRooms(vm: LauncherViewModel) {
             color = Sys.Text, fontSize = 15.sp, lineHeight = 21.sp)
         if (ha.onNetwork) GlassButton("I'm at home, connect") { ha.trustThisNetwork() }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HomeRooms(vm: LauncherViewModel, plain: Boolean = false) {
+    val ha = HomeAssistant
+    val run = rememberRunner()
+    var room by rememberSaveable { mutableStateOf("") }
+    val rooms = ha.rooms
+    val shown = rooms.filter { it.name == room }.ifEmpty { rooms }
+    val lights = shown.flatMap { it.entities }.filter { it.startsWith("light.") && ha.entities[it]?.isOn == true }
+    val on = rooms.sumOf { r -> r.entities.count { (it.startsWith("light.") || it.startsWith("switch.")) && ha.entities[it]?.isOn == true } }
+    if (!plain) PageHeader(Section.MY_HOME, when (ha.status) {
+        Status.LIVE -> if (rooms.isEmpty()) "Connected" else if (on == 0) "Everything is off" else if (on == 1) "1 thing is on" else "$on things are on"
+        Status.CONNECTING -> "Connecting to your home…"
+        else -> "Not connected"
+    }) {
+        if (ha.live && lights.isNotEmpty()) GoButton("moon", "Lights off") { lights.forEach { run(HaAction("light", "turn_off", it)) } }
+    }
+    if (!plain) HomeNotices()
     if (rooms.isEmpty()) {
         if (ha.live) Text("Home Assistant has no lights, switches or other devices to show yet.", color = Sys.Dim, fontSize = 15.sp)
         return
@@ -220,6 +229,7 @@ private fun look(e: HaEntity): Triple<String, Palette, EmblemBody> = when (e.dom
     "climate" -> Triple("thermo", Palette.PINK, EmblemBody.DROP)
     "lock", "alarm_control_panel" -> Triple(if (e.domain == "lock") "lock" else "shield", Palette.INDIGO, EmblemBody.SQUARE)
     "cover" -> Triple(if (e.kind == "garage" || e.kind == "door" || e.kind == "gate") "door" else "blinds", Palette.TEAL, EmblemBody.FOLDED)
+    "camera" -> Triple("eye", Palette.INDIGO, EmblemBody.CIRCLE)
     "fan" -> Triple("wind", Palette.BLUE, EmblemBody.CIRCLE)
     "media_player" -> Triple("sound", Palette.MAGENTA, EmblemBody.SQUARE)
     "script", "button" -> Triple("play", Palette.GREEN, EmblemBody.CIRCLE)
@@ -228,13 +238,15 @@ private fun look(e: HaEntity): Triple<String, Palette, EmblemBody> = when (e.dom
 }
 
 @Composable
-private fun DeviceCard(e: HaEntity, live: Boolean, run: (HaAction) -> Unit) {
+internal fun DeviceCard(e: HaEntity, live: Boolean, run: (HaAction) -> Unit) {
     val ctx = LocalContext.current
     val tap = if (live) HaModel.tap(e) else null
     val (icon, palette, body) = look(e)
+    var watching by remember { mutableStateOf(false) }
+    if (watching) CameraFull(e.id) { watching = false }
     val switchable = e.domain in setOf("light", "switch", "input_boolean", "fan")
     Column(Modifier.fillMaxWidth().heightIn(min = 84.dp).glassPanel(RoundedCornerShape(18.dp), strong = e.isOn && switchable)
-        .then(if (tap != null) Modifier.clickable(role = if (switchable) Role.Switch else Role.Button) { run(tap) } else Modifier).padding(14.dp),
+        .then(if (tap != null) Modifier.clickable(role = if (switchable) Role.Switch else Role.Button) { run(tap) } else if (live && e.domain == "camera") Modifier.clickable(role = Role.Button) { watching = true } else Modifier).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // An emblem glows in colour when the thing is on, and is plain glass when it is off.
@@ -261,7 +273,7 @@ private fun DeviceCard(e: HaEntity, live: Boolean, run: (HaAction) -> Unit) {
 }
 
 @Composable
-private fun DimSlider(e: HaEntity, run: (HaAction) -> Unit) {
+internal fun DimSlider(e: HaEntity, run: (HaAction) -> Unit) {
     val now = HaModel.brightness(e)
     var drag by remember(now) { mutableFloatStateOf(now.toFloat()) }
     Slider(drag, { drag = it }, valueRange = 1f..100f, onValueChangeFinished = { run(HaModel.dim(e, drag.toInt())) },
@@ -271,7 +283,7 @@ private fun DimSlider(e: HaEntity, run: (HaAction) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Thermostat(e: HaEntity, run: (HaAction) -> Unit) {
+internal fun Thermostat(e: HaEntity, run: (HaAction) -> Unit) {
     val target = e.number("temperature")
     if (target != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         RoundStep("minus", "Cooler", HaModel.warmer(e, -1), run)
@@ -292,6 +304,12 @@ private fun RoundStep(icon: String, label: String, action: HaAction?, run: (HaAc
     }
 }
 
+/** The home card asks the same question as your dashboard does, such as before switching a heater. */
+private fun quickTap(e: HaEntity): HaAction? {
+    val own = HomeAssistant.board?.cardOf(e.id)?.let { com.dele.ascend.home.HaBoard.tap(it, "tap_action", HomeAssistant.board) { id -> HomeAssistant.entities[id] } }
+    return (own as? com.dele.ascend.home.HaTap.Run)?.action ?: HaModel.tap(e)
+}
+
 /** A few lights and switches for the home card and standby. */
 @Composable
 fun HomeQuickList(onOpen: (() -> Unit)?) {
@@ -308,10 +326,11 @@ fun HomeQuickList(onOpen: (() -> Unit)?) {
             val warm = all.firstOrNull { it.domain == "climate" && it.number("current_temperature") != null }
             Text(listOfNotNull("${list.count { it.isOn }} on", warm?.number("current_temperature")?.let { "${HaModel.number(it)}° inside" }).joinToString(" · "), color = Sys.Dim, fontSize = 13.sp)
             // The order stays put while you tap, so the next tap never lands on something else.
-            list.take(4).forEach { e ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Switch) { HaModel.tap(e)?.let(run) }.padding(vertical = 6.dp),
+            val mine = ha.board?.entities?.toList().orEmpty()
+            list.sortedBy { e -> mine.indexOf(e.id).let { if (it < 0) Int.MAX_VALUE else it } }.take(4).forEach { e ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Switch) { quickTap(e)?.let(run) }.padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text(e.name, color = Sys.Text, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(ha.board?.cardOf(e.id)?.name ?: e.name, color = Sys.Text, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(if (e.isOn) "On" else "Off", color = if (e.isOn) Sys.Bg else Sys.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (e.isOn) Sys.Cyan else Sys.Text.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 5.dp))
                 }
@@ -396,7 +415,7 @@ private fun HomeSetup(vm: LauncherViewModel, known: String = "", problem: String
 }
 
 @Composable
-private fun Field(hint: String, value: String, onChange: (String) -> Unit, type: KeyboardType, secret: Boolean = false, onGo: () -> Unit) {
+internal fun Field(hint: String, value: String, onChange: (String) -> Unit, type: KeyboardType, secret: Boolean = false, onGo: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Box(Modifier.fillMaxWidth().clip(shape).background(Color.Black.copy(alpha = if (Sys.theme.light) 0.05f else 0.22f)).border(1.dp, Sys.Text.copy(alpha = 0.16f), shape).padding(horizontal = 14.dp, vertical = 14.dp)) {
         if (value.isEmpty()) Text(hint, color = Sys.Dim, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

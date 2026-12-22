@@ -21,6 +21,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** My Home: the live picture of your Home Assistant, shared by the home card, the My Home page and standby. */
 object HomeAssistant {
@@ -119,6 +121,49 @@ object HomeAssistant {
 
     fun run(action: HaAction, confirmed: Boolean = false, done: (String?) -> Unit) = link.run(action, confirmed, done)
 
+    val board get() = link.board
+    val session get() = link.session
+    fun subscribe(message: JSONObject, refused: (String) -> Unit = {}, hear: (JSONObject) -> Unit) = link.subscribe(message, refused, hear)
+    suspend fun picture(path: String) = link.picture(path)
+
+    /** Changes the dashboard. It finishes even if you leave the page. [done] gets null when it worked. */
+    fun edit(change: (JSONObject) -> Boolean, done: (String?) -> Unit) { scope.launch { done(link.edit(change)) } }
+
+    /** Everything that can go on My Home, without what is only there for set-up. */
+    fun pickable(): List<HaEntity> = link.pickable()
+
+    private fun since(hours: Double) = java.time.Instant.now().minusSeconds((hours * 3600).toLong()).toString()
+
+    /** Every value of [ids] over the last [hours], thinned so it draws quickly. */
+    suspend fun history(ids: List<String>, hours: Double): Map<String, List<HaPoint>>? = link.ask(JSONObject().put("type", "history/history_during_period")
+        .put("start_time", since(hours)).put("entity_ids", JSONArray(ids)).put("minimal_response", true).put("no_attributes", true).put("significant_changes_only", false)) { r ->
+        ids.associateWith { HaBoard.thin(HaBoard.history(r.optJSONObject("result"), it), 360) }
+    }.getOrNull()
+
+    private val trends = HashMap<String, Pair<Long, List<HaPoint>>>()
+    fun knownTrend(id: String, hours: Double): List<HaPoint> = trends["$id/$hours"]?.second.orEmpty()
+
+    /** The course of one value: averages when Home Assistant keeps them, because they are much smaller. */
+    suspend fun trend(id: String, hours: Double): List<HaPoint> {
+        trends["$id/$hours"]?.let { (at, list) -> if (System.currentTimeMillis() - at < 240_000) return list }
+        val list = link.ask(JSONObject().put("type", "recorder/statistics_during_period").put("start_time", since(hours)).put("statistic_ids", JSONArray(listOf(id)))
+            .put("period", if (hours > 72) "hour" else "5minute").put("types", JSONArray(listOf("mean", "state")))) { HaBoard.averages(it.optJSONObject("result"), id) }.getOrNull()?.takeIf { it.size > 3 }
+            ?: history(listOf(id), hours)?.get(id) ?: return knownTrend(id, hours)
+        val thin = HaBoard.thin(list, 60)
+        trends["$id/$hours"] = System.currentTimeMillis() to thin
+        return thin
+    }
+
+    data class Moment(val id: String, val state: String, val at: Long)
+
+    /** What happened lately, newest first. */
+    suspend fun activity(ids: List<String>, hours: Double): List<Moment>? = link.ask(JSONObject().put("type", "logbook/get_events").put("start_time", since(hours)).put("entity_ids", JSONArray(ids))) { r ->
+        r.optJSONArray("result").objects().mapNotNull { o ->
+            val state = o.text("state") ?: return@mapNotNull null
+            Moment(o.text("entity_id") ?: return@mapNotNull null, state, (o.optDouble("when") * 1000).toLong())
+        }.filter { it.state != "unavailable" && it.state != "unknown" }.sortedByDescending { it.at }
+    }.getOrNull()
+
     fun attempt(base: String) = HaAuth.Attempt(base)
 
     /** Finishes a sign-in from Home Assistant's own login page. Null when it worked. */
@@ -141,7 +186,7 @@ object HomeAssistant {
     fun signOut() {
         val s = signIn
         store?.clear()
-        signIn = null; address = ""
+        signIn = null; address = ""; trends.clear()
         val home = s != null && atHome(s)
         link.forget()
         if (s != null && s.refresh && home) scope.launch(Dispatchers.IO) { runCatching { auth.revoke(s.base, s.secret) } }

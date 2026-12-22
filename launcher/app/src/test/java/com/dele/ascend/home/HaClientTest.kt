@@ -77,6 +77,24 @@ class HaClientTest {
         assertEquals("Not connected to Home Assistant.", answers.poll(5, TimeUnit.SECONDS))
     }
 
+    @Test fun `hears about one thing until told to stop, and acts on several at once`() {
+        val pretend = Pretend()
+        val (client, heard) = connect(pretend)
+        heard.next()
+        val events = LinkedBlockingQueue<String>()
+        val stop = client.subscribe(JSONObject().put("type", "weather/subscribe_forecast")) { events += it.getString("type") }
+        assertEquals("daily", events.poll(5, TimeUnit.SECONDS))
+        stop(); stop()
+        assertEquals("unsubscribe_events", pretend.calls.poll(5, TimeUnit.SECONDS)!!.getString("type"))
+        client.call(HaAction("light", "turn_off", "", target = mapOf("entity_id" to listOf("light.a", "light.b")))) {}
+        val sent = pretend.calls.poll(5, TimeUnit.SECONDS)!!
+        assertEquals("only one goodbye", "call_service", sent.getString("type"))
+        assertEquals(listOf("light.a", "light.b"), sent.getJSONObject("target").getJSONArray("entity_id").strings())
+        client.call(HaAction("light", "turn_off", "", target = emptyMap())) {}
+        assertFalse(pretend.calls.poll(5, TimeUnit.SECONDS)!!.has("target"))
+        client.close()
+    }
+
     @Test fun `letting go just as an answer arrives is safe`() {
         repeat(400) {
             val (client, heard) = connect(Pretend())

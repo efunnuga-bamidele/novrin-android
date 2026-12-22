@@ -101,6 +101,7 @@ class HaClient(private val http: OkHttpClient, private val base: String, private
 
     private val ids = AtomicInteger()
     private val waiting = java.util.concurrent.ConcurrentHashMap<Int, (JSONObject) -> Unit>()
+    private val listening = java.util.concurrent.ConcurrentHashMap<Int, (JSONObject) -> Unit>()
     private val over = java.util.concurrent.atomic.AtomicBoolean()
     @Volatile private var socket: WebSocket? = null
 
@@ -138,7 +139,7 @@ class HaClient(private val http: OkHttpClient, private val base: String, private
             "auth_required" -> { val key = access(); if (!over.get()) ws.send(JSONObject().put("type", "auth").put("access_token", key).toString()) }
             "auth_invalid" -> end(HaSignInException("Home Assistant didn't accept the sign-in. Please sign in again."))
             "auth_ok" -> begin()
-            "event" -> m.optJSONObject("event")?.optJSONObject("data")?.let { d ->
+            "event" -> listening[m.optInt("id")]?.let { hear -> m.optJSONObject("event")?.let(hear) } ?: m.optJSONObject("event")?.optJSONObject("data")?.let { d ->
                 val id = d.optString("entity_id")
                 if (id.isNotBlank()) listener.onChanged(id, d.optJSONObject("new_state")?.let { HaEntity.of(it) })
             }
@@ -160,18 +161,34 @@ class HaClient(private val http: OkHttpClient, private val base: String, private
         send(JSONObject().put("type", "config/entity_registry/list_for_display")) { if (!over.get()) listener.onRegistry(HaRegistry.of(areas, devices, it.optJSONObject("result"))) }
     }
 
-    private fun send(message: JSONObject, answer: (JSONObject) -> Unit) = synchronized(ids) {
+    /** Asks something. [answer] gets Home Assistant's whole reply, on the network's thread. */
+    fun ask(message: JSONObject, answer: (JSONObject) -> Unit) { send(message, answer = answer) }
+
+    /** Keeps hearing about something until the returned function is called. [refused] gets the reason when it can't. */
+    fun subscribe(message: JSONObject, refused: (String) -> Unit = {}, hear: (JSONObject) -> Unit): () -> Unit {
+        val id = send(message, hear) { r -> if (!r.optBoolean("success")) refused(problem(r)) }
+        return { if (listening.remove(id) != null && !over.get()) send(JSONObject().put("type", "unsubscribe_events").put("subscription", id)) {} }
+    }
+
+    private fun send(message: JSONObject, hear: ((JSONObject) -> Unit)? = null, answer: (JSONObject) -> Unit): Int = synchronized(ids) {
         val id = ids.incrementAndGet()
         waiting[id] = answer
+        if (hear != null) listening[id] = hear
         // A connection that has just ended never answers, so say so now.
         if (over.get() || socket?.send(message.put("id", id).toString()) != true) waiting.remove(id)?.invoke(JSONObject().put("success", false)
             .put("error", JSONObject().put("message", "Not connected to Home Assistant.")))
+        id
     }
 
     /** Runs [action]. [done] gets null when it worked, or what went wrong. */
     fun call(action: HaAction, done: (String?) -> Unit) = send(JSONObject().put("type", "call_service").put("domain", action.domain).put("service", action.service)
-        .put("service_data", JSONObject(action.data)).put("target", JSONObject().put("entity_id", action.entity))) { r ->
-        done(if (r.optBoolean("success")) null else r.optJSONObject("error")?.optString("message")?.ifBlank { null } ?: "Home Assistant couldn't do that.")
+        .put("service_data", JSONObject(action.data)).apply {
+            val target = action.target ?: mapOf("entity_id" to action.entity)
+            if (target.isNotEmpty()) put("target", JSONObject(target))
+        }) { r -> done(if (r.optBoolean("success")) null else problem(r)) }
+
+    companion object {
+        fun problem(r: JSONObject): String = r.optJSONObject("error")?.optString("message")?.ifBlank { null } ?: "Home Assistant couldn't do that."
     }
 }
 

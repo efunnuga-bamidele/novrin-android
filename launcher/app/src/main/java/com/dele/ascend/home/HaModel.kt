@@ -5,7 +5,7 @@ import org.json.JSONObject
 import kotlin.math.roundToInt
 
 /** One thing in Home Assistant, as it is right now. */
-data class HaEntity(val id: String, val state: String, val attributes: JSONObject) {
+data class HaEntity(val id: String, val state: String, val attributes: JSONObject, /** When it last changed, in milliseconds; 0 when unknown. */ val changed: Long = 0) {
     val domain: String get() = id.substringBefore('.')
     val name: String get() = text("friendly_name") ?: id.substringAfter('.').replace('_', ' ').replaceFirstChar { it.uppercase() }
     val kind: String get() = text("device_class") ?: ""
@@ -25,7 +25,8 @@ data class HaEntity(val id: String, val state: String, val attributes: JSONObjec
     companion object {
         fun of(o: JSONObject): HaEntity? {
             val id = o.optString("entity_id").takeIf { '.' in it } ?: return null
-            return HaEntity(id, o.optString("state", "unknown"), o.optJSONObject("attributes") ?: JSONObject())
+            val changed = runCatching { java.time.OffsetDateTime.parse(o.optString("last_changed")).toInstant().toEpochMilli() }.getOrDefault(0L)
+            return HaEntity(id, o.optString("state", "unknown"), o.optJSONObject("attributes") ?: JSONObject(), changed)
         }
     }
 }
@@ -58,12 +59,16 @@ data class HaRegistry(
 data class HaRoom(val name: String, val entities: List<String>)
 
 /** What to ask Home Assistant to do. When [question] is set it must be answered with yes first. */
-data class HaAction(val domain: String, val service: String, val entity: String, val data: Map<String, Any> = emptyMap(), val question: String? = null)
+data class HaAction(val domain: String, val service: String, val entity: String, val data: Map<String, Any> = emptyMap(), val question: String? = null,
+    /** Everything it acts on, when that is more than [entity]. */ val target: Map<String, Any>? = null)
 
 object HaModel {
     const val OTHER_ROOM = "Other devices"
 
-    private val ORDER = listOf("alarm_control_panel", "lock", "climate", "light", "switch", "input_boolean", "fan", "cover", "media_player", "script", "button", "binary_sensor", "sensor")
+    private val WEATHER = mapOf("clear-night" to "Clear, night", "partlycloudy" to "Partly cloudy", "lightning-rainy" to "Thunder and rain", "snowy-rainy" to "Sleet",
+        "windy-variant" to "Windy", "pouring" to "Heavy rain", "rainy" to "Rain", "snowy" to "Snow", "lightning" to "Thunder", "fog" to "Fog", "hail" to "Hail")
+
+    private val ORDER = listOf("alarm_control_panel", "lock", "climate", "light", "switch", "input_boolean", "fan", "cover", "media_player", "camera", "script", "button", "binary_sensor", "sensor")
     private val SENSORS = setOf("temperature", "humidity", "power", "carbon_dioxide", "pm25", "volatile_organic_compounds", "illuminance", "gas", "water")
     private val DETECTORS = setOf("door", "window", "garage_door", "opening", "lock", "motion", "occupancy", "presence", "smoke", "gas", "carbon_monoxide", "moisture", "tamper", "safety")
     /** Covers that only let light in or out. Anything else might be a way into the house. */
@@ -87,6 +92,18 @@ object HaModel {
 
     fun scenes(entities: Collection<HaEntity>, registry: HaRegistry): List<HaEntity> =
         entities.filter { it.domain == "scene" && it.id !in registry.hidden }.sortedBy { it.name.lowercase() }
+
+    internal fun soundsLikeWayIn(text: String) = WAY_IN.containsMatchIn(text.replace('_', ' '))
+
+    /** Known, and safe to switch without asking. */
+    internal fun harmless(id: String, find: (String) -> HaEntity?): Boolean {
+        val e = find(id) ?: return false
+        return when (e.domain) {
+            "light", "fan", "media_player", "camera" -> true
+            "switch", "input_boolean", "remote" -> !soundsLikeWayIn(e)
+            else -> false
+        }
+    }
 
     private fun soundsLikeWayIn(e: HaEntity) = WAY_IN.containsMatchIn(e.name) || WAY_IN.containsMatchIn(e.id.substringAfter('.').replace('_', ' '))
 
@@ -158,9 +175,11 @@ object HaModel {
         return when (e.domain) {
             "light" -> if (e.isOn) if (canDim(e) && e.number("brightness") != null) "On · ${brightness(e)}%" else "On" else "Off"
             "climate" -> listOfNotNull(e.number("current_temperature")?.let { "Now ${number(it)}°" }, plain(e.text("hvac_action") ?: e.state)).joinToString(" · ")
-            "sensor" -> (e.state.toDoubleOrNull()?.let { number(it) } ?: plain(e.state)) + (e.text("unit_of_measurement")?.let { if (it.startsWith("°") || it == "%") it else " $it" } ?: "")
+            "sensor" -> (e.state.toDoubleOrNull()?.let { if (e.kind == "energy" && it < 100) "%.2f".format(java.util.Locale.UK, it) else number(it) } ?: plain(e.state)) + (e.text("unit_of_measurement")?.let { if (it.startsWith("°") || it == "%") it else " $it" } ?: "")
             "binary_sensor" -> detector(e)
             "media_player" -> e.text("media_title") ?: plain(e.state)
+            "weather" -> WEATHER[e.state] ?: plain(e.state)
+            "camera" -> if (e.state == "idle") "Ready" else plain(e.state)
             "scene" -> "Scene"
             "script" -> if (e.isOn) "Running" else "Script"
             "button" -> "Button"

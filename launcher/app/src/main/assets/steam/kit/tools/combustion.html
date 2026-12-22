@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Combustion & Boiler</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>:root{--a1:#c23a26;--a2:#952a1a;--a3:#fbe1dc;--d1:#f0644e;--d2:#ff9a8a;--d3:#3d1a15}
+/* Field Kit shell: sticky instrument header + tab strip, card grid of calculators. Steel neutrals, one accent per tool. */
+:root{
+  --bg:#eceff2;--surf:#ffffff;--surf2:#f5f7f8;--ink:#141d26;--mut:#56636f;--line:#d2d9df;
+  --acc:var(--a1);--accInk:var(--a2);--accBg:var(--a3);
+  --ok:#256b2a;--okBg:#e1f1e2;--warn:#8a5d00;--warnBg:#fbefcf;--bad:#a8231b;--badBg:#fbe2df;
+  --fD:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --fB:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --fM:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e141a;--surf:#161f28;--surf2:#1c2731;--ink:#e5ebf0;--mut:#93a1ad;--line:#2b3946;
+  --acc:var(--d1);--accInk:var(--d2);--accBg:var(--d3);
+  --ok:#7fd087;--okBg:#183320;--warn:#f0c35a;--warnBg:#3a2e12;--bad:#ff8a80;--badBg:#3d1c1a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e141a;--surf:#161f28;--surf2:#1c2731;--ink:#e5ebf0;--mut:#93a1ad;--line:#2b3946;
+  --acc:var(--d1);--accInk:var(--d2);--accBg:var(--d3);
+  --ok:#7fd087;--okBg:#183320;--warn:#f0c35a;--warnBg:#3a2e12;--bad:#ff8a80;--badBg:#3d1c1a;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--fB);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surf)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surf);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;padding-block:12px 6px;max-width:1240px;margin:0 auto}
+.badge{width:40px;height:40px;border-radius:9px;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 15px/1 var(--fD);letter-spacing:.04em;flex:none}
+.brand h1{margin:0;font:700 24px/1.05 var(--fD);letter-spacing:.01em;text-wrap:balance}
+.brand p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.brand .sp{flex:1}
+.offl{font:600 11px/1 var(--fM);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:6px 9px;white-space:nowrap}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-block:6px 10px;max-width:1240px;margin:0 auto}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:none;font:600 15px/1 var(--fD);letter-spacing:.03em;text-transform:uppercase;padding:9px 13px;border-radius:8px;border:1px solid var(--line);background:var(--surf2);color:var(--mut);cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+nav.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding-block:16px 48px}
+.intro{color:var(--mut);margin:0 0 14px;max-width:70ch;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.grid.wide{grid-template-columns:1fr}
+.card{scroll-margin-top:140px;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;min-width:0}
+.card h2{margin:0 0 2px;font:700 19px/1.15 var(--fD);letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--acc);flex:none}
+.card .note{margin:0 0 10px;color:var(--mut);font-size:13px}
+.ins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-bottom:10px}
+.ins .full{grid-column:1/-1}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld label{font:600 12px/1.2 var(--fB);color:var(--mut);letter-spacing:.02em;text-transform:uppercase}
+.fld .in{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;background:var(--surf2);overflow:hidden}
+.fld .in:focus-within{border-color:var(--acc)}
+.fld input,.fld select,textarea{font:500 16px/1.2 var(--fM);color:var(--ink);background:transparent;border:0;padding:9px 9px;width:100%;min-width:0}
+.fld select{font-family:var(--fB);font-weight:500}
+.fld .u{font:500 12px/1 var(--fM);color:var(--mut);padding:0 9px;display:flex;align-items:center;border-left:1px solid var(--line);white-space:nowrap;background:var(--surf)}
+textarea{border:1px solid var(--line);border-radius:8px;background:var(--surf2);font-family:var(--fB);font-size:15px;resize:vertical}
+.res{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:2px}
+.r{display:flex;align-items:baseline;gap:10px;padding:4px 0}
+.r .k{flex:1;color:var(--mut);font-size:14px;min-width:0}
+.r .v{font:600 18px/1.1 var(--fM);font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.r .v small{font-size:12px;color:var(--mut);font-weight:500;margin-left:4px}
+.r.main .v{font-size:24px;color:var(--accInk)}
+.r.main .k{color:var(--ink);font-weight:600}
+.chip{font:700 11px/1 var(--fM);padding:4px 7px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.chip.ok{background:var(--okBg);color:var(--ok)}.chip.warn{background:var(--warnBg);color:var(--warn)}.chip.bad{background:var(--badBg);color:var(--bad)}.chip.info{background:var(--accBg);color:var(--accInk)}
+.msg{font-size:13px;padding:8px 10px;border-radius:8px;background:var(--surf2);color:var(--mut);margin-top:6px}
+.msg.ok{background:var(--okBg);color:var(--ok)}.msg.warn{background:var(--warnBg);color:var(--warn)}.msg.bad{background:var(--badBg);color:var(--bad)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 12px/1.2 var(--fB);text-transform:uppercase;letter-spacing:.04em;color:var(--mut);background:var(--surf2);position:sticky;top:0}
+td.n{font-family:var(--fM);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr.hit td{background:var(--accBg)}
+.search{width:100%;font:500 16px/1.2 var(--fB);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surf2);color:var(--ink);margin-bottom:6px}
+.btn{font:700 14px/1 var(--fD);letter-spacing:.05em;text-transform:uppercase;padding:11px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accInk);border-color:var(--line)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.sw{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.25);vertical-align:-3px;margin-right:6px}
+.foot{color:var(--mut);font-size:12px;margin-top:22px;border-top:1px solid var(--line);padding-top:12px;max-width:80ch}
+ul.tight{margin:4px 0;padding-left:20px}ul.tight li{margin:2px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv b{font-weight:600}
+@media (max-width:420px){.ins{grid-template-columns:1fr 1fr}.brand h1{font-size:21px}.offl{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head><body><script>
+/* Field Kit helpers */
+const T = (() => {
+  const T = {};
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  T.store = store;
+  T.$ = (s, r = document) => r.querySelector(s);
+  T.el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  T.esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  T.f = (x, dp) => {
+    if (typeof x === "string") return x;
+    if (x == null || !isFinite(x)) return "—";
+    if (dp == null) { const a = Math.abs(x); dp = a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : a === 0 ? 0 : 4; }
+    return x.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  };
+  T.lerp = (tbl, x, xi = 0) => { // tbl rows sorted by col xi; returns interpolated row
+    if (x <= tbl[0][xi]) return tbl[0].slice();
+    for (let i = 1; i < tbl.length; i++) if (x <= tbl[i][xi]) {
+      const a = tbl[i - 1], b = tbl[i], t = (x - a[xi]) / (b[xi] - a[xi]);
+      return a.map((v, j) => v + (b[j] - v) * t);
+    }
+    return tbl[tbl.length - 1].slice();
+  };
+  T.solve = (fn, target, lo, hi) => { let a = lo, b = hi; for (let i = 0; i < 80; i++) { const m = (a + b) / 2; if ((fn(m) - target) * (fn(a) - target) <= 0) b = m; else a = m; } return (a + b) / 2; };
+  T.copy = (text, btn) => {
+    const done = () => { if (btn) { const o = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = o, 1400); } };
+    const fall = () => { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) {} ta.remove(); };
+    try { navigator.clipboard.writeText(text).then(done, fall); } catch (e) { fall(); }
+  };
+
+  let KEY = "fk";
+  T.app = cfg => {
+    KEY = "fk-" + cfg.key;
+    const r = document.documentElement.style;
+    document.body.innerHTML = "";
+    const hd = T.el("header", "top");
+    hd.innerHTML = `<div class="wrap"><div class="brand"><div class="badge">${cfg.badge}</div><div><h1>${cfg.title}</h1><p>${cfg.sub}</p></div><span class="sp"></span><span class="offl">WORKS OFFLINE</span></div><nav class="tabs" role="tablist"></nav></div>`;
+    document.body.appendChild(hd);
+    const main = T.el("main", "wrap"); document.body.appendChild(main);
+    const nav = T.$("nav", hd), secs = {};
+    cfg.tabs.forEach((tb, i) => {
+      const b = T.el("button", null, tb.label); b.setAttribute("role", "tab"); b.dataset.id = tb.id; nav.appendChild(b);
+      const s = T.el("section"); s.hidden = true; s.id = "s-" + tb.id; main.appendChild(s);
+      if (tb.intro) s.appendChild(T.el("p", "intro", tb.intro));
+      const g = T.el("div", "grid" + (tb.wide ? " wide" : "")); s.appendChild(g);
+      secs[tb.id] = { s, g, tb, built: false, b };
+      b.onclick = () => { show(tb.id); try { history.replaceState(null, "", "#" + tb.id); } catch (e) { location.hash = tb.id; } };
+    });
+    const foot = T.el("p", "foot", cfg.foot || "Guide values for field use. Always check against the manufacturer's data, the site's documents and the current standard before you act on a result.");
+    main.appendChild(foot);
+    function show(id) {
+      if (!secs[id]) id = cfg.tabs[0].id;
+      for (const k in secs) { const x = secs[k]; x.s.hidden = k !== id; x.b.setAttribute("aria-selected", k === id); }
+      const x = secs[id]; if (!x.built) { x.built = true; x.tb.build(x.g, x.s); }
+      x.b.scrollIntoView({ block: "nearest", inline: "nearest" });
+      store.set(KEY + "-tab", id);
+      window.dispatchEvent(new CustomEvent("fk-show", { detail: id }));
+    }
+    window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+    show(location.hash.slice(1) || store.get(KEY + "-tab", cfg.tabs[0].id));
+  };
+
+  T.card = (parent, title, html, cls) => {
+    const c = T.el("div", "card" + (cls ? " " + cls : ""));
+    c.innerHTML = `<h2>${title}</h2>` + (html || "");
+    parent.appendChild(c); return c;
+  };
+
+  /* Declarative calculator.
+     ins: {id,l,u,v,opts:[[val,label]],step,type,full}
+     out(v, card) returns rows: [label, value, unit, dp, status, main] | {msg, st} | {html} */
+  T.calc = (parent, cfg) => {
+    const c = T.card(parent, cfg.t, cfg.note ? `<p class="note">${cfg.note}</p>` : "", cfg.cls);
+    const ins = T.el("div", "ins"); c.appendChild(ins);
+    const res = T.el("div", "res"); c.appendChild(res);
+    const saved = store.get(KEY + "-" + cfg.id, {});
+    const els = {};
+    cfg.ins.forEach(p => {
+      const f = T.el("div", "fld" + (p.full ? " full" : ""));
+      const iid = cfg.id + "-" + p.id;
+      f.innerHTML = `<label for="${iid}">${p.l}</label>`;
+      const box = T.el("div", "in");
+      let e;
+      if (p.opts) {
+        e = T.el("select"); p.opts.forEach(o => { const op = T.el("option", null, T.esc(Array.isArray(o) ? o[1] : o)); op.value = Array.isArray(o) ? o[0] : o; e.appendChild(op); });
+      } else { e = T.el("input"); e.type = p.type || "number"; if (!p.type) { e.inputMode = "decimal"; e.step = p.step || "any"; } }
+      e.id = iid;
+      const v0 = saved[p.id] != null ? saved[p.id] : p.v;
+      if (v0 != null) e.value = v0;
+      if (p.opts && e.selectedIndex < 0) e.selectedIndex = 0;
+      box.appendChild(e);
+      if (p.u) box.appendChild(T.el("span", "u", p.u));
+      f.appendChild(box); ins.appendChild(f); els[p.id] = e;
+      e.addEventListener("input", run); e.addEventListener("change", run);
+    });
+    function run() {
+      const v = {}, raw = {};
+      for (const k in els) { const e = els[k]; raw[k] = e.value; v[k] = e.tagName === "SELECT" || e.type === "text" ? e.value : parseFloat(e.value); }
+      store.set(KEY + "-" + cfg.id, raw);
+      let rows; try { rows = cfg.out(v, c, els) || []; } catch (err) { rows = [{ msg: "Check the inputs", st: "warn" }]; }
+      res.innerHTML = rows.map(row => {
+        if (!row) return "";
+        if (row.html) return row.html;
+        if (row.msg) return `<div class="msg ${row.st || ""}">${row.msg}</div>`;
+        const [k, val, u, dp, st, main] = row;
+        const chip = st ? `<span class="chip ${st[0]}">${st[1]}</span>` : "";
+        return `<div class="r${main ? " main" : ""}"><span class="k">${k}</span>${chip}<span class="v">${T.f(val, dp)}${u ? `<small>${u}</small>` : ""}</span></div>`;
+      }).join("");
+    }
+    run(); c.run = run; c.els = els; return c;
+  };
+
+  /* Searchable table: cols [label, cls], rows [[...]] */
+  T.table = (parent, cfg) => {
+    const c = T.card(parent, cfg.t, cfg.note ? `<p class="note">${cfg.note}</p>` : "", cfg.cls);
+    let q = "";
+    if (cfg.search !== false) {
+      const s = T.el("input", "search"); s.type = "search"; s.placeholder = cfg.ph || "Filter…"; s.id = "q-" + cfg.t.replace(/\W+/g, "");
+      s.setAttribute("aria-label", "Filter " + cfg.t);
+      s.oninput = () => { q = s.value.toLowerCase().trim(); draw(); }; c.appendChild(s);
+    }
+    const box = T.el("div", "tbl"); c.appendChild(box);
+    function draw() {
+      const rows = cfg.rows.filter(r => !q || r.join(" ").toLowerCase().includes(q));
+      box.innerHTML = `<table><thead><tr>${cfg.cols.map(x => `<th>${Array.isArray(x) ? x[0] : x}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td class="${Array.isArray(cfg.cols[i]) ? cfg.cols[i][1] : ""}">${v}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${cfg.cols.length}">No match</td></tr>`}</tbody></table>`;
+    }
+    draw(); return c;
+  };
+  return T;
+})();
+
+</script>
+<script>
+/* Combustion & Boiler Calculator */
+// Saturated steam: p bar abs, t °C, hf, hfg, hg kJ/kg, vg m³/kg
+const ST = [[1.013, 100.0, 419.0, 2257.0, 2676.0, 1.673], [1.5, 111.4, 467.1, 2226.5, 2693.6, 1.159], [2, 120.2, 504.7, 2201.6, 2706.3, 0.8857], [3, 133.5, 561.5, 2163.5, 2725.0, 0.6058], [4, 143.6, 604.7, 2133.4, 2738.1, 0.4624], [5, 151.8, 640.1, 2107.4, 2747.5, 0.3748], [6, 158.8, 670.4, 2085.1, 2755.5, 0.3156], [7, 165.0, 697.1, 2064.9, 2762.0, 0.2728], [8, 170.4, 720.9, 2046.5, 2767.4, 0.2403], [9, 175.4, 742.6, 2029.5, 2772.1, 0.2149], [10, 179.9, 762.6, 2013.6, 2776.2, 0.1944], [11, 184.1, 781.1, 1998.5, 2779.6, 0.1774], [12, 188.0, 798.4, 1984.3, 2782.7, 0.1632], [13, 191.6, 814.7, 1970.7, 2785.4, 0.1512], [14, 195.0, 830.1, 1957.7, 2787.8, 0.1408], [15, 198.3, 844.7, 1945.2, 2789.9, 0.1317], [16, 201.4, 858.6, 1933.2, 2791.8, 0.1237], [18, 207.1, 884.6, 1910.3, 2794.9, 0.1104], [20, 212.4, 908.6, 1888.6, 2797.2, 0.0996], [22, 217.3, 930.9, 1868.1, 2799.1, 0.0907], [25, 224.0, 962.0, 1839.9, 2801.9, 0.0799]];
+const steam = barg => T.lerp(ST, barg + 1.013, 0);
+const FUEL = {
+  ng: { n: "Natural gas", co2: 11.7, A2: 0.66, B: 0.009, cv: 10.83, cvn: 9.76, u: "m³" },
+  lpg: { n: "Propane (LPG)", co2: 13.7, A2: 0.63, B: 0.008, cv: 25.9, cvn: 23.8, u: "m³" },
+  go: { n: "Gas oil (35 sec)", co2: 15.4, A2: 0.68, B: 0.007, cv: 12.64, cvn: 11.86, u: "kg", rho: 0.84 },
+  hfo: { n: "Heavy fuel oil", co2: 15.9, A2: 0.68, B: 0.007, cv: 11.94, cvn: 11.25, u: "kg", rho: 0.96 }
+};
+const rhoW = t => 1000.3 - 0.0087 * t - 0.0037 * t * t; // kg/m³, water 0–200 °C (approx.)
+const fuelOpts = Object.entries(FUEL).map(([k, f]) => [k, f.n]);
+
+T.app({
+  key: "comb", badge: "CB", title: "Combustion & Boiler", sub: "Flue gas · efficiency · fuel rates · steam · water treatment",
+  tabs: [
+    {
+      id: "flue", label: "Flue gas", intro: "Use your analyser readings to check excess air, CO2 and flue loss (Siegert formula, net calorific value). Targets below are general practice: the burner and boiler manuals take priority.",
+      build: g => {
+        T.calc(g, {
+          id: "fg", t: "Combustion check", ins: [
+            { id: "f", l: "Fuel", opts: fuelOpts, v: "ng", full: true }, { id: "o2", l: "O₂ (dry)", u: "%", v: 3.0 }, { id: "co", l: "CO measured", u: "ppm", v: 25 },
+            { id: "tf", l: "Flue gas temp", u: "°C", v: 190 }, { id: "ta", l: "Combustion air temp", u: "°C", v: 20 }
+          ], out: v => {
+            const f = FUEL[v.f], lam = 21 / (21 - v.o2), co2 = f.co2 * (21 - v.o2) / 21, qa = (v.tf - v.ta) * (f.A2 / (21 - v.o2) + f.B), coaf = v.co * lam;
+            const gas = v.f === "ng" || v.f === "lpg", o2t = gas ? [2, 4.5] : [2.5, 5];
+            return [["Excess air", (lam - 1) * 100, "%", 1, null, 1], ["Lambda λ", lam, "", 2], ["CO₂", co2, "%", 2],
+            ["O₂", v.o2, "%", 1, v.o2 < 1.5 ? ["bad", "too lean on air"] : v.o2 < o2t[0] ? ["warn", "low"] : v.o2 <= o2t[1] ? ["ok", "typical"] : v.o2 <= 7 ? ["warn", "high"] : ["bad", "very high"]],
+            ["CO air-free", coaf, "ppm", 0, coaf < 100 ? ["ok", "good"] : coaf < 200 ? ["warn", "watch"] : ["bad", "adjust"]],
+            ["Flue loss (sensible)", qa, "%", 1], ["Combustion efficiency (net)", 100 - qa, "%", 1, null, 1],
+            ["CO₂ max for this fuel", f.co2, "%", 1],
+            { msg: (v.tf - v.ta) > 250 ? "High flue temperature: check for sooted tubes, missing baffles/turbulators, or over-firing." : "Each 20 K drop in flue temperature gives roughly 1 % more efficiency." }];
+          }
+        });
+        T.calc(g, {
+          id: "o2co2", t: "Convert O₂ ↔ CO₂", ins: [{ id: "f", l: "Fuel", opts: fuelOpts, v: "ng", full: true }, { id: "o2", l: "O₂", u: "%", v: 3 }, { id: "co2", l: "…or CO₂", u: "%", v: "" }],
+          out: v => { const f = FUEL[v.f]; return [isFinite(v.co2) ? ["O₂ for that CO₂", 21 * (1 - v.co2 / f.co2), "%", 2, null, 1] : ["CO₂ at that O₂", f.co2 * (21 - v.o2) / 21, "%", 2, null, 1]]; }
+        });
+        T.calc(g, {
+          id: "ref", t: "Emissions to reference O₂", note: "Permits quote NOx and CO at a reference O₂ (3 % for gas and oil boilers) and in mg/m³.", ins: [{ id: "c", l: "Measured", u: "ppm", v: 60 }, { id: "o2", l: "Measured O₂", u: "%", v: 4.5 }, { id: "r", l: "Reference O₂", u: "%", v: 3 }, { id: "g", l: "Gas", opts: [["2.05", "NOx (as NO₂)"], ["1.25", "CO"], ["2.86", "SO₂"]], v: "2.05" }],
+          out: v => { const ppm = v.c * (21 - v.r) / (21 - v.o2); return [["At reference O₂", ppm, "ppm", 1], ["", ppm * parseFloat(v.g), "mg/Nm³", 0, null, 1]]; }
+        });
+      }
+    },
+    {
+      id: "fuel", label: "Fuel rates", build: g => {
+        T.calc(g, {
+          id: "gm", t: "Gas rate from the meter", note: "Time the meter test dial with only the burner running.", ins: [
+            { id: "f", l: "Gas", opts: [["ng", "Natural gas"], ["lpg", "Propane"]], v: "ng" }, { id: "mt", l: "Meter type", opts: [["m3", "Metric (m³)"], ["ft3", "Imperial (ft³)"]], v: "m3" },
+            { id: "vol", l: "Volume timed", u: "m³ / ft³", v: 0.1 }, { id: "s", l: "Time taken", u: "s", v: 36 }, { id: "cv", l: "Calorific value (gross)", u: "MJ/m³", v: 39.0 },
+            { id: "pm", l: "Gas pressure at the meter", u: "mbar g", v: 21 }, { id: "tg", l: "Gas temperature", u: "°C", v: 15 }
+          ], out: v => {
+            const m3 = v.vol * (v.mt === "ft3" ? 0.0283168 : 1), qm = m3 / v.s * 3600, cf = (v.pm + 1013.25) / 1013.25 * 288.15 / (v.tg + 273.15), q = qm * cf, kw = q * v.cv / 3.6;
+            return [["Gas flow at the meter", qm, "m³/h", 3], ["Correction factor (pressure, temperature)", cf, "", 3], ["Gas flow at standard conditions", q, "m³/h", 3], ["Heat input (gross)", kw, "kW", 1, null, 1], ["Heat input (net)", kw / (v.f === "ng" ? 1.109 : 1.087), "kW", 1], ["", q / 0.0283168, "ft³/h", 1],
+            { msg: cf > 1.05 ? "Medium-pressure meter: the correction is significant. Use the pressure at the meter, not at the burner." : "The correction brings the metered volume to standard conditions (1013 mbar, 15 °C), which is what the calorific value is quoted at." }];
+          }
+        });
+        T.calc(g, {
+          id: "gq", t: "Gas flow needed for a burner", ins: [{ id: "kw", l: "Burner output", u: "kW", v: 1000 }, { id: "eta", l: "Combustion efficiency", u: "%", v: 90 }, { id: "cv", l: "Gross CV", u: "MJ/m³", v: 39.0 }],
+          out: v => { const q = v.kw / (v.eta / 100) * 3.6 / v.cv; return [["Gas flow", q, "m³/h", 2, null, 1], ["", q / 0.0283168, "ft³/h", 0]]; }
+        });
+        T.calc(g, {
+          id: "oil", t: "Oil nozzle output", note: "Nozzle flow is rated at 7 bar (100 psi). Flow rises with the square root of pump pressure.", ins: [
+            { id: "gph", l: "Nozzle size", u: "USgph", v: 6.0 }, { id: "p", l: "Pump pressure", u: "bar", v: 12 }, { id: "rho", l: "Oil density", u: "kg/L", v: 0.84 }, { id: "cv", l: "Net CV", u: "kWh/kg", v: 11.86 }, { id: "n", l: "Number of nozzles", u: "", v: 1 }
+          ], out: v => {
+            const g2 = v.gph * Math.sqrt(v.p / 6.895) * v.n, L = g2 * 3.785, kg = L * v.rho;
+            return [["Flow at that pressure", g2, "USgph", 2], ["", L, "L/h", 1], ["", kg, "kg/h", 1], ["Burner input (net)", kg * v.cv, "kW", 0, null, 1]];
+          }
+        });
+        T.calc(g, {
+          id: "noz", t: "Choose an oil nozzle", ins: [{ id: "kw", l: "Required burner input", u: "kW (net)", v: 600 }, { id: "p", l: "Pump pressure", u: "bar", v: 12 }, { id: "cv", l: "Net CV", u: "kWh/kg", v: 11.86 }],
+          out: v => { const kg = v.kw / v.cv, gph = kg / 0.84 / 3.785, rated = gph / Math.sqrt(v.p / 6.895); const std = [0.5, 0.6, 0.65, 0.75, 0.85, 1, 1.1, 1.25, 1.35, 1.5, 1.65, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19.5, 20, 22, 24, 26, 28, 30].reduce((b, x) => Math.abs(x - rated) < Math.abs(b - rated) ? x : b); return [["Oil flow", kg, "kg/h", 1], ["Nozzle rating needed (at 7 bar)", rated, "USgph", 2], ["Nearest standard size", std, "USgph", 2, null, 1]]; }
+        });
+        T.calc(g, {
+          id: "use", t: "Fuel use & cost", ins: [{ id: "kw", l: "Average burner input", u: "kW", v: 800 }, { id: "h", l: "Hours", u: "h", v: 24 }, { id: "f", l: "Fuel", opts: fuelOpts, v: "go" }, { id: "pr", l: "Price per litre / m³", u: "£", v: 0.85 }],
+          out: v => { const f = FUEL[v.f], q = v.kw * v.h / f.cvn, vol = f.u === "kg" ? q / f.rho : q; return [["Fuel used", vol, f.u === "kg" ? "L" : "m³", 0, null, 1], f.u === "kg" ? ["", q, "kg", 0] : null, ["Energy", v.kw * v.h, "kWh", 0], ["Cost", "£" + T.f(vol * v.pr, 2), ""]]; }
+        });
+      }
+    },
+    {
+      id: "steam", label: "Steam", build: g => {
+        T.calc(g, {
+          id: "st", t: "Saturated steam properties", ins: [{ id: "p", l: "Pressure", u: "bar g", v: 10 }],
+          out: v => { const s = steam(v.p); return [["Saturation temperature", s[1], "°C", 1, null, 1], ["Absolute pressure", s[0], "bar a", 2], ["Water enthalpy hf", s[2], "kJ/kg", 1], ["Latent heat hfg", s[3], "kJ/kg", 1], ["Steam enthalpy hg", s[4], "kJ/kg", 1], ["Specific volume", s[5], "m³/kg", 4], v.p > 24 || v.p < 0 ? { msg: "Outside table range (0–24 bar g).", st: "warn" } : null]; }
+        });
+        T.calc(g, {
+          id: "bo", t: "Steam boiler output", ins: [{ id: "m", l: "Steam flow", u: "kg/h", v: 2000 }, { id: "p", l: "Operating pressure", u: "bar g", v: 10 }, { id: "fw", l: "Feedwater temp", u: "°C", v: 80 }, { id: "eta", l: "Boiler efficiency", u: "%", v: 88 }],
+          out: v => { const s = steam(v.p), q = v.m * (s[4] - 4.19 * v.fw) / 3600; return [["Heat to steam", q, "kW", 0, null, 1], ["Burner input needed", q / (v.eta / 100), "kW", 0], ["From & at 100 °C rating", v.m * (s[4] - 4.19 * v.fw) / 2257, "kg/h", 0]]; }
+        });
+        T.calc(g, {
+          id: "de", t: "Boiler efficiency & steam cost (direct method)", note: "Compares the heat that leaves as steam with the fuel that went in over the same period. Use meter readings taken at steady load.", ins: [
+            { id: "m", l: "Steam produced", u: "kg/h", v: 2000 }, { id: "p", l: "Pressure", u: "bar g", v: 10 }, { id: "fw", l: "Feedwater temp", u: "°C", v: 80 },
+            { id: "f", l: "Fuel", opts: fuelOpts, v: "ng" }, { id: "fr", l: "Fuel used (m³/h gas, kg/h oil)", u: "per h", v: 150 }, { id: "pr", l: "Fuel price per m³ / kg", u: "£", v: 0.60 }
+          ], out: v => {
+            const s = steam(v.p), f = FUEL[v.f], out = v.m * (s[4] - 4.19 * v.fw) / 3600, ing = v.fr * f.cv, inn = v.fr * f.cvn, eg = out / ing * 100, en = out / inn * 100;
+            return [["Heat to steam", out, "kW", 0], ["Fuel input (gross)", ing, "kW", 0], ["Efficiency (gross)", eg, "%", 1, eg > 95 || eg < 60 ? ["warn", "check readings"] : eg >= 80 ? ["ok", "typical"] : ["warn", "low"], 1], ["Efficiency (net)", en, "%", 1],
+            ["Fuel per tonne of steam", v.fr / v.m * 1000, f.u + "/t", 1], ["Fuel cost per tonne of steam", "£" + T.f(v.fr / v.m * 1000 * v.pr, 2), ""],
+            { msg: "Typical shell boiler: 80–85 % gross without an economiser, 85–90 % with one. Blowdown, short cycling and radiation losses pull the real figure below the flue-gas efficiency." }];
+          }
+        });
+        T.calc(g, {
+          id: "sp", t: "Steam pipe sizing", ins: [{ id: "m", l: "Steam flow", u: "kg/h", v: 2000 }, { id: "p", l: "Pressure", u: "bar g", v: 10 }, { id: "u", l: "Velocity", u: "m/s", v: 25 }],
+          out: v => {
+            const s = steam(v.p), Q = v.m / 3600 * s[5], D = Math.sqrt(4 * Q / (Math.PI * v.u)) * 1000;
+            const dn = [[15, 15.8], [20, 20.9], [25, 26.6], [32, 35.1], [40, 40.9], [50, 52.5], [65, 62.7], [80, 77.9], [100, 102.3], [125, 128.2], [150, 154.1], [200, 202.7], [250, 254.5], [300, 303.2]].find(x => x[1] >= D);
+            return [["Volume flow", Q * 3600, "m³/h", 0], ["Bore needed", D, "mm", 1], ["Choose (Sch 40)", dn ? "DN" + dn[0] : "> DN300", "", null, null, 1], { msg: "Typical: 25–40 m/s saturated mains, 15–25 m/s wet or exhaust steam, ~10 m/s for flash steam/condensate return." }];
+          }
+        });
+        T.calc(g, {
+          id: "fl", t: "Flash steam", note: "Hot condensate flashing to a lower pressure, e.g. into a vented receiver or flash vessel.", ins: [{ id: "p1", l: "Condensate pressure", u: "bar g", v: 10 }, { id: "p2", l: "Flash to", u: "bar g", v: 0 }, { id: "m", l: "Condensate flow", u: "kg/h", v: 1000 }],
+          out: v => { const a = steam(v.p1), b = steam(v.p2), x = (a[2] - b[2]) / b[3]; return [["Flash fraction", x * 100, "%", 1, null, 1], ["Flash steam", x * v.m, "kg/h", 0], ["Condensate left", (1 - x) * v.m, "kg/h", 0]]; }
+        });
+        T.calc(g, {
+          id: "hu", t: "Heat-up time", note: "Time to raise boiler water temperature from cold (ignores shell and refractory, so allow extra).", ins: [{ id: "V", l: "Water content", u: "L", v: 6000 }, { id: "t1", l: "Start temp", u: "°C", v: 10 }, { id: "t2", l: "Target temp", u: "°C", v: 180 }, { id: "kw", l: "Net heat input", u: "kW", v: 1500 }],
+          out: v => { const t = v.V * 4.19 * (v.t2 - v.t1) / v.kw / 60; return [["Heat-up time", t, "min", 0, null, 1], { msg: "Fire at low fire until the shell is warm to limit thermal stress. Follow the boiler maker's warm-up procedure." }]; }
+        });
+      }
+    },
+    {
+      id: "water", label: "Hot water & treatment", build: g => {
+        T.calc(g, {
+          id: "hw", t: "Hot water output", ins: [{ id: "q", l: "Flow", u: "m³/h", v: 40 }, { id: "tf", l: "Flow temp", u: "°C", v: 82 }, { id: "tr", l: "Return temp", u: "°C", v: 71 }],
+          out: v => { const dt = v.tf - v.tr, rho = rhoW((v.tf + v.tr) / 2), kw = v.q * rho / 3600 * 4.19 * dt; return [["Heat output", kw, "kW", 0, null, 1], ["ΔT", dt, "K", 1], ["Water density at mean temperature", rho, "kg/m³", 0], { msg: "Hot water is lighter than cold: at 80 °C a cubic metre carries about 3 % less heat than at 10 °C, so the density is included." }]; }
+        });
+        T.calc(g, {
+          id: "hq", t: "Flow needed for a load", ins: [{ id: "kw", l: "Load", u: "kW", v: 500 }, { id: "dt", l: "Design ΔT", u: "K", v: 11 }, { id: "tm", l: "Mean water temperature", u: "°C", v: 76 }],
+          out: v => { const q = v.kw / (rhoW(v.tm) / 3600 * 4.19 * v.dt); return [["Flow", q, "m³/h", 2, null, 1], ["", q / 3.6, "L/s", 2]]; }
+        });
+        T.calc(g, {
+          id: "bd", t: "TDS blowdown rate", ins: [{ id: "m", l: "Steam output", u: "kg/h", v: 2000 }, { id: "f", l: "Feedwater TDS", u: "ppm", v: 200 }, { id: "b", l: "Max boiler TDS", u: "ppm", v: 3000 }, { id: "p", l: "Pressure", u: "bar g", v: 10 }],
+          out: v => { const r = v.m * v.f / (v.b - v.f), s = steam(v.p); return [["Blowdown", r, "kg/h", 1, null, 1], ["As % of steam", r / v.m * 100, "%", 2], ["Heat lost in blowdown", r * (s[2] - 42) / 3600, "kW", 1], { msg: "Typical shell boiler limit 2,500–3,500 ppm TDS. Confirm with your water treatment supplier." }]; }
+        });
+        T.calc(g, {
+          id: "tds", t: "Conductivity ↔ TDS", note: "Boiler controllers measure conductivity (µS/cm); water treatment limits are usually quoted as TDS (ppm).", ins: [
+            { id: "c", l: "Conductivity", u: "µS/cm", v: 3700 }, { id: "k", l: "Sample", opts: [["0.7", "Neutralised boiler water (× 0.7)"], ["0.5", "Feed / raw water (× 0.5)"], ["0.65", "General (× 0.65)"]], v: "0.7", full: true }, { id: "t", l: "…or TDS", u: "ppm", v: "" }
+          ], out: v => { const k = parseFloat(v.k); const r = [["TDS", v.c * k, "ppm", 0, null, 1]]; if (isFinite(v.t)) r.push(["Conductivity for that TDS", v.t / k, "µS/cm", 0, null, 1]); r.push({ msg: "The 0.7 factor applies to a cooled, neutralised sample at 25 °C. An un-neutralised sample reads high because of the hydroxide alkalinity. In-boiler probes are temperature compensated by the controller." }); return r; }
+        });
+        T.calc(g, {
+          id: "hd", t: "Hardness converter", ins: [{ id: "v", l: "Value", u: "", v: 150 }, { id: "u", l: "Unit", opts: [["1", "ppm CaCO₃ (mg/L)"], ["17.85", "°dH (German)"], ["10", "°f (French)"], ["14.25", "°e (Clark, English)"], ["100", "mmol/L"]], v: "1" }],
+          out: v => { const p = v.v * parseFloat(v.u); return [["ppm CaCO₃", p, "mg/L", 1, p < 2 ? ["ok", "soft – boiler feed ok"] : p < 100 ? ["info", "moderately soft"] : p < 200 ? ["warn", "hard"] : ["bad", "very hard"], 1], ["°dH", p / 17.85, "", 2], ["°f", p / 10, "", 2], ["°e (Clark)", p / 14.25, "", 2], ["mmol/L", p / 100, "", 3]]; }
+        });
+        T.table(g, { t: "Typical shell boiler water limits", search: false, note: "General guide in line with BS EN 12953-10. Your water treatment supplier sets the actual limits.", cols: ["Parameter", "Feedwater", "Boiler water"], rows: [["Total hardness", "< 2 ppm CaCO₃", "—"], ["pH at 25 °C", "8.5 – 9.5", "10.5 – 12.0"], ["Oxygen (with deaerator)", "< 0.05 mg/L", "—"], ["TDS", "—", "< 3,500 ppm (often 2,500–3,000)"], ["Sulphite (if used)", "—", "30 – 60 ppm"], ["Phosphate (if used)", "—", "10 – 30 ppm"]] });
+      }
+    },
+    {
+      id: "ctrl", label: "Boiler control", intro: "Work out what the boiler PLC will do from the setpoints on its touch screen (Pressure, Water level and Conductivity → Parameters). Labels match the LOOS HMI; the starting values are from the 16 bar unit. The Boiler HMI Simulator lets you try the same settings live.",
+      build: g => {
+        T.calc(g, {
+          id: "cwp", t: "Pressure: when the burner fires and stops", ins: [{ id: "wp", l: "WP1 pressure setpoint", u: "bar", v: 16 }, { id: "bon", l: "BON1 (deviation, burner on)", u: "bar", v: 0.3 }, { id: "boff", l: "BOFF1 (deviation, burner off)", u: "bar", v: 0.2 }, { id: "p", l: "Pressure now", u: "bar", v: 3.4 }],
+          out: v => {
+            const on = v.wp - v.bon, off = v.wp + v.boff, s = steam(v.wp);
+            return [["Burner fires below", on, "bar", 2, null, 1], ["Burner stops above", off, "bar", 2, null, 1], ["Control band", v.bon + v.boff, "bar", 2, v.bon + v.boff < 0.3 ? ["warn", "narrow: short cycling"] : null], ["Half setpoint (WP/2), heating process", v.wp / 2, "bar", 2], ["Saturation temperature at WP1", s[1], "°C", 1],
+            { msg: v.p < v.wp / 2 ? "Below WP/2: on a cold start the heating process holds the burner at low load and the Pressure page shows DISABLED. This is normal." : v.p < on ? "Below the firing threshold: the burner should be running and modulating." : v.p > off ? "Above the stop threshold: the burner is off and restarts when the pressure falls below WP1 − BON1." : "Inside the control band: the burner keeps its present state." }];
+          }
+        });
+        T.calc(g, {
+          id: "cwl", t: "Water level: when the feed pump runs", ins: [{ id: "wl", l: "WL1 level setpoint", u: "%", v: 60 }, { id: "pon", l: "PON (deviation, pumping on)", u: "%", v: 5 }, { id: "tf", l: "TFDCF (stop delay)", u: "s", v: 120 }, { id: "lsl", l: "LSL low level pre-alarm", u: "%", v: 30 }, { id: "l", l: "Level now", u: "%", v: 77 }],
+          out: v => {
+            const st = v.wl - v.pon;
+            return [["Pump is requested below", st, "%", 1, null, 1], ["Pump stops", T.f(v.tf, 0) + " s after the control valve has closed", ""], ["Margin above the LSL pre-alarm", st - v.lsl, "%", 1, st - v.lsl < 10 ? ["warn", "small margin"] : ["ok", "ok"]],
+            { msg: v.l >= st ? "Level is above WL1 − PON: no water request, so the pump is stopped. This is normal, not a pump fault." : "Level is below WL1 − PON: the pump should be requested. If it is not running, check LSH, the breaker (PA0613) and the speed controller (PA0611)." }];
+          }
+        });
+        T.calc(g, {
+          id: "cwc", t: "Conductivity: when the purge valve opens", ins: [{ id: "wc", l: "WC conductivity setpoint", u: "µS", v: 3700 }, { id: "ko", l: "KCSO (opening coefficient)", u: "", v: 1.2 }, { id: "kf", l: "KCSF (closing coefficient)", u: "", v: 0.9 }, { id: "c", l: "Conductivity now", u: "µS", v: 1737 }],
+          out: v => {
+            const o = v.wc * v.ko, c = v.wc * v.kf;
+            return [["CSO: purge opens above", o, "µS", 0, null, 1], ["CSF: purge closes below", c, "µS", 0, null, 1], ["Setpoint as TDS (× 0.7)", v.wc * 0.7, "ppm", 0], ["Opening threshold as TDS", o * 0.7, "ppm", 0, o * 0.7 > 3500 ? ["warn", "above 3,500 ppm"] : ["ok", "within guide"]],
+            { msg: v.c > o ? "Above CSO: the purge valve should be open." : v.c < c ? "Below CSF: the purge valve stays closed. A low reading on a boiler that has just been filled is normal." : "Between CSF and CSO: the valve keeps its present state." }];
+          }
+        });
+        T.calc(g, {
+          id: "cai", t: "Analog inputs: mA ↔ value", note: "Same scaling as Settings → Analog inputs on the HMI. Measure the loop current in series, or read Signal (mA) on that page.", ins: [
+            { id: "ps", l: "Input", opts: [["0|25|bar", "Boiler steam pressure, 0–25 bar"], ["0|100|%", "Boiler water level, 0–100 %"], ["50|7000|µS/cm", "Boiler conductivity, 50–7000 µS/cm"], ["0|16|bar", "Booster pump suction pressure, 0–16 bar"], ["0|200|°C", "Top / bottom boiler temperature, 0–200 °C"]], v: "0|25|bar", full: true },
+            { id: "ma", l: "Signal", u: "mA", v: 6.44 }, { id: "pv", l: "…or value to check", u: "", v: "" }
+          ], out: v => {
+            const [lo, hi, u] = v.ps.split("|"), a = parseFloat(lo), b = parseFloat(hi), pv = a + (v.ma - 4) / 16 * (b - a);
+            const st = v.ma < 3.6 ? ["bad", "loop fault"] : v.ma > 21 ? ["bad", "over range"] : ["ok", "healthy"];
+            const r = [["Measure", pv, u, 2, st, 1], ["Percent of span", (v.ma - 4) / 16 * 100, "%", 1]];
+            if (isFinite(v.pv)) r.push(["Signal for that value", 4 + (v.pv - a) / (b - a) * 16, "mA", 2, null, 1]);
+            r.push({ msg: v.ma < 3.6 ? "Below 3.6 mA the loop is dead: no 24 V at the terminal, an open circuit or a failed transmitter. If several inputs read 0.00 mA at once, look for the common 24 V supply (wire 202), not the sensors." : "A live loop never reads below 4 mA, even at zero pressure or an empty vessel." }); return r;
+          }
+        });
+      }
+    }
+  ]
+});
+
+</script>
+<style>p>a[href^="#"],li>a[href^="#"]{display:inline-block;padding:7px 3px;min-height:34px;box-sizing:border-box}.nudge,.k{min-height:34px}</style><script>(function(){var f=window.parent!==window;function go(){if(f){document.querySelectorAll("[data-fk-home]").forEach(function(e){e.remove()});return}if(!document.querySelector("[data-fk-home]"))document.body.insertAdjacentHTML("beforeend","<a data-fk-home href=\"../index.html\" aria-label=\"Home\" style=\"position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:99999;width:40px;height:40px;border-radius:50%;background:rgba(22,32,42,.72);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font:20px/1 system-ui;box-shadow:0 2px 8px rgba(0,0,0,.3)\">&#8962;</a>")}if(document.readyState==="complete")go();else window.addEventListener("load",go);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute("href").slice(1));var el=id&&document.getElementById(id);if(el){e.preventDefault();el.scrollIntoView({behavior:"smooth",block:"start"})}},true)})();</script></body></html>

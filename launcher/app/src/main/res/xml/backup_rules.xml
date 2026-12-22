@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Home Assistant sign-in never leaves this device. -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="sharedpref" path="home-assistant.xml" /></cloud-backup>
+    <device-transfer><exclude domain="sharedpref" path="home-assistant.xml" /></device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Service Report Builder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>:root{--a1:#2f7d3a;--a2:#225c2a;--a3:#dff0e1;--d1:#5cba68;--d2:#93d99b;--d3:#17331b}
+/* Field Kit shell: sticky instrument header + tab strip, card grid of calculators. Steel neutrals, one accent per tool. */
+:root{
+  --bg:#eceff2;--surf:#ffffff;--surf2:#f5f7f8;--ink:#141d26;--mut:#56636f;--line:#d2d9df;
+  --acc:var(--a1);--accInk:var(--a2);--accBg:var(--a3);
+  --ok:#256b2a;--okBg:#e1f1e2;--warn:#8a5d00;--warnBg:#fbefcf;--bad:#a8231b;--badBg:#fbe2df;
+  --fD:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --fB:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --fM:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e141a;--surf:#161f28;--surf2:#1c2731;--ink:#e5ebf0;--mut:#93a1ad;--line:#2b3946;
+  --acc:var(--d1);--accInk:var(--d2);--accBg:var(--d3);
+  --ok:#7fd087;--okBg:#183320;--warn:#f0c35a;--warnBg:#3a2e12;--bad:#ff8a80;--badBg:#3d1c1a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e141a;--surf:#161f28;--surf2:#1c2731;--ink:#e5ebf0;--mut:#93a1ad;--line:#2b3946;
+  --acc:var(--d1);--accInk:var(--d2);--accBg:var(--d3);
+  --ok:#7fd087;--okBg:#183320;--warn:#f0c35a;--warnBg:#3a2e12;--bad:#ff8a80;--badBg:#3d1c1a;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--fB);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surf)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surf);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;padding-block:12px 6px;max-width:1240px;margin:0 auto}
+.badge{width:40px;height:40px;border-radius:9px;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 15px/1 var(--fD);letter-spacing:.04em;flex:none}
+.brand h1{margin:0;font:700 24px/1.05 var(--fD);letter-spacing:.01em;text-wrap:balance}
+.brand p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.brand .sp{flex:1}
+.offl{font:600 11px/1 var(--fM);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:6px 9px;white-space:nowrap}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-block:6px 10px;max-width:1240px;margin:0 auto}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:none;font:600 15px/1 var(--fD);letter-spacing:.03em;text-transform:uppercase;padding:9px 13px;border-radius:8px;border:1px solid var(--line);background:var(--surf2);color:var(--mut);cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+nav.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding-block:16px 48px}
+.intro{color:var(--mut);margin:0 0 14px;max-width:70ch;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.grid.wide{grid-template-columns:1fr}
+.card{scroll-margin-top:140px;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;min-width:0}
+.card h2{margin:0 0 2px;font:700 19px/1.15 var(--fD);letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--acc);flex:none}
+.card .note{margin:0 0 10px;color:var(--mut);font-size:13px}
+.ins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-bottom:10px}
+.ins .full{grid-column:1/-1}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld label{font:600 12px/1.2 var(--fB);color:var(--mut);letter-spacing:.02em;text-transform:uppercase}
+.fld .in{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;background:var(--surf2);overflow:hidden}
+.fld .in:focus-within{border-color:var(--acc)}
+.fld input,.fld select,textarea{font:500 16px/1.2 var(--fM);color:var(--ink);background:transparent;border:0;padding:9px 9px;width:100%;min-width:0}
+.fld select{font-family:var(--fB);font-weight:500}
+.fld .u{font:500 12px/1 var(--fM);color:var(--mut);padding:0 9px;display:flex;align-items:center;border-left:1px solid var(--line);white-space:nowrap;background:var(--surf)}
+textarea{border:1px solid var(--line);border-radius:8px;background:var(--surf2);font-family:var(--fB);font-size:15px;resize:vertical}
+.res{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:2px}
+.r{display:flex;align-items:baseline;gap:10px;padding:4px 0}
+.r .k{flex:1;color:var(--mut);font-size:14px;min-width:0}
+.r .v{font:600 18px/1.1 var(--fM);font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.r .v small{font-size:12px;color:var(--mut);font-weight:500;margin-left:4px}
+.r.main .v{font-size:24px;color:var(--accInk)}
+.r.main .k{color:var(--ink);font-weight:600}
+.chip{font:700 11px/1 var(--fM);padding:4px 7px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.chip.ok{background:var(--okBg);color:var(--ok)}.chip.warn{background:var(--warnBg);color:var(--warn)}.chip.bad{background:var(--badBg);color:var(--bad)}.chip.info{background:var(--accBg);color:var(--accInk)}
+.msg{font-size:13px;padding:8px 10px;border-radius:8px;background:var(--surf2);color:var(--mut);margin-top:6px}
+.msg.ok{background:var(--okBg);color:var(--ok)}.msg.warn{background:var(--warnBg);color:var(--warn)}.msg.bad{background:var(--badBg);color:var(--bad)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 12px/1.2 var(--fB);text-transform:uppercase;letter-spacing:.04em;color:var(--mut);background:var(--surf2);position:sticky;top:0}
+td.n{font-family:var(--fM);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr.hit td{background:var(--accBg)}
+.search{width:100%;font:500 16px/1.2 var(--fB);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surf2);color:var(--ink);margin-bottom:6px}
+.btn{font:700 14px/1 var(--fD);letter-spacing:.05em;text-transform:uppercase;padding:11px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accInk);border-color:var(--line)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.sw{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.25);vertical-align:-3px;margin-right:6px}
+.foot{color:var(--mut);font-size:12px;margin-top:22px;border-top:1px solid var(--line);padding-top:12px;max-width:80ch}
+ul.tight{margin:4px 0;padding-left:20px}ul.tight li{margin:2px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv b{font-weight:600}
+@media (max-width:420px){.ins{grid-template-columns:1fr 1fr}.brand h1{font-size:21px}.offl{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head><body><script>
+/* Field Kit helpers */
+const T = (() => {
+  const T = {};
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  T.store = store;
+  T.$ = (s, r = document) => r.querySelector(s);
+  T.el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  T.esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  T.f = (x, dp) => {
+    if (typeof x === "string") return x;
+    if (x == null || !isFinite(x)) return "—";
+    if (dp == null) { const a = Math.abs(x); dp = a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : a === 0 ? 0 : 4; }
+    return x.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  };
+  T.lerp = (tbl, x, xi = 0) => { // tbl rows sorted by col xi; returns interpolated row
+    if (x <= tbl[0][xi]) return tbl[0].slice();
+    for (let i = 1; i < tbl.length; i++) if (x <= tbl[i][xi]) {
+      const a = tbl[i - 1], b = tbl[i], t = (x - a[xi]) / (b[xi] - a[xi]);
+      return a.map((v, j) => v + (b[j] - v) * t);
+    }
+    return tbl[tbl.length - 1].slice();
+  };
+  T.solve = (fn, target, lo, hi) => { let a = lo, b = hi; for (let i = 0; i < 80; i++) { const m = (a + b) / 2; if ((fn(m) - target) * (fn(a) - target) <= 0) b = m; else a = m; } return (a + b) / 2; };
+  T.copy = (text, btn) => {
+    const done = () => { if (btn) { const o = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = o, 1400); } };
+    const fall = () => { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) {} ta.remove(); };
+    try { navigator.clipboard.writeText(text).then(done, fall); } catch (e) { fall(); }
+  };
+
+  let KEY = "fk";
+  T.app = cfg => {
+    KEY = "fk-" + cfg.key;
+    const r = document.documentElement.style;
+    document.body.innerHTML = "";
+    const hd = T.el("header", "top");
+    hd.innerHTML = `<div class="wrap"><div class="brand"><div class="badge">${cfg.badge}</div><div><h1>${cfg.title}</h1><p>${cfg.sub}</p></div><span class="sp"></span><span class="offl">WORKS OFFLINE</span></div><nav class="tabs" role="tablist"></nav></div>`;
+    document.body.appendChild(hd);
+    const main = T.el("main", "wrap"); document.body.appendChild(main);
+    const nav = T.$("nav", hd), secs = {};
+    cfg.tabs.forEach((tb, i) => {
+      const b = T.el("button", null, tb.label); b.setAttribute("role", "tab"); b.dataset.id = tb.id; nav.appendChild(b);
+      const s = T.el("section"); s.hidden = true; s.id = "s-" + tb.id; main.appendChild(s);
+      if (tb.intro) s.appendChild(T.el("p", "intro", tb.intro));
+      const g = T.el("div", "grid" + (tb.wide ? " wide" : "")); s.appendChild(g);
+      secs[tb.id] = { s, g, tb, built: false, b };
+      b.onclick = () => { show(tb.id); try { history.replaceState(null, "", "#" + tb.id); } catch (e) { location.hash = tb.id; } };
+    });
+    const foot = T.el("p", "foot", cfg.foot || "Guide values for field use. Always check against the manufacturer's data, the site's documents and the current standard before you act on a result.");
+    main.appendChild(foot);
+    function show(id) {
+      if (!secs[id]) id = cfg.tabs[0].id;
+      for (const k in secs) { const x = secs[k]; x.s.hidden = k !== id; x.b.setAttribute("aria-selected", k === id); }
+      const x = secs[id]; if (!x.built) { x.built = true; x.tb.build(x.g, x.s); }
+      x.b.scrollIntoView({ block: "nearest", inline: "nearest" });
+      store.set(KEY + "-tab", id);
+      window.dispatchEvent(new CustomEvent("fk-show", { detail: id }));
+    }
+    window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+    show(location.hash.slice(1) || store.get(KEY + "-tab", cfg.tabs[0].id));
+  };
+
+  T.card = (parent, title, html, cls) => {
+    const c = T.el("div", "card" + (cls ? " " + cls : ""));
+    c.innerHTML = `<h2>${title}</h2>` + (html || "");
+    parent.appendChild(c); return c;
+  };
+
+  /* Declarative calculator.
+     ins: {id,l,u,v,opts:[[val,label]],step,type,full}
+     out(v, card) returns rows: [label, value, unit, dp, status, main] | {msg, st} | {html} */
+  T.calc = (parent, cfg) => {
+    const c = T.card(parent, cfg.t, cfg.note ? `<p class="note">${cfg.note}</p>` : "", cfg.cls);
+    const ins = T.el("div", "ins"); c.appendChild(ins);
+    const res = T.el("div", "res"); c.appendChild(res);
+    const saved = store.get(KEY + "-" + cfg.id, {});
+    const els = {};
+    cfg.ins.forEach(p => {
+      const f = T.el("div", "fld" + (p.full ? " full" : ""));
+      const iid = cfg.id + "-" + p.id;
+      f.innerHTML = `<label for="${iid}">${p.l}</label>`;
+      const box = T.el("div", "in");
+      let e;
+      if (p.opts) {
+        e = T.el("select"); p.opts.forEach(o => { const op = T.el("option", null, T.esc(Array.isArray(o) ? o[1] : o)); op.value = Array.isArray(o) ? o[0] : o; e.appendChild(op); });
+      } else { e = T.el("input"); e.type = p.type || "number"; if (!p.type) { e.inputMode = "decimal"; e.step = p.step || "any"; } }
+      e.id = iid;
+      const v0 = saved[p.id] != null ? saved[p.id] : p.v;
+      if (v0 != null) e.value = v0;
+      if (p.opts && e.selectedIndex < 0) e.selectedIndex = 0;
+      box.appendChild(e);
+      if (p.u) box.appendChild(T.el("span", "u", p.u));
+      f.appendChild(box); ins.appendChild(f); els[p.id] = e;
+      e.addEventListener("input", run); e.addEventListener("change", run);
+    });
+    function run() {
+      const v = {}, raw = {};
+      for (const k in els) { const e = els[k]; raw[k] = e.value; v[k] = e.tagName === "SELECT" || e.type === "text" ? e.value : parseFloat(e.value); }
+      store.set(KEY + "-" + cfg.id, raw);
+      let rows; try { rows = cfg.out(v, c, els) || []; } catch (err) { rows = [{ msg: "Check the inputs", st: "warn" }]; }
+      res.innerHTML = rows.map(row => {
+        if (!row) return "";
+        if (row.html) return row.html;
+        if (row.msg) return `<div class="msg ${row.st || ""}">${row.msg}</div>`;
+        const [k, val, u, dp, st, main] = row;
+        const chip = st ? `<span class="chip ${st[0]}">${st[1]}</span>` : "";
+        return `<div class="r${main ? " main" : ""}"><span class="k">${k}</span>${chip}<span class="v">${T.f(val, dp)}${u ? `<small>${u}</small>` : ""}</span></div>`;
+      }).join("");
+    }
+    run(); c.run = run; c.els = els; return c;
+  };
+
+  /* Searchable table: cols [label, cls], rows [[...]] */
+  T.table = (parent, cfg) => {
+    const c = T.card(parent, cfg.t, cfg.note ? `<p class="note">${cfg.note}</p>` : "", cfg.cls);
+    let q = "";
+    if (cfg.search !== false) {
+      const s = T.el("input", "search"); s.type = "search"; s.placeholder = cfg.ph || "Filter…"; s.id = "q-" + cfg.t.replace(/\W+/g, "");
+      s.setAttribute("aria-label", "Filter " + cfg.t);
+      s.oninput = () => { q = s.value.toLowerCase().trim(); draw(); }; c.appendChild(s);
+    }
+    const box = T.el("div", "tbl"); c.appendChild(box);
+    function draw() {
+      const rows = cfg.rows.filter(r => !q || r.join(" ").toLowerCase().includes(q));
+      box.innerHTML = `<table><thead><tr>${cfg.cols.map(x => `<th>${Array.isArray(x) ? x[0] : x}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td class="${Array.isArray(cfg.cols[i]) ? cfg.cols[i][1] : ""}">${v}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${cfg.cols.length}">No match</td></tr>`}</tbody></table>`;
+    }
+    draw(); return c;
+  };
+  return T;
+})();
+
+</script>
+<script>
+/* Service Report Builder */
+const CHECKS = {
+  service: ["Burner head, electrodes and sensor cleaned / set", "Fan and air inlet cleaned", "Oil nozzle / filter replaced or gas filter checked", "Fire-side tubes brushed, turbulators refitted", "Door seals and refractory inspected", "Gas train leak tested", "Valve proving (VPS) test passed", "Air pressure switch tested", "Low water cut-outs tested (blowdown test)", "High limit / pressure limit tested", "Safety valve easing gear checked", "Gauge glass blown down and checked", "Combustion set and recorded", "Flue / stack inspected", "Area left clean and safe"],
+  commission: ["Installation visually checked against drawings", "Gas supply purged and tightness tested", "Electrical supply, rotation and earthing checked", "Water level controls and pumps checked", "Controller parameters set and recorded", "Fuel/air curve set at all points", "Combustion recorded at low, mid and high fire", "Flame failure response time checked", "All safety interlocks proven", "Customer shown operation and emergency stop", "Documents and logbook handed over"],
+  breakdown: ["Fault code / symptom recorded", "Cause found", "Repair carried out", "Safety devices proven after repair", "Combustion checked after repair", "Unit left running / safe"],
+  hire: ["Unit delivered and positioned safely", "Flue / exhaust routed correctly", "Fuel connected and leak checked", "Electrical connection and earth checked", "Water connections made and vented", "Unit started and handed over", "Customer briefed on operation", "Off-hire: unit isolated, drained, cleaned and checked for damage"]
+};
+const WT = [["service", "Annual service / PPM"], ["commission", "Commissioning"], ["breakdown", "Breakdown / repair"], ["hire", "On-hire / off-hire"]];
+const JOB = [["job", "Job number"], ["date", "Date", "date"], ["eng", "Engineer"], ["cust", "Customer"], ["site", "Site / address"], ["contact", "Site contact"], ["asset", "Asset / unit number"], ["make", "Make / model"], ["serial", "Serial number"], ["burner", "Burner / controller"], ["on", "Time on site", "time"], ["off", "Time off site", "time"]];
+const RD = [["o2", "O₂", "%"], ["co2", "CO₂", "%"], ["co", "CO", "ppm"], ["nox", "NOx", "ppm"], ["tf", "Flue temp", "°C"], ["eff", "Efficiency", "%"], ["fp", "Fuel pressure", "mbar/bar"], ["fs", "Flame signal", "µA/%"]];
+let S;
+const blank = () => ({ type: "service", job: { date: new Date().toISOString().slice(0, 10) }, rd: { lo: {}, hi: {} }, ck: {}, parts: [["", "", ""]], notes: { find: "", work: "", rec: "" }, status: "running" });
+function load() { S = T.store.get("fk-rep-data", null) || blank(); }
+function save() { T.store.set("fk-rep-data", S); }
+load();
+
+T.app({
+  key: "rep", badge: "SR", title: "Service Report Builder", sub: "Fill in the job sheet on site, then copy a clean report",
+  foot: "Your draft is kept in this browser on this device only. Copy the report into your email, job system or notes before clearing it.",
+  tabs: [
+    { id: "job", label: "1 Job", build: g => jobTab(g) },
+    { id: "readings", label: "2 Readings", build: g => rdTab(g) },
+    { id: "checks", label: "3 Checks", build: g => ckTab(g) },
+    { id: "notes", label: "4 Parts & notes", build: g => notesTab(g) },
+    { id: "report", label: "5 Report", wide: true, build: (g, sec) => repTab(g, sec) }
+  ]
+});
+function fld(id, label, val, type, on) {
+  const w = T.el("div", "fld"); w.innerHTML = `<label for="${id}">${label}</label><div class="in"><input id="${id}" type="${type || "text"}"></div>`;
+  const i = T.$("input", w); i.value = val || ""; i.oninput = () => { on(i.value); save(); }; return w;
+}
+function jobTab(g) {
+  const c = T.card(g, "Job details"); const ins = T.el("div", "ins"); c.appendChild(ins);
+  const w = T.el("div", "fld full"); w.innerHTML = `<label for="r-type">Type of visit</label><div class="in"><select id="r-type">${WT.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></div>`; ins.appendChild(w);
+  const sel = T.$("select", w); sel.value = S.type; sel.onchange = () => { S.type = sel.value; save(); };
+  JOB.forEach(([k, l, t]) => ins.appendChild(fld("r-" + k, l, S.job[k], t, v => S.job[k] = v)));
+}
+function rdTab(g) {
+  ["lo", "hi"].forEach(lv => {
+    const c = T.card(g, lv === "lo" ? "Low fire readings" : "High fire readings"); const ins = T.el("div", "ins"); c.appendChild(ins);
+    RD.forEach(([k, l, u]) => { const w = fld(`r-${lv}-${k}`, `${l} (${u})`, S.rd[lv][k], "text", v => { S.rd[lv][k] = v; hint(); }); T.$("input", w).inputMode = "decimal"; ins.appendChild(w); });
+    const h = T.el("div", "res"); c.appendChild(h);
+    function hint() {
+      const o2 = parseFloat(S.rd[lv].o2), co = parseFloat(S.rd[lv].co);
+      const msgs = [];
+      if (isFinite(o2)) msgs.push(o2 < 1.5 ? ["bad", "O₂ very low: risk of CO"] : o2 > 7 ? ["warn", "O₂ high: excess air, poor efficiency"] : ["ok", "O₂ in a typical range"]);
+      if (isFinite(co) && isFinite(o2)) { const af = co * 21 / (21 - o2); msgs.push(af < 100 ? ["ok", `CO air-free ${T.f(af, 0)} ppm`] : af < 200 ? ["warn", `CO air-free ${T.f(af, 0)} ppm: watch`] : ["bad", `CO air-free ${T.f(af, 0)} ppm: adjust`]); }
+      h.innerHTML = msgs.map(([s, m]) => `<div class="msg ${s}">${m}</div>`).join("");
+    }
+    hint();
+  });
+  T.card(g, "Readings tip", `<p class="note" style="margin:0">Let the boiler settle for a few minutes at each load before reading. Record the analyser model and its last calibration date in the notes.</p>`);
+}
+function ckTab(g) {
+  const c = T.card(g, "Checklist"); c.appendChild(T.el("p", "note", "Tap a result for each line. The list follows the visit type you picked on the Job tab."));
+  const box = T.el("div"); c.appendChild(box);
+  function draw() {
+    const list = CHECKS[S.type];
+    box.innerHTML = list.map((t, i) => { const v = S.ck[S.type + i] || ""; return `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:wrap"><span style="flex:1;min-width:180px">${t}</span><span class="btns" data-i="${i}">${[["ok", "Pass"], ["bad", "Fail"], ["na", "N/A"]].map(([k, l]) => `<button class="btn ${v === k ? "" : "ghost"}" data-v="${k}" style="padding:8px 11px;${v === k && k === "bad" ? "background:var(--bad);border-color:var(--bad)" : v === k && k === "na" ? "background:var(--mut);border-color:var(--mut)" : ""}">${l}</button>`).join("")}</span></div>`; }).join("");
+  }
+  box.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const i = b.parentElement.dataset.i, k = S.type + i; S.ck[k] = S.ck[k] === b.dataset.v ? "" : b.dataset.v; save(); draw(); });
+  draw();
+  window.addEventListener("fk-show", e => { if (e.detail === "checks") draw(); });
+}
+function notesTab(g) {
+  const pc = T.card(g, "Parts used"); const pb = T.el("div"); pc.appendChild(pb);
+  const add = T.el("button", "btn ghost", "Add part"); add.style.marginTop = "8px"; pc.appendChild(add);
+  function drawParts() {
+    pb.innerHTML = S.parts.map((p, i) => `<div class="ins" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end;margin-bottom:6px" data-i="${i}">
+      <div class="fld"><label for="pd${i}">Description</label><div class="in"><input id="pd${i}" data-k="0" value="${T.esc(p[0])}"></div></div>
+      <div class="fld"><label for="pn${i}">Part no.</label><div class="in"><input id="pn${i}" data-k="1" value="${T.esc(p[1])}"></div></div>
+      <div class="fld"><label for="pq${i}">Qty</label><div class="in"><input id="pq${i}" data-k="2" inputmode="decimal" value="${T.esc(p[2])}"></div></div>
+      <button class="btn ghost" data-del="${i}" aria-label="Remove part" style="padding:9px 10px">✕</button></div>`).join("");
+  }
+  pb.addEventListener("input", e => { const r = e.target.closest("[data-i]"); S.parts[r.dataset.i][e.target.dataset.k] = e.target.value; save(); });
+  pb.addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (!b) return; S.parts.splice(+b.dataset.del, 1); if (!S.parts.length) S.parts.push(["", "", ""]); save(); drawParts(); });
+  add.onclick = () => { S.parts.push(["", "", ""]); save(); drawParts(); };
+  drawParts();
+  [["find", "Findings", "What you found on arrival, fault codes, condition."], ["work", "Work carried out", "What you did, adjustments, tests."], ["rec", "Recommendations / follow-up", "Parts to order, next visit, risks the customer should know."]].forEach(([k, l, ph]) => {
+    const c = T.card(g, l); const ta = T.el("textarea"); ta.id = "rn-" + k; ta.rows = 5; ta.placeholder = ph; ta.style.width = "100%"; ta.value = S.notes[k] || ""; ta.setAttribute("aria-label", l);
+    ta.oninput = () => { S.notes[k] = ta.value; save(); }; c.appendChild(ta);
+  });
+  const sc = T.card(g, "Unit left"); const ins = T.el("div", "ins"); sc.appendChild(ins);
+  const w = T.el("div", "fld full"); w.innerHTML = `<label for="r-st">Status on leaving</label><div class="in"><select id="r-st"><option value="running">Running normally</option><option value="off-safe">Off and safe (customer informed)</option><option value="isolated">Isolated: unsafe, do not use</option><option value="parts">Running, awaiting parts</option></select></div>`; ins.appendChild(w);
+  const s = T.$("select", w); s.value = S.status; s.onchange = () => { S.status = s.value; save(); };
+}
+function text() {
+  const j = S.job, L = [], line = "─".repeat(34);
+  const wt = WT.find(x => x[0] === S.type)[1], st = { running: "Running normally", "off-safe": "Off and safe (customer informed)", isolated: "ISOLATED – UNSAFE, DO NOT USE", parts: "Running, awaiting parts" }[S.status];
+  L.push("SERVICE REPORT – " + wt.toUpperCase(), line);
+  JOB.forEach(([k, l]) => { if (j[k]) L.push(`${l}: ${j[k]}`); });
+  const has = lv => RD.some(([k]) => S.rd[lv][k]);
+  if (has("lo") || has("hi")) {
+    L.push("", "COMBUSTION READINGS", line, "                 Low fire   High fire");
+    RD.forEach(([k, l, u]) => { const a = S.rd.lo[k] || "", b = S.rd.hi[k] || ""; if (a || b) L.push(`${(l + " (" + u + ")").padEnd(17)}${a.padEnd(11)}${b}`); });
+  }
+  const list = CHECKS[S.type], done = list.map((t, i) => [t, S.ck[S.type + i]]).filter(x => x[1]);
+  if (done.length) { L.push("", "CHECKS", line); done.forEach(([t, v]) => L.push(`[${v === "ok" ? "PASS" : v === "bad" ? "FAIL" : "N/A "}] ${t}`)); }
+  const fails = done.filter(x => x[1] === "bad");
+  const parts = S.parts.filter(p => p[0] || p[1]);
+  if (parts.length) { L.push("", "PARTS USED", line); parts.forEach(p => L.push(`${p[2] || 1} × ${p[0]}${p[1] ? " (" + p[1] + ")" : ""}`)); }
+  [["find", "FINDINGS"], ["work", "WORK CARRIED OUT"], ["rec", "RECOMMENDATIONS"]].forEach(([k, l]) => { if (S.notes[k]) L.push("", l, line, S.notes[k].trim()); });
+  L.push("", "UNIT LEFT: " + st);
+  if (fails.length) L.push("ATTENTION: " + fails.length + " check(s) failed – see above.");
+  return L.join("\n");
+}
+function repTab(g) {
+  const c = T.card(g, "Your report");
+  c.insertAdjacentHTML("beforeend", `<p class="note">Updates as you fill the other tabs. Copy it into an email or your job system.</p><div class="btns" style="margin-bottom:10px"><button class="btn" id="r-copy">Copy report</button><button class="btn ghost" id="r-clear">Start a new report</button></div><div id="r-conf" class="msg warn" hidden>Clear every field and start again? <button class="btn" id="r-yes" style="margin-left:8px;padding:7px 10px;background:var(--bad);border-color:var(--bad)">Yes, clear</button> <button class="btn ghost" id="r-no" style="padding:7px 10px">Keep it</button></div><pre id="r-out" style="white-space:pre-wrap;font:13px/1.5 var(--fM);background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;margin:0"></pre>`);
+  const out = T.$("#r-out", c), draw = () => out.textContent = text();
+  T.$("#r-copy", c).onclick = e => T.copy(text(), e.target);
+  T.$("#r-clear", c).onclick = () => T.$("#r-conf", c).hidden = false;
+  T.$("#r-no", c).onclick = () => T.$("#r-conf", c).hidden = true;
+  T.$("#r-yes", c).onclick = () => { S = blank(); save(); location.hash = "job"; location.reload(); };
+  draw(); window.addEventListener("fk-show", e => { if (e.detail === "report") draw(); });
+}
+
+</script>
+<style>p>a[href^="#"],li>a[href^="#"]{display:inline-block;padding:7px 3px;min-height:34px;box-sizing:border-box}.nudge,.k{min-height:34px}</style><script>(function(){var f=window.parent!==window;function go(){if(f){document.querySelectorAll("[data-fk-home]").forEach(function(e){e.remove()});return}if(!document.querySelector("[data-fk-home]"))document.body.insertAdjacentHTML("beforeend","<a data-fk-home href=\"../index.html\" aria-label=\"Home\" style=\"position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:99999;width:40px;height:40px;border-radius:50%;background:rgba(22,32,42,.72);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font:20px/1 system-ui;box-shadow:0 2px 8px rgba(0,0,0,.3)\">&#8962;</a>")}if(document.readyState==="complete")go();else window.addEventListener("load",go);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute("href").slice(1));var el=id&&document.getElementById(id);if(el){e.preventDefault();el.scrollIntoView({behavior:"smooth",block:"start"})}},true)})();</script></body></html>

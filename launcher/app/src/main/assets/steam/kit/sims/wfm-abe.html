@@ -1,0 +1,1175 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><title>W-FM ABE Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: device unit on the left (sticky on laptops), plant + analyser panels on the right; one column on phones */
+:root{
+  --bg:#e7ebef; --panel:#f8fafb; --ink:#18212a; --muted:#5a6773; --line:#cdd5dc;
+  --accent:#c8641c; --accent-ink:#ffffff;
+  --ok:#23824f; --ok-bg:#dff1e6; --warn:#a66f00; --warn-bg:#fbefd0; --crit:#b8322a; --crit-bg:#f8e0dd; --info:#2463a6; --info-bg:#e1ecf8;
+  --housing:#2b3137; --housing-hi:#3a424a; --key:#454e57; --key-ink:#eef2f5;
+  --lcd:#b5cf5a; --lcd-ink:#1f2c0b; --lcd-dim:rgba(31,44,11,.10);
+  --f-lcd:"VT323", "Courier New", monospace;
+  --f-body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161b; --panel:#192129; --ink:#e3e9ee; --muted:#93a2af; --line:#2c3742;
+  --accent:#ef9447; --accent-ink:#1a0f05;
+  --ok:#5cc58b; --ok-bg:#163526; --warn:#e6b443; --warn-bg:#3a2d0c; --crit:#f07b70; --crit-bg:#3d1916; --info:#7ab3ef; --info-bg:#132b45;
+  --housing:#262c32; --housing-hi:#353d45; --key:#414a53; --key-ink:#eef2f5;
+  color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#11161b; --panel:#192129; --ink:#e3e9ee; --muted:#93a2af; --line:#2c3742;
+  --accent:#ef9447; --accent-ink:#1a0f05;
+  --ok:#5cc58b; --ok-bg:#163526; --warn:#e6b443; --warn-bg:#3a2d0c; --crit:#f07b70; --crit-bg:#3d1916; --info:#7ab3ef; --info-bg:#132b45;
+  --housing:#262c32; --housing-hi:#353d45; --key:#414a53; --key-ink:#eef2f5;
+  color-scheme:dark }
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 32px}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;max-width:1180px;margin:0 auto 14px}
+header.top h1{font-size:1.25rem;margin:0;letter-spacing:.01em;text-wrap:balance}
+header.top h1 small{display:block;font-size:.78rem;font-weight:500;color:var(--muted);letter-spacing:0}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;padding:6px 10px;cursor:pointer;font-size:.85rem;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:.85rem;font-weight:600}
+.btn:hover{border-color:var(--muted)}
+.app{max-width:1180px;margin:0 auto;display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:920px){.app{grid-template-columns:minmax(360px,420px) 1fr}.devcol{position:sticky;top:max(12px,env(safe-area-inset-top,0px));align-self:start}}
+.devcol,.side{min-width:0;display:grid;gap:16px;align-content:start}
+
+/* ---------- ABE device (modelled on the real unit: light grey housing, 4x16 LCD, info/esc/enter, dial) ---------- */
+.abe{background:linear-gradient(160deg,#f1f3f4,#cdd2d6);border:1px solid #9aa2a9;border-radius:22px;padding:12px 18px 0;max-width:330px;width:100%;margin:0 auto;box-shadow:0 1px 0 #fff inset,0 10px 28px rgba(0,0,0,.22);color:#3a4046;overflow:hidden}
+.screw{width:18px;height:18px;border-radius:50%;margin:0 auto 10px;background:radial-gradient(circle at 40% 35%,#f4f5f6,#a2aab1);border:1px solid #7d858c;position:relative}
+.screw::after{content:"";position:absolute;left:3px;right:3px;top:7px;height:2px;background:#7d858c;transform:rotate(-30deg)}
+.bezel{background:#d9dde0;border:1px solid #a9b0b6;border-radius:6px;padding:6px 8px 9px;box-shadow:inset 0 1px 3px rgba(0,0,0,.25)}
+.bezel .brand{display:flex;justify-content:space-between;font:600 9px/1 var(--f-body);color:#6a7178;margin:0 2px 5px;letter-spacing:.03em}
+.lcd{background:linear-gradient(180deg,#bfc8b0,#adb89c);border-radius:2px;padding:.22em .28em;font-family:var(--f-lcd);font-size:clamp(20px,6.4vw,27px);line-height:1;color:#1e2519;display:grid;grid-template-columns:repeat(16,1fr);grid-auto-rows:1.04em;box-shadow:inset 0 0 6px rgba(0,0,0,.25);user-select:none}
+.lcd span{display:flex;align-items:center;justify-content:center;white-space:pre}
+.lcd span.inv{background:#1e2519;color:#bfc8b0}
+.lcd span.bl{animation:blink 0.8s steps(1) infinite}
+@keyframes blink{50%{color:transparent}}
+.ctl{display:grid;grid-template-columns:repeat(3,auto) 1fr;align-items:end;gap:10px;margin:16px 0 14px}
+.kcol{display:flex;flex-direction:column;align-items:center;gap:5px}
+.klab{font:600 12px/1 var(--f-body);color:#4b5258}
+.k{width:44px;height:26px;border-radius:6px;border:1px solid #8f979e;background:linear-gradient(180deg,#fbfbfc,#c9ced2);cursor:pointer;box-shadow:0 2px 0 #8f979e;touch-action:manipulation;-webkit-tap-highlight-color:transparent;padding:0}
+.k:active,.k.down{transform:translateY(2px);box-shadow:none}
+.dialwrap{justify-self:end;display:flex;flex-direction:column;align-items:center;gap:2px}
+.arc{display:flex;align-items:center;gap:2px;color:#4b5258}
+.arc svg{width:40px;height:14px}
+.nudge{border:0;background:transparent;font:700 18px/1 var(--f-body);color:#4b5258;padding:2px 6px;cursor:pointer;touch-action:manipulation}
+.dial{width:78px;height:78px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#9ba3aa,#6b737a 55%,#4a5157);box-shadow:0 5px 10px rgba(0,0,0,.35),inset 0 2px 2px rgba(255,255,255,.35);position:relative;cursor:grab;touch-action:none}
+.dial::before{content:"";position:absolute;inset:6px;border-radius:50%;background:repeating-conic-gradient(rgba(0,0,0,.18) 0 3deg,transparent 3deg 9deg)}
+.dial .mark{position:absolute;left:50%;top:7px;width:4px;height:12px;margin-left:-2px;border-radius:2px;background:#eef0f2}
+.flap{height:46px;margin:0 -18px;background:linear-gradient(180deg,#e2e5e8,#c4c9cd);border-top:2px solid #a2aab1;position:relative}
+.flap span{position:absolute;left:50%;top:-3px;width:36px;height:6px;margin-left:-18px;border-radius:0 0 4px 4px;background:#8f979e}
+.offrow{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:330px;margin:8px auto 0;font:500 .74rem/1.3 var(--f-mono);color:var(--muted)}
+.hint{font-size:.8rem;color:var(--muted);max-width:330px;margin:0 auto;text-align:left}
+.hint kbd{font:600 .75rem var(--f-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel)}
+.plant svg{width:100%;height:auto;display:block;color:var(--ink)}
+/* ---------- panels ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.card h2{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:700}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.phase{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.phase .num{font:600 2.4rem/1 var(--f-mono);font-variant-numeric:tabular-nums}
+.phase .name{font-size:1.1rem;font-weight:600}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pill{font:600 .72rem/1 var(--f-mono);padding:5px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:transparent}
+.pill.on{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.pill.hot{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.pill.bad{background:var(--crit-bg);color:var(--crit);border-color:transparent}
+.bars{display:grid;gap:8px;margin-top:12px}
+.bar{display:grid;grid-template-columns:56px 1fr 64px;align-items:center;gap:8px;font-size:.85rem}
+.bar .track{height:10px;border-radius:5px;background:var(--line);position:relative;overflow:hidden}
+.bar .fill{position:absolute;inset:0 auto 0 0;background:var(--info);border-radius:5px}
+.bar .tgt{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.bar .v{font:600 .85rem var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.flame{width:30px;height:40px;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#ffe08a,#ff8a1c 55%,#d4380d);opacity:.12;transition:opacity .3s;filter:saturate(1.1)}
+.flame.on{opacity:1;animation:flick .25s infinite alternate}
+@keyframes flick{to{transform:scaleY(1.06) translateY(-1px)}}
+@media (prefers-reduced-motion:reduce){.flame.on,.lcd span.bl{animation:none}}
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.m{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.m .l{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.m .v{font:600 1.25rem/1.2 var(--f-mono);font-variant-numeric:tabular-nums}
+.m .u{font-size:.75rem;color:var(--muted)}
+.m.good{border-color:var(--ok)} .m.warn{border-color:var(--warn)} .m.bad{border-color:var(--crit)}
+.verdict{margin-top:10px;font-size:.88rem;padding:8px 10px;border-radius:8px;background:var(--info-bg);color:var(--info)}
+.verdict.good{background:var(--ok-bg);color:var(--ok)} .verdict.warn{background:var(--warn-bg);color:var(--warn)} .verdict.bad{background:var(--crit-bg);color:var(--crit)}
+label.row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:.88rem;margin:8px 0}
+label.row input[type=range]{grid-column:1 / -1;width:100%;accent-color:var(--accent)}
+label.row b{font:600 .85rem var(--f-mono)}
+.toggles{display:grid;gap:6px}
+.tg{display:flex;align-items:center;gap:10px;font-size:.88rem;padding:6px 8px;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+.tg input{width:18px;height:18px;accent-color:var(--crit);flex:none}
+.tg.dim{opacity:.45}
+.tg small{color:var(--muted);margin-left:auto;font:500 .72rem var(--f-mono)}
+.alarm{border-radius:10px;padding:12px 14px;background:var(--crit-bg);color:var(--crit);border:1px solid var(--crit)}
+.alarm.ss{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+.alarm h3{margin:0 0 4px;font-size:1rem}
+.alarm p{margin:4px 0;font-size:.88rem;color:var(--ink)}
+.alarm code{font:600 .9rem var(--f-mono)}
+.ok-msg{color:var(--muted);font-size:.9rem}
+.log{font:500 .78rem/1.5 var(--f-mono);max-height:180px;overflow:auto;margin:0;padding:0;list-style:none}
+.log li{display:flex;gap:8px;border-bottom:1px dashed var(--line);padding:3px 0}
+.log li span:first-child{color:var(--muted);flex:none}
+details.ref summary{cursor:pointer;font-weight:600}
+details.ref table{border-collapse:collapse;width:100%;font-size:.84rem;margin-top:8px}
+details.ref td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}
+details.ref td:first-child{font-weight:600;white-space:nowrap;padding-right:10px}
+.tblwrap{overflow-x:auto}
+.foot{max-width:1180px;margin:16px auto 0;font-size:.78rem;color:var(--muted)}
+</style>
+
+<header class="top">
+  <h1>W-FM ABE Simulator <small>Training model of the W-FM 100/200 display &amp; operating unit, based on manual 83054802</small></h1>
+  <div class="ctrls">
+    <div class="seg" role="group" aria-label="Simulation speed">
+      <button data-speed="1" aria-pressed="true">×1</button><button data-speed="5" aria-pressed="false">×5</button><button data-speed="15" aria-pressed="false">×15</button>
+    </div>
+    <select id="scenario" class="btn" aria-label="Scenario">
+      <option value="done">Commissioned burner</option>
+      <option value="blank">New burner (no curve)</option>
+    </select>
+    <button class="btn" id="resetSim">Restart sim</button>
+  </div>
+</header>
+
+<main class="app">
+  <section class="devcol" aria-label="Display and operating unit">
+    <div class="abe">
+      <div class="screw"></div>
+      <div class="bezel"><div class="brand"><span>ABE</span><span id="pwTag">user level</span></div><div class="lcd" id="lcd" aria-label="LCD display, 4 lines of 16 characters"></div></div>
+      <div class="ctl">
+        <div class="kcol"><span class="klab">info</span><button class="k" id="kInfo" title="info: jump to operating display (key I)" aria-label="info"></button></div>
+        <div class="kcol"><span class="klab">esc</span><button class="k" id="kEsc" title="esc: back (Esc)" aria-label="esc"></button></div>
+        <div class="kcol"><span class="klab">&#8629;</span><button class="k" id="kEnter" title="ENTER (Enter key)" aria-label="ENTER"></button></div>
+        <div class="dialwrap">
+          <div class="arc"><button class="nudge" id="dL" aria-label="Turn dial anticlockwise">&minus;</button><svg viewBox="0 0 40 14" aria-hidden="true"><path d="M3,12 Q20,-2 37,12" fill="none" stroke="currentColor" stroke-width="2"/><path d="M33,7 L37,12 L31,12" fill="currentColor"/></svg><button class="nudge" id="dR" aria-label="Turn dial clockwise">+</button></div>
+          <div class="dial" id="dial" tabindex="0" role="slider" aria-label="Dial knob: drag, scroll or use arrow keys"><div class="mark" id="mark"></div></div>
+        </div>
+      </div>
+      <div class="flap"><span></span></div>
+    </div>
+    <div class="offrow"><span>OFF function = esc + ENTER together</span><button class="btn" id="kOff">OFF</button></div>
+    <p class="hint">Keyboard: <kbd>↑</kbd><kbd>↓</kbd> or <kbd>←</kbd><kbd>→</kbd> dial · <kbd>Enter</kbd> ENTER · <kbd>Esc</kbd> esc · <kbd>I</kbd> info. On a phone, drag the knob or tap − / +. HE password is <b>9876</b> (Enter PW → Access with HE).</p>
+  </section>
+
+  <section class="side" aria-label="Burner and plant">
+    <div id="alarmBox"></div>
+    <div class="card plant"><h2>Plant view</h2><svg id="plant" role="img" aria-label="Animated boiler and burner"></svg></div>
+    <div class="grid2">
+      <div class="card">
+        <h2>Burner</h2>
+        <div class="phase"><div class="flame" id="flame"></div><span class="num" id="phNum">12</span><span class="name" id="phName">Standby</span></div>
+        <div class="pills" id="io"></div>
+        <div class="bars">
+          <div class="bar"><span>Air</span><div class="track"><div class="fill" id="bAir"></div><div class="tgt" id="tAir"></div></div><span class="v" id="vAir">0.0°</span></div>
+          <div class="bar"><span id="fuelLbl">Gas</span><div class="track"><div class="fill" id="bFuel" style="background:var(--accent)"></div><div class="tgt" id="tFuel"></div></div><span class="v" id="vFuel">0.0°</span></div>
+          <div class="bar"><span>Load</span><div class="track"><div class="fill" id="bLoad" style="background:var(--ok)"></div></div><span class="v" id="vLoad">0 %</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Flue gas analyser</h2>
+        <div class="meters" id="meters"></div>
+        <div class="verdict" id="verdict">No flame. Readings appear once the burner fires.</div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>Boiler &amp; supply</h2>
+        <label class="row" for="demand"><span>Plant heat demand</span><b id="demandV">35 %</b><input type="range" id="demand" min="0" max="100" value="35"></label>
+        <div class="meters" style="margin-bottom:6px">
+          <div class="m"><div class="l">Boiler temp X</div><div class="v" id="xVal">62.0</div><div class="u">°C</div></div>
+          <div class="m"><div class="l">Setpoint W</div><div class="v" id="wVal">80</div><div class="u">°C</div></div>
+        </div>
+        <div id="gasSup">
+          <label class="tg" for="gasOpen"><input type="checkbox" id="gasOpen" checked style="accent-color:var(--ok)"> Gas isolating valve open</label>
+          <label class="row" for="gasP"><span>Regulator setting pressure</span><b id="gasPV">25 mbar</b><input type="range" id="gasP" min="10" max="40" step="0.5" value="25"></label>
+        </div>
+        <div id="oilSup" hidden>
+          <label class="row" for="oilP"><span>Oil pump pressure</span><b id="oilPV">25 bar</b><input type="range" id="oilP" min="12" max="35" step="0.5" value="25"></label>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Inject a fault</h2>
+        <div class="toggles" id="inj"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Event log</h2>
+      <ul class="log" id="log"></ul>
+    </div>
+    <div class="card">
+      <details class="ref">
+        <summary>Quick menu paths</summary>
+        <div class="tblwrap"><table>
+          <tr><td>HE password</td><td>Enter PW → Access with HE → 9 8 7 6, then ENTER on the blank position</td></tr>
+          <tr><td>Burner on / off</td><td>Manual operation → Autom/Manual/Off → Burner On / Burner Off / Automatic</td></tr>
+          <tr><td>Manual load</td><td>Manual operation → SetLoad</td></tr>
+          <tr><td>Program stop</td><td>Param &amp; Display → RatioControl → GasSettings / OilSettings → SpecialPositions → ProgramStop</td></tr>
+          <tr><td>Ignition position</td><td>… SpecialPositions → IgnitionPos → IgnitionPosGas / IgnitionPosOil / IgnitionPosAir</td></tr>
+          <tr><td>Curve points</td><td>… GasSettings / OilSettings → CurveParams → Point (edit, delete) or Manual (new points)</td></tr>
+          <tr><td>Load limits</td><td>… GasSettings / OilSettings → LoadLimits → MinLoad / MaxLoad</td></tr>
+          <tr><td>Fuel select</td><td>Operation → Fuel → FuelSelect</td></tr>
+          <tr><td>Reset lockout</td><td>On the fault display press ENTER, or Operating display → Status/Reset → ENTER</td></tr>
+          <tr><td>Histories</td><td>Operating display → Fault history (21) / Lockout history (9)</td></tr>
+          <tr><td>Backup</td><td>Updating → ParamBackup → LMV5x -&gt; AZL</td></tr>
+          <tr><td>VSD on / standardise</td><td>Param &amp; Display → VSD Module → Configuration → VSD = activated, then → Speed → Standardization → ENTER (burner in standby)</td></tr>
+          <tr><td>VSD speeds</td><td>… VSD Module → SpeedCurve → SpeedIgnPos / SpeedMinLoad (≥ 40 %) / SpeedMaxLoad (≥ 80 %)</td></tr>
+          <tr><td>O2 trim / alarm</td><td>Param &amp; Display → O2Control/Alarm → GasSettings / OilSettings → OptgMode, O2 setpoints, O2 MinValue</td></tr>
+          <tr><td>O2 sensor data</td><td>… O2Control/Alarm → ProcessData (O2, correction, QGO temp 700 ± 15 °C)</td></tr>
+          <tr><td>FGR</td><td>Param &amp; Display → FlueGasRecirc → FGR-Mode, FGR MinPos</td></tr>
+          <tr><td>Actuators</td><td>Param &amp; Display → Actuators → Addressing / DirectionRot / RampTime / ActualPos</td></tr>
+          <tr><td>Valve proving</td><td>Param &amp; Display → Burner Control → Configuration → ValveProving</td></tr>
+          <tr><td>Live values</td><td>Operation → ProcessData, or press ENTER on the normal display (3 pages)</td></tr>
+        </table></div>
+      </details>
+    </div>
+  </section>
+</main>
+<p class="foot">Training simulator only. The combustion model, timings and positions are simplified approximations; always follow the manufacturer's documentation and site procedures on real plant. Not affiliated with or endorsed by the manufacturer.</p>
+
+<script>
+/* Animated boiler + burner plant view. Plant(svg, cfg) -> {update(s, dt)}
+   s = {fan, ign, pilot, flame, frac(0..1.2), fuel:'Gas'|'Oil', air(0..1), fuelPos(0..1),
+        gasOpen, v:{a,b,c}, pump, smoke(0..1), temp(°C), purge, phase, lam} */
+window.Plant=function(svg,cfg){
+  cfg=Object.assign({body:"#c8352b",bodyDark:"#8f2019",accent:"#f2f2f2",label:"Burner",valveNames:["SV","V1","V2"]},cfg||{});
+  const NS="http://www.w3.org/2000/svg";
+  svg.setAttribute("viewBox","0 0 820 380");
+  svg.innerHTML=`
+  <defs>
+    <linearGradient id="pl-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" id="pl-w1" stop-color="#6fa8dc"/><stop offset="1" id="pl-w2" stop-color="#3d7cb8"/></linearGradient>
+    <linearGradient id="pl-casing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9ecef"/><stop offset="1" stop-color="#c3c9cf"/></linearGradient>
+    <radialGradient id="pl-gas" cx="0.1" cy="0.5" r="0.95"><stop offset="0" stop-color="#e8f4ff"/><stop offset="0.35" stop-color="#6fb6ff"/><stop offset="0.75" stop-color="#2f6fd6" stop-opacity="0.85"/><stop offset="1" stop-color="#7a5cff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pl-oil" cx="0.1" cy="0.5" r="0.95"><stop offset="0" stop-color="#fff6c8"/><stop offset="0.35" stop-color="#ffc23d"/><stop offset="0.75" stop-color="#ff6a12" stop-opacity="0.9"/><stop offset="1" stop-color="#b8270b" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pl-glow" cx="0.3" cy="0.5" r="0.7"><stop offset="0" stop-color="#ff9a3c" stop-opacity="0.45"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
+    <linearGradient id="pl-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cfg.body}"/><stop offset="1" stop-color="${cfg.bodyDark}"/></linearGradient>
+    <linearGradient id="pl-steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7dbdf"/><stop offset="0.5" stop-color="#a9b1b8"/><stop offset="1" stop-color="#7f8890"/></linearGradient>
+  </defs>
+  <rect x="0" y="352" width="820" height="28" fill="#8d959c" opacity=".35"/>
+  <!-- stack -->
+  <rect x="728" y="6" width="30" height="62" fill="url(#pl-steel)"/>
+  <g id="pl-smoke"></g>
+  <!-- boiler casing -->
+  <rect x="300" y="58" width="480" height="236" rx="16" fill="url(#pl-casing)" stroke="#8a939b"/>
+  <rect x="312" y="72" width="456" height="208" rx="70" fill="url(#pl-water)" stroke="#5a6a78"/>
+  <g fill="#7d8790">${[98,110,122,226,238,250].map(y=>`<rect x="370" y="${y}" width="380" height="6" rx="3"/>`).join("")}</g>
+  <rect x="314" y="134" width="418" height="82" rx="41" fill="#24292e" stroke="#11151a"/>
+  <rect x="314" y="134" width="418" height="82" rx="41" fill="url(#pl-glow)" id="pl-glowr" opacity="0"/>
+  <rect x="722" y="92" width="38" height="166" rx="10" fill="#3a4047"/>
+  <g id="pl-flame" transform="translate(318,175)"><path id="pl-fpath" fill="url(#pl-gas)"/><path id="pl-ppath" fill="#ffd36b" opacity="0"/></g>
+  <polyline id="pl-spark" points="320,158 326,164 320,168 327,174 321,178" fill="none" stroke="#bfe6ff" stroke-width="2.5" opacity="0"/>
+  <!-- gauge -->
+  <g transform="translate(420,36)"><circle r="22" fill="#fff" stroke="#59636c" stroke-width="2"/><path d="M-16,8 A18,18 0 1 1 16,8" fill="none" stroke="#cfd5da" stroke-width="4"/><line id="pl-needle" x1="0" y1="0" x2="0" y2="-16" stroke="#c62828" stroke-width="2.5" stroke-linecap="round"/><circle r="3" fill="#333"/><text id="pl-temp" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">-- °C</text></g>
+  <line x1="420" y1="58" x2="420" y2="72" stroke="#59636c" stroke-width="3"/>
+  <!-- burner -->
+  <rect x="286" y="150" width="34" height="50" fill="url(#pl-steel)" stroke="#59636c"/>
+  <rect x="118" y="146" width="58" height="58" rx="10" fill="#5c6670" stroke="#3c444b"/>
+  <g stroke="#3c444b" stroke-width="2">${[156,166,176,186,196].map(y=>`<line x1="124" y1="${y}" x2="170" y2="${y}"/>`).join("")}</g>
+  <rect x="166" y="112" width="124" height="124" rx="22" fill="url(#pl-body)" stroke="#3c2420"/>
+  <circle cx="214" cy="175" r="42" fill="${cfg.bodyDark}" stroke="#2a1512" opacity=".9"/>
+  <g id="pl-fan" transform="translate(214,175)">${[0,45,90,135,180,225,270,315].map(a=>`<path d="M0,0 L34,-6 L34,6 Z" fill="#cfd4d8" transform="rotate(${a})"/>`).join("")}<circle r="9" fill="#555"/></g>
+  <text x="228" y="132" font-size="11" font-weight="700" fill="${cfg.accent}" text-anchor="middle">${cfg.label}</text>
+  <rect x="190" y="88" width="96" height="26" rx="4" fill="#eef1f3" stroke="#59636c"/>
+  <rect x="196" y="93" width="84" height="16" rx="2" fill="#b5cf5a"/>
+  <text id="pl-cbox" x="238" y="105" font-size="10" font-family="monospace" text-anchor="middle" fill="#1f2c0b">--</text>
+  <!-- air inlet + damper -->
+  <rect x="176" y="236" width="96" height="34" rx="6" fill="#59636c" stroke="#3c444b"/>
+  <line id="pl-damper" x1="224" y1="253" x2="224" y2="253" stroke="#f2c14e" stroke-width="5" stroke-linecap="round"/>
+  <rect x="276" y="240" width="30" height="24" rx="4" fill="#2f3b47"/><text x="291" y="256" font-size="9" fill="#fff" text-anchor="middle">AIR</text>
+  <g id="pl-airflow" opacity="0" stroke="#7fc2ff" stroke-width="2.5" fill="none" stroke-dasharray="6 6">
+    <path d="M150,300 C175,290 190,280 210,270"/><path d="M170,312 C195,300 220,288 240,270"/><path d="M330,175 L700,175"/><path d="M330,160 L700,160"/><path d="M330,190 L700,190"/>
+  </g>
+  <!-- gas train -->
+  <g id="pl-gastrain">
+    <path d="M10,318 L292,318 L292,236" fill="none" stroke="#9aa3ab" stroke-width="12" stroke-linejoin="round"/>
+    <path id="pl-gasup" d="M10,318 L190,318" fill="none" stroke="#f2c14e" stroke-width="5" stroke-dasharray="8 8" opacity="0"/>
+    <path id="pl-gasdn" d="M190,318 L292,318 L292,236" fill="none" stroke="#f2c14e" stroke-width="5" stroke-dasharray="8 8" opacity="0"/>
+    <g transform="translate(42,318)"><circle r="12" fill="#c7ccd1" stroke="#59636c"/><rect id="pl-ball" x="-3" y="-30" width="6" height="22" rx="2" fill="#d32f2f"/></g>
+    <text x="42" y="350" font-size="10" text-anchor="middle" fill="currentColor">Isolating</text>
+    <rect x="72" y="304" width="26" height="28" rx="4" fill="#8a949c"/><text x="85" y="350" font-size="10" text-anchor="middle" fill="currentColor">Filter</text>
+    <path d="M110,318 a16,16 0 0 1 32,0 z" fill="#6c7780"/><rect x="108" y="312" width="36" height="14" fill="#7c868f"/><text x="126" y="350" font-size="10" text-anchor="middle" fill="currentColor">Regulator</text>
+    <circle id="pl-psw" cx="166" cy="298" r="8" fill="#9aa3ab" stroke="#59636c"/><line x1="166" y1="306" x2="166" y2="312" stroke="#59636c" stroke-width="3"/><text x="166" y="350" font-size="10" text-anchor="middle" fill="currentColor">Gas sw</text>
+    <rect x="186" y="300" width="70" height="36" rx="5" fill="#3d4750"/>
+    <rect id="pl-v1" x="192" y="288" width="26" height="18" rx="3" fill="#59636c"/><text id="pl-v1t" x="205" y="301" font-size="9" fill="#fff" text-anchor="middle">${cfg.valveNames[1]}</text>
+    <rect id="pl-v2" x="224" y="288" width="26" height="18" rx="3" fill="#59636c"/><text id="pl-v2t" x="237" y="301" font-size="9" fill="#fff" text-anchor="middle">${cfg.valveNames[2]}</text>
+    <rect id="pl-v0" x="152" y="322" width="22" height="12" rx="3" fill="#59636c" opacity="${cfg.valveNames[0]?1:0}"/>
+    <text x="221" y="350" font-size="10" text-anchor="middle" fill="currentColor">Double valve</text>
+    <rect x="278" y="262" width="28" height="22" rx="3" fill="#2f3b47"/><text x="292" y="277" font-size="9" fill="#fff" text-anchor="middle">FUEL</text>
+  </g>
+  <!-- oil line -->
+  <g id="pl-oilline" display="none">
+    <rect x="12" y="292" width="54" height="50" rx="6" fill="#4b5560"/><text x="39" y="322" font-size="10" fill="#fff" text-anchor="middle">Oil</text>
+    <path d="M66,318 L292,318 L292,236" fill="none" stroke="#7b5a2e" stroke-width="9" stroke-linejoin="round"/>
+    <path id="pl-oilflow" d="M66,318 L292,318 L292,236" fill="none" stroke="#ffb03b" stroke-width="4" stroke-dasharray="7 7" opacity="0"/>
+    <g transform="translate(130,318)"><circle r="18" fill="#59636c" stroke="#333"/><g id="pl-pump"><rect x="-2" y="-14" width="4" height="28" fill="#ddd"/><rect x="-14" y="-2" width="28" height="4" fill="#ddd"/></g></g>
+    <text x="130" y="350" font-size="10" text-anchor="middle" fill="currentColor">Pump</text>
+    <rect id="pl-ov" x="210" y="304" width="34" height="28" rx="4" fill="#59636c"/><text x="227" y="322" font-size="9" fill="#fff" text-anchor="middle">Oil V</text>
+    <rect x="278" y="262" width="28" height="22" rx="3" fill="#2f3b47"/><text x="292" y="277" font-size="9" fill="#fff" text-anchor="middle">FUEL</text>
+  </g>
+  <!-- labels -->
+  <text id="pl-phase" x="14" y="28" font-size="18" font-weight="700" fill="currentColor">--</text>
+  <text id="pl-sub" x="14" y="48" font-size="12" fill="currentColor" opacity=".75"></text>
+  <text x="540" y="312" font-size="11" text-anchor="middle" fill="currentColor" opacity=".7">Three-pass firetube boiler (cut-away)</text>
+  `;
+  const $=id=>svg.querySelector("#"+id);
+  const smokeG=$("pl-smoke");const puffs=[];
+  for(let i=0;i<9;i++){const c=document.createElementNS(NS,"circle");c.setAttribute("r","6");smokeG.appendChild(c);puffs.push({el:c,y:-1,x:743,r:6,life:Math.random()});}
+  let fanA=0,pumpA=0,dash=0,t=0;
+  function flamePath(L,H){return `M0,${-H*0.55} C${L*0.25},${-H*1.15} ${L*0.75},${-H*0.75} ${L},0 C${L*0.75},${H*0.75} ${L*0.25},${H*1.15} 0,${H*0.55} Z`;}
+  function update(s,dt){
+    t+=dt;
+    if(s.fan)fanA=(fanA+dt*900)%360;
+    $("pl-fan").setAttribute("transform",`translate(214,175) rotate(${fanA})`);
+    if(s.pump)pumpA=(pumpA+dt*600)%360;
+    $("pl-pump").setAttribute("transform",`rotate(${pumpA})`);
+    dash=(dash-dt*40)%1000;
+    // damper (0=closed horizontal? show as line rotating from vertical-closed to horizontal-open)
+    const a=(s.air||0)*90*Math.PI/180;const dx=Math.sin(a)*14,dy=Math.cos(a)*14;
+    const d=$("pl-damper");d.setAttribute("x1",224-dx);d.setAttribute("x2",224+dx);d.setAttribute("y1",253-dy);d.setAttribute("y2",253+dy);
+    // airflow
+    const af=$("pl-airflow");af.setAttribute("opacity",s.fan?(s.purge?0.95:0.35):0);af.setAttribute("stroke-dashoffset",dash*2);
+    // flame
+    const fp=$("pl-fpath"),pp=$("pl-ppath");
+    if(s.flame){const fr=Math.max(0.05,Math.min(1.2,s.frac||0));const flick=1+0.06*Math.sin(t*23)+0.04*Math.sin(t*37);
+      const lean=s.lam?Math.min(1.6,Math.max(0.7,s.lam)):1.2;
+      const L=(60+300*fr)*flick*(1.25-0.2*(lean-1)),H=(16+22*fr)*(1+0.05*Math.sin(t*29));
+      fp.setAttribute("d",flamePath(L,H));fp.setAttribute("fill",s.fuel==="Oil"?"url(#pl-oil)":"url(#pl-gas)");fp.setAttribute("opacity",1);
+      $("pl-glowr").setAttribute("opacity",0.4+0.5*fr);
+    }else{fp.setAttribute("opacity",0);$("pl-glowr").setAttribute("opacity",0);}
+    if(s.pilot&&!s.flame){pp.setAttribute("d",flamePath(34+4*Math.sin(t*30),7));pp.setAttribute("opacity",0.9);$("pl-glowr").setAttribute("opacity",0.15);}else pp.setAttribute("opacity",0);
+    $("pl-spark").setAttribute("opacity",s.ign?(Math.sin(t*60)>0?1:0.2):0);
+    // smoke
+    const smoky=Math.max(0,Math.min(1,s.smoke||0));
+    for(const p of puffs){
+      if(s.flame||s.fan){p.life+=dt*(0.5+Math.random()*0.2);if(p.life>1){p.life=0;p.x=743+(Math.random()*8-4);} }
+      const y=6-p.life*70, r=5+p.life*14;
+      p.el.setAttribute("cx",p.x+p.life*20);p.el.setAttribute("cy",y);p.el.setAttribute("r",r);
+      const base=s.flame?(0.12+0.55*smoky):(s.fan?0.05:0);
+      const g=Math.round(200-150*smoky);p.el.setAttribute("fill",`rgb(${g},${g},${g})`);
+      p.el.setAttribute("opacity",base*(1-p.life));
+    }
+    // water temp colour + gauge
+    const T=s.temp||20, k=Math.max(0,Math.min(1,(T-20)/90));
+    const mix=(a,b)=>Math.round(a+(b-a)*k);
+    $("pl-w1").setAttribute("stop-color",`rgb(${mix(111,232)},${mix(168,120)},${mix(220,90)})`);
+    $("pl-w2").setAttribute("stop-color",`rgb(${mix(61,190)},${mix(124,70)},${mix(184,50)})`);
+    $("pl-needle").setAttribute("transform",`rotate(${-135+270*Math.min(1,T/130)})`);
+    $("pl-temp").textContent=`${T.toFixed(1)} °C`;
+    // fuel side
+    const gas=s.fuel!=="Oil";
+    $("pl-gastrain").setAttribute("display",gas?"inline":"none");$("pl-oilline").setAttribute("display",gas?"none":"inline");
+    const v=s.v||{};
+    const on=(id,b)=>$(id).setAttribute("fill",b?"#2e9e58":"#59636c");
+    if(gas){
+      $("pl-ball").setAttribute("transform",s.gasOpen?"rotate(0)":"rotate(90)");
+      $("pl-psw").setAttribute("fill",s.gasSw?"#2e9e58":"#c62828");
+      on("pl-v1",v.b);on("pl-v2",v.c);on("pl-v0",v.a);
+      const up=$("pl-gasup"),dn=$("pl-gasdn");
+      up.setAttribute("opacity",s.gasOpen?0.9:0);up.setAttribute("stroke-dashoffset",(s.flame||s.pilot)?dash:0);
+      const flow=v.b&&v.c||s.pilot;dn.setAttribute("opacity",flow?0.95:0);dn.setAttribute("stroke-dashoffset",dash);
+    }else{
+      on("pl-ov",v.c);const of=$("pl-oilflow");of.setAttribute("opacity",s.pump?0.9:0);of.setAttribute("stroke-dashoffset",dash);
+    }
+    $("pl-phase").textContent=s.phase||"";$("pl-sub").textContent=s.sub||"";$("pl-cbox").textContent=s.cbox||"";
+  }
+  return {update};
+};
+
+</script>
+<script>
+(function(){
+"use strict";
+const D=Math.PI/180;
+const RATED=2000, HI={Gas:10.35,Oil:11.86}, FULL={Gas:65,Oil:60};
+const KAIR=1.2/(1-Math.cos(70*D));
+const ACT_RATE=6; // deg per second
+const PN={0:"Lockout",1:"Safety phase",10:"Home run",12:"Standby",20:"Start-up",21:"Start release",22:"Fan on",24:"To prepurge",30:"Prepurge",32:"Prepurge FGR",34:"Prepurge",36:"To ign. pos",38:"Pre-ignition",40:"Fuel release",42:"Ignition off",44:"Interval 1",54:"To low fire",60:"Operation",62:"To low fire",70:"Afterburn",72:"To postpurge",74:"Postpurge",76:"Postpurge FGR",78:"Postpurge",80:"VP evacuate",81:"VP test atm.",82:"VP fill",83:"VP test press."};
+const STOPS=["deactivated","24 PrePurgP","32 PrePFGR","36 IgnitPos","44 Interv 1","52 Interv 2","72 PostPPos","76 PostPFGR"];
+const KB={
+ "21":["Safety circuit not closed","Check limiters, burner flange limit switch and the safety chain wiring. The burner restarts by itself once the loop closes."],
+ "23":["Extraneous light during start-up","Find the stray light source, check the flame sensor and check the fuel valves for leaks (a valve letting by keeps a flame alive)."],
+ "24":["Extraneous light during shutdown","Flame still seen after the valves closed. A fuel valve letting by is the usual cause."],
+ "25":["No flame at end of safety time","Check ignition electrode and transformer, ignition position (fuel/air ratio), flame sensor and that the fuel valves open."],
+ "26":["Flame failure during operation","Check burner setting (fuel/air ratio), fuel supply and the flame signal."],
+ "28":["Air pressure switch OFF (impermissible)","Check the fan, air intake, the tubes to the air pressure switch and its setting."],
+ "2F":["Low gas pressure switch has reacted","Check gas connection pressure, filter, isolating valve and switch setting (70 % of setting pressure)."],
+ "31":["Valve proving: V1 leaking or V2 not opening","Check the valve proving pressure switch and the double gas valve."],
+ "32":["Valve proving: V2 (or pilot) leaking or V1 not opening","Check the valve proving pressure switch and the double gas valve."],
+ "34":["Min. oil pressure switch has not reacted","Check pump pressure, oil supply (filters, valves, venting) and the min. oil pressure switch."],
+ "15":["Actuator position not reached","Diag 01 = air actuator. Check the linkage is free to move, actuator supply and ramp time."],
+ "A7":["Locked out via ABE OFF function","Esc + ENTER were pressed together. Reset to restart."],
+ "1F":["VSD / fan speed fault","Diag 03 = speed pulses missing (speed sensor disc, proximity switch, wiring). Diag 04 = VSD activated but speed not standardised: run Param & Display → VSD Module → Speed → Standardization in standby."],
+ "B5":["O2 minimum value not held","Measured O2 fell below O2 MinValue. Check the air supply, damper/VSD curve and the O2 setpoints, and that the O2 sensor reads correctly."],
+ "AB":["O2 sensor (QGO) fault","Sensor too cold/hot, aged or slow. Check the sensor heating supply and sensor temperature (700 ± 15 °C), clean or replace the sensor."]
+};
+const INJ=[
+ ["safety","Safety loop open (limiter tripped)","both"],
+ ["air","Air pressure switch / fan fault","both"],
+ ["noIgn","No ignition (electrode / transformer)","both"],
+ ["flameFail","Flame failure in operation","both"],
+ ["ext","Extraneous light (valve letting by)","both"],
+ ["lowGas","Low gas supply pressure","Gas"],
+ ["v1","Gas valve V1 leaking","Gas"],
+ ["v2","Gas valve V2 leaking","Gas"],
+ ["oilP","Min. oil pressure not reached","Oil"],
+ ["jam","Air actuator jammed","both"],
+ ["vsd","VSD speed signal lost (needs VSD on)","both"],
+ ["o2s","O2 sensor fault (needs O2 module on)","both"]
+];
+
+/* ---------------- state ---------------- */
+let st, ui;
+function nomFrac(F,p){return (1-Math.cos(p*D))/(1-Math.cos(FULL[F]*D));}
+function airFor(fr,lam){const a=Math.max(0,lam*fr/KAIR-0.012);return Math.acos(Math.max(-1,1-a))/D;}
+function genCurve(F){
+  const pts=F==="Gas"?[16,22,29,36,44,53,65]:[18,24,31,38,45,52,60];
+  return pts.map((f,i)=>{const fr=nomFrac(F,f);const lam=(F==="Gas"?1.30:1.36)-(i/(pts.length-1))*0.12;return {load:+(fr*100).toFixed(1),fuel:f,air:+airFor(fr,lam).toFixed(1)};});
+}
+function fresh(scn){
+  const blank=scn==="blank";
+  st={
+    t:0,speed:st?st.speed:1,fuel:"Gas",pendingFuel:null,mode:blank?"Burner Off":"Automatic",setLoad:50,
+    ph:12,tph:0,pos:{air:0,fuel:0},tgt:{air:0,fuel:0},flame:false,fsig:0,lamBad:0,
+    X:62,W:80,demand:35,gasOpen:true,trapped:false,gasP:25,oilP:25,load:0,I:0,lcOn:false,
+    lock:null,fault:null,resets:0,pw:false,inj:{},
+    starts:{Gas:0,Oil:0},hours:{Gas:0,Oil:0},lockCount:0,fHist:[],lHist:[],log:[],
+    sp:{Gas:{homeAir:0,homeFuel:0,preAir:90,preFuel:0,igAir:blank?18:+airFor(nomFrac("Gas",18),1.35).toFixed(1),igFuel:blank?14:18,postAir:30,stop:0},
+        Oil:{homeAir:0,homeFuel:0,preAir:90,preFuel:0,igAir:blank?22:+airFor(nomFrac("Oil",20),1.4).toFixed(1),igFuel:blank?16:20,postAir:30,stop:0}},
+    lim:{Gas:{min:0,max:100},Oil:{min:0,max:100}},
+    curve:{Gas:blank?[]:genCurve("Gas"),Oil:blank?[]:genCurve("Oil")},
+    times:{preGas:20,preOil:15,preIgn:2,int1:2,after:8,post:5,fanUp:2},
+    lc:{xp:15,tn:320,on:1,off:10},
+    backup:null,dirty:false,alarm:0,tuv:false,
+    vsd:{on:false,std:false,stdRpm:0,stdRun:0,sIgn:100,sMin:100,sMax:100,out:1,speed:0},
+    o2:{mode:{Gas:0,Oil:0},spLo:{Gas:4.5,Oil:5.0},spHi:{Gas:3.0,Oil:3.5},min:{Gas:1.5,Oil:2.0},ftype:{Gas:0,Oil:3},maxCorr:10,tn:60,corr:0,sp:0,temp:20,valid:false,lowT:0,warned:false},
+    fgr:{mode:0,minPos:0,pos:0},
+    act:{ramp:30,dirAir:0,dirFuel:0,potDiff:15},
+    vp:2,vpStart:false,flameDet:1,gasTrain:0
+  };
+  ui={stack:[],ce:null,lastStep:0,altT:0};
+  ui.stack=[{t:"menu",node:ROOT,cur:0,top:0},{t:"menu",node:ROOT.kids[0],cur:0,top:0},{t:"view",v:"normal",alt:false}];
+  log(blank?"New burner: curves empty, burner set to Burner Off":"Commissioned burner, Automatic");
+}
+
+/* ---------------- helpers ---------------- */
+const pad=(s,n)=>(String(s)+" ".repeat(n)).slice(0,n);
+const padL=(s,n)=>(" ".repeat(n)+String(s)).slice(-n);
+const fx=(v,d=1)=>(+v).toFixed(d);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function simClock(){const d=new Date(Date.UTC(2026,10,1,8,0,0)+st.t*1000);const z=n=>String(n).padStart(2,"0");return {date:`${z(d.getUTCDate())}.${z(d.getUTCMonth()+1)}.${String(d.getUTCFullYear()).slice(2)}`,time:`${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`,full:`${z(d.getUTCHours())}:${z(d.getUTCMinutes())}:${z(d.getUTCSeconds())}`};}
+function log(msg){st.log.unshift([simClock().full,msg]);if(st.log.length>60)st.log.pop();}
+function sp(){return st.sp[st.fuel];}
+function frac(F,pos){return nomFrac(F,pos)*(F==="Gas"?Math.sqrt(st.gasP/25):Math.sqrt(st.oilP/25));}
+function vsdFrac(){return st.vsd.on?st.vsd.speed/100:1;}
+function airMul(){return vsdFrac()*(1+st.o2.corr/100);}
+function loadK(F){const r=loadRange(F);return r[1]>r[0]?clamp((st.load-r[0])/(r[1]-r[0]),0,1):0;}
+function lamOf(F,a,f){const fr=frac(F,f);if(fr<0.003)return 9;return (1-Math.cos(a*D)+0.012)*KAIR/fr*airMul();}
+function curveSorted(F){st.curve[F].sort((a,b)=>a.load-b.load);}
+function curvePos(F,L){
+  const c=st.curve[F];
+  if(!c.length)return {air:st.sp[F].igAir,fuel:st.sp[F].igFuel,load:0};
+  if(L<=c[0].load)return {...c[0]};
+  const last=c[c.length-1];if(L>=last.load)return {...last};
+  for(let i=1;i<c.length;i++){if(L<=c[i].load){const a=c[i-1],b=c[i],k=(L-a.load)/((b.load-a.load)||1);return {load:L,air:a.air+(b.air-a.air)*k,fuel:a.fuel+(b.fuel-a.fuel)*k};}}
+  return {...last};
+}
+function loadRange(F){const c=st.curve[F];if(!c.length)return [0,0];return [Math.max(st.lim[F].min,c[0].load),Math.min(st.lim[F].max,c[c.length-1].load)];}
+function totalStarts(){return st.starts.Gas+st.starts.Oil;}
+function comb(){
+  if(!st.flame)return null;
+  const F=st.fuel,fr=frac(F,st.pos.fuel),lam=lamOf(F,st.pos.air,st.pos.fuel);
+  const O2=Math.max(0,20.9*(lam-1)/lam);
+  let CO,smoke=null;
+  if(F==="Gas"){CO=8+100*Math.exp((1.06-lam)/0.018)+400*Math.exp((lam-2.1)/0.1);}
+  else{CO=10+100*Math.exp((1.10-lam)/0.02)+400*Math.exp((lam-2.0)/0.1);smoke=clamp(0.3+Math.exp((1.12-lam)/0.03),0,9);}
+  CO=Math.min(CO,4000);
+  const tA=20+110+90*fr+(lam-1)*35, tL=20;
+  const A2=F==="Gas"?0.66:0.68,B=F==="Gas"?0.009:0.007;
+  const qA=(tA-tL)*(A2/(21-Math.min(O2,20.5))+B);
+  const kW=fr*RATED;
+  const NOx=(F==="Gas"?45:110)*(0.6+0.7*fr)*Math.exp(-(lam-1.15)*1.2)*(1-0.5*st.fgr.pos/90);
+  return {lam,O2,CO,smoke,tA,qA,eff:100-qA,kW,pct:fr*100,flow:F==="Gas"?kW/HI.Gas:kW/HI.Oil,NOx};
+}
+
+/* ---------------- burner sequence ---------------- */
+function go(ph){if(st.ph===ph)return;st.ph=ph;st.tph=0;if(![30,32,34,42,78,80,81,82,83,74,76].includes(ph))log(`Ph${padL(ph,2).replace(" ","0")} ${PN[ph]||""}`);}
+function reached(){return Math.abs(st.pos.air-st.tgt.air)<0.05&&Math.abs(st.pos.fuel-st.tgt.fuel)<0.05;}
+function stopAt(ph){const s=sp().stop;if(!s)return false;if(s===52&&ph===44)return true;return s===ph;}
+function lockout(code,diag,l1,l2){
+  if(st.ph===0)return;
+  const c=simClock();
+  const e={code,diag,ph:st.ph,text:[l1,l2],load:st.load,fuel:st.fuel,start:totalStarts(),date:c.date,time:c.time,cls:"Lockout"};
+  st.lock=e;st.fault=null;st.lHist.unshift(e);if(st.lHist.length>9)st.lHist.pop();
+  st.fHist.unshift(e);if(st.fHist.length>21)st.fHist.pop();
+  st.lockCount++;st.flame=false;st.tuv=false;
+  log(`LOCKOUT C:${code} D:${padL(diag,2).replace(" ","0")} P:${st.ph} – ${l1} ${l2}`);
+  go(0);
+  ui.stack.push({t:"view",v:"fault"});
+}
+function safetyShut(code,diag,l1,l2){
+  if(st.fault&&st.fault.code===code)return;
+  const c=simClock();
+  const e={code,diag,ph:st.ph,text:[l1,l2],load:st.load,fuel:st.fuel,start:totalStarts(),date:c.date,time:c.time,cls:"Safety shutdown"};
+  st.fault=e;st.fHist.unshift(e);if(st.fHist.length>21)st.fHist.pop();
+  log(`Safety shutdown C:${code} P:${st.ph} – ${l1} ${l2}`);
+  if(st.ph>=22&&st.ph<=62){st.flame=false;go(70);}
+}
+function wantHeat(){
+  if(st.pendingFuel)return false;
+  if(st.mode==="Burner Off")return false;
+  if(st.mode==="Burner On")return true;
+  return st.lcOn;
+}
+function lowGasSwitchOK(){return st.gasOpen?!st.inj.lowGas:st.trapped;}
+
+function step(dt){
+  st.t+=dt;st.tph+=dt;
+  const F=st.fuel,S=sp(),inj=st.inj;
+  // load controller switching
+  const Won=st.W*(1-st.lc.on/100),Woff=st.W*(1+st.lc.off/100);
+  if(st.X<=Won)st.lcOn=true;if(st.X>=Woff)st.lcOn=false;
+  // targets
+  let tgt=st.tgt;
+  const ph=st.ph;
+  if(ph<=22)tgt={air:S.homeAir,fuel:S.homeFuel};
+  else if(ph>=24&&ph<=34)tgt={air:S.preAir,fuel:S.preFuel};
+  else if(ph>=36&&ph<=44)tgt={air:S.igAir,fuel:S.igFuel};
+  else if(ph===54||ph===62){const r=loadRange(F);const p=curvePos(F,r[0]);tgt={air:p.air,fuel:p.fuel};}
+  else if(ph===60){
+    const ce=ui.ce;
+    if(ce&&ce.F===F&&ce.drive){const p=ce.drivePos();tgt={air:p.air,fuel:p.fuel};st.load=p.load;}
+    else{
+      const r=loadRange(F);let L;
+      if(st.mode==="Automatic"){
+        const kp=100/(st.lc.xp/100*st.W),e=st.W-st.X;
+        st.I=clamp(st.I+kp*e*dt/(st.lc.tn/10),-100,100);
+        L=clamp(kp*e+st.I+30,r[0],r[1]);
+      }else L=clamp(st.setLoad,r[0],r[1]);
+      st.load=L;const p=curvePos(F,L);tgt={air:p.air,fuel:p.fuel};
+    }
+  }
+  else if(ph>=72&&ph<=78)tgt={air:S.postAir,fuel:S.homeFuel};
+  st.tgt=tgt;
+  // actuators
+  const mv=(180/st.act.ramp)*dt;
+  if(!inj.jam)st.pos.air+=clamp(tgt.air-st.pos.air,-mv,mv);
+  st.pos.fuel+=clamp(tgt.fuel-st.pos.fuel,-mv,mv);
+
+  // phase logic
+  switch(ph){
+    case 0: st.flame=false;break;
+    case 10: if(reached()||(inj.jam&&Math.abs(st.pos.fuel-st.tgt.fuel)<0.05))go(12);break;
+    case 12:{
+      if(st.pendingFuel){st.fuel=st.pendingFuel;st.pendingFuel=null;log(`Fuel changed to ${st.fuel}`);}
+      if(st.fault){
+        const f=st.fault;let clear=true;
+        if(f.code==="21"&&inj.safety)clear=false;
+        if(f.code==="2F"&&!lowGasSwitchOK())clear=false;
+        if(f.code==="1F"&&st.vsd.on&&!st.vsd.std)clear=false;
+        if(f.code==="AB"&&inj.o2s&&st.o2.mode[F]===2)clear=false;
+        if(clear){log(`Fault ${f.code} cleared, start released`);st.fault=null;}
+        break;
+      }
+      if(!wantHeat())break;
+      if(inj.safety){safetyShut("21",0,"Safety loop","is open");break;}
+      if(st.vsd.on&&!st.vsd.std){safetyShut("1F",4,"VSD speed not","standardized");break;}
+      if(st.o2.mode[F]===2&&inj.o2s){safetyShut("AB",20,"O2 sensor","faulty");break;}
+      if(st.o2.mode[F]===2&&!st.o2.valid){if(!st.o2.waitLog){st.o2.waitLog=true;log("Waiting for O2 sensor to reach 700 °C");}break;}
+      st.o2.waitLog=false;
+      if(st.mode==="Automatic"&&st.curve[F].length<2){break;}
+      go(20);break;}
+    case 20:
+      if(inj.safety){safetyShut("21",0,"Safety loop","is open");go(12);break;}
+      if(F==="Gas"&&!lowGasSwitchOK()){safetyShut("2F",0,"Low gas pressure","switch reacted");go(12);break;}
+      if(st.tph>1)go(21);break;
+    case 21: if(st.tph>0.5){if(F==="Gas"&&(st.vp===1||st.vp===3)){st.vpStart=true;log("Valve proving at start-up");go(80);}else go(22);}break;
+    case 22:
+      if(st.tph>st.times.fanUp){
+        if(inj.air){lockout("28",0,"Air pressure is","off");break;}
+        go(24);}break;
+    case 24:
+      if(inj.ext){lockout("23",2,"Extraneous","light startup");break;}
+      if(inj.jam&&st.tph>4){lockout("15",1,"Actuator pos.","not reached");break;}
+      if(inj.air){lockout("28",0,"Air pressure is","off");break;}
+      if(reached()&&!stopAt(24))go(30);break;
+    case 30:
+      if(inj.air){lockout("28",0,"Air pressure is","off");break;}
+      if(inj.ext){lockout("23",2,"Extraneous","light startup");break;}
+      if(st.tph>(F==="Gas"?st.times.preGas:st.times.preOil))go(32);break;
+    case 32: if(st.tph>0.2&&!stopAt(32))go(34);break;
+    case 34: if(st.tph>0.2)go(36);break;
+    case 36: if(reached()&&!stopAt(36))go(38);break;
+    case 38:
+      if(F==="Oil"&&st.tph>st.times.preIgn&&inj.oilP){lockout("34",0,"Min oil pressure","not reached");break;}
+      if(st.tph>st.times.preIgn){go(40);st.starts[F]++;if(F==="Gas"&&!st.gasOpen)st.trapped=false;}break;
+    case 40:{
+      if(inj.safety){safetyShut("21",0,"Safety loop","is open");break;}
+      const lam=lamOf(F,st.pos.air,st.pos.fuel);
+      if(F==="Gas"&&!st.gasOpen&&st.tph>1){lockout("2F",0,"Low gas pressure","switch reacted");break;}
+      if(F==="Gas"&&inj.lowGas&&st.tph>1){lockout("2F",0,"Low gas pressure","switch reacted");break;}
+      const can=!inj.noIgn&&(F==="Oil"||st.gasOpen&&!inj.lowGas)&&lam>0.6&&lam<2.6;
+      if(!st.flame&&can&&st.tph>0.8){st.flame=true;log("Flame established");}
+      if(st.tph>3){if(!st.flame){lockout("25",F==="Gas"?1:2,"No flame at end","of safety time");break;}go(42);}
+      break;}
+    case 42: if(st.tph>1.5)go(44);break;
+    case 44: if(st.tph>st.times.int1&&!stopAt(44)){
+        if(!st.curve[F].length){const c=st.curve[F];c.push({load:10,fuel:+st.sp[F].igFuel.toFixed(1),air:+st.sp[F].igAir.toFixed(1)});st.dirty=true;log("Point 1 created from ignition position (Load 10.0)");}
+        go(54);}break;
+    case 54: if(reached()||st.tph>12){go(60);st.resets=0;}break;
+    case 60:
+      if(!wantHeat()&&!(ui.ce&&ui.ce.drive)){go(62);break;}
+      if(st.pendingFuel){go(62);break;}
+      break;
+    case 62: if(reached()||st.tph>6)go(70);break;
+    case 70: if(st.tph>0.5&&st.flame){if(inj.ext){lockout("24",2,"Extraneous light","at shutdown");break;}st.flame=false;}
+      if(st.tph>st.times.after)go(F==="Gas"&&st.vp>=2?80:72);break;
+    case 80: if(st.tph>1.5)go(81);break;
+    case 81: if(inj.v1&&st.tph>1){lockout("31",0,"Valve proving:","V1 leaking");break;} if(st.tph>2)go(82);break;
+    case 82: if(st.tph>1.5)go(83);break;
+    case 83: if(inj.v2&&st.tph>1){lockout("32",0,"Valve proving:","V2 leaking");break;} if(st.tph>2){log("Valve proving OK");if(st.vpStart){st.vpStart=false;go(22);}else go(72);}break;
+    case 72: if(reached()&&!stopAt(72))go(74);break;
+    case 74: if(st.tph>st.times.post)go(76);break;
+    case 76: if(st.tph>0.2&&!stopAt(76))go(78);break;
+    case 78: if(st.tph>0.5)go(10);break;
+  }
+  // running checks
+  if(st.flame&&st.ph>=40&&st.ph<=62){
+    if(st.ph===60&&inj.flameFail){lockout("26",F==="Gas"?1:2,"Loss of flame","in operation");}
+    else if(st.ph>=54&&inj.air){lockout("28",0,"Air pressure is","off");}
+    else if(inj.safety){safetyShut("21",0,"Safety loop","is open");}
+    else if(st.tuv){lockout("26",F==="Gas"?1:2,"Loss of flame","(TUV test)");}
+    else{
+      const lam=lamOf(F,st.pos.air,st.pos.fuel);
+      if(lam<0.75||lam>2.3)st.lamBad+=dt;else st.lamBad=0;
+      if(st.lamBad>1.5){st.lamBad=0;lockout("26",F==="Gas"?1:2,"Loss of flame","in operation");}
+    }
+  }
+  if(st.ph<40||st.ph===0)st.load=st.ph>=54?st.load:0;
+  // VSD
+  {const V=st.vsd,fanOn=(st.ph>=22&&st.ph<=83)||V.stdRun>0;let vt=0;
+   if(fanOn){if(!V.on||V.stdRun>0)vt=100;else if(st.ph>=36&&st.ph<=44)vt=V.sIgn;else if(st.ph>=54&&st.ph<=62)vt=V.sMin+(V.sMax-V.sMin)*loadK(F);else vt=100;}
+   V.speed+=clamp(vt-V.speed,-40*dt,40*dt);
+   if(V.stdRun>0){V.stdRun-=dt;if(V.stdRun<=0){V.stdRun=0;V.std=true;V.stdRpm=2870;log("VSD speed standardization done: 2870 1/min");}}
+   if(V.on&&inj.vsd&&st.ph>=22&&st.ph<=62&&st.ph!==0)lockout("1F",3,"Speed pulse","fault");
+   else if(V.on&&!V.std&&!V.stdRun&&st.ph>=20&&st.ph<=62)safetyShut("1F",4,"VSD speed not","standardized");}
+  // O2 sensor and trim
+  {const O=st.o2,m=O.mode[F];
+   O.temp+=((m>0?700:20)-O.temp)*Math.min(1,dt/(m>0?10:30));
+   O.valid=m>0&&O.temp>685&&!inj.o2s;
+   const cc=comb();
+   if(st.ph===60&&cc&&!(ui.ce&&ui.ce.drive)){
+     const spv=O.spLo[F]+(O.spHi[F]-O.spLo[F])*loadK(F);O.sp=spv;
+     if((m===2||m===3)&&O.valid)O.corr=clamp(O.corr+(spv-cc.O2)*dt*(60/O.tn)*0.8,-O.maxCorr,O.maxCorr);
+     else O.corr-=O.corr*Math.min(1,dt/3);
+     if(m>=1&&O.valid&&cc.O2<O.min[F]){O.lowT+=dt;if(O.lowT>8){O.lowT=0;safetyShut("B5",1,"O2 min value","not held");}}else O.lowT=0;
+     if(m===3&&inj.o2s&&!O.warned){O.warned=true;log("O2 trim auto-deactivated: sensor fault (AB 30)");}
+   }else if(st.ph!==60)O.corr-=O.corr*Math.min(1,dt/3);
+   if(!inj.o2s)O.warned=false;}
+  // FGR
+  {const G=st.fgr;let gt=0;if(G.mode){if(st.ph===32||st.ph===76)gt=90;else if(st.ph===60)gt=G.mode===3?G.minPos:G.minPos+25*loadK(F);else if(st.ph>=54&&st.ph<=62)gt=G.minPos;}
+   G.pos+=clamp(gt-G.pos,-6*dt,6*dt);}
+  // boiler
+  const c=comb();
+  const heat=c?c.kW*c.eff/100:0;
+  st.X+=(heat-st.demand/100*RATED*0.9*clamp((st.X-20)/40,0,1)-(st.X-15)*1.5)/2000*dt;
+  st.X=clamp(st.X,5,130);
+  if(st.flame)st.hours[F]+=dt/3600;
+  st.fsig=st.flame?clamp(72+8*Math.sin(st.t*1.7)+4*Math.sin(st.t*5.3),0,99):0;
+}
+
+/* ---------------- menu tree ---------------- */
+function num(n,get,set,o={}){return Object.assign({n,kind:"num",get,set,min:0,max:100,step:0.1,dec:1,unit:""},o);}
+function en(n,opts,get,set,o={}){return Object.assign({n,kind:"enum",opts,get,set},o);}
+function ro(n,get,o={}){return Object.assign({n,kind:"ro",get},o);}
+function view(n,v,o={}){return Object.assign({n,kind:"view",v},o);}
+function menu(n,kids,o={}){return Object.assign({n,kids},o);}
+function fuelSettings(F){
+  const S=()=>st.sp[F],FL=F==="Gas"?"Gas":"Oil";
+  const deg={min:0,max:90,step:0.1,dec:1,unit:"°"};
+  const stopNode=en("ProgramStop",STOPS,()=>STOPS.findIndex(s=>parseInt(s)===S().stop||(s==="deactivated"&&!S().stop)),v=>{S().stop=v===0?0:parseInt(STOPS[v]);log(`ProgramStop ${F}: ${STOPS[v]}`);});
+  return menu(F==="Gas"?"GasSettings":"OilSettings",[
+    menu("SpecialPositions",[
+      menu("HomePos",[num("HomePosAir",()=>S().homeAir,v=>S().homeAir=v,deg),num("HomePos"+FL,()=>S().homeFuel,v=>S().homeFuel=v,deg),num("HomePosAux1",()=>0,()=>{},deg)]),
+      menu("PrepurgePos",[num("PrepurgePosAir",()=>S().preAir,v=>S().preAir=v,deg),num("PrepurgePos"+FL,()=>S().preFuel,v=>S().preFuel=v,deg)]),
+      menu("IgnitionPos",[num("IgnitionPos"+FL,()=>S().igFuel,v=>{S().igFuel=v;st.dirty=true;},deg),num("IgnitionPosAir",()=>S().igAir,v=>{S().igAir=v;st.dirty=true;},deg),num("IgnitionPosAux1",()=>0,()=>{},deg)]),
+      menu("PostpurgePos",[num("PostpurgePosAir",()=>S().postAir,v=>S().postAir=v,deg)]),
+      stopNode
+    ]),
+    view("CurveParams","curve",{F}),
+    menu("LoadLimits",[num("MinLoad"+FL,()=>st.lim[F].min,v=>st.lim[F].min=v,{unit:"%"}),num("MaxLoad"+FL,()=>st.lim[F].max,v=>st.lim[F].max=v,{unit:"%"})])
+  ]);
+}
+function o2Settings(F){
+  const O=()=>st.o2;
+  return menu(F==="Gas"?"GasSettings":"OilSettings",[
+    en("OptgMode",["man deact","O2 Alarm","O2 Control","conAutoDeac"],()=>O().mode[F],v=>{O().mode[F]=v;log(`O2 ${F}: ${["man deact","O2 Alarm","O2 Control","conAutoDeac"][v]}`);}),
+    num("O2 SetpLowLoad",()=>O().spLo[F],v=>O().spLo[F]=v,{min:1,max:10,step:0.1,dec:1,unit:"%"}),
+    num("O2 SetpHighLoad",()=>O().spHi[F],v=>O().spHi[F]=v,{min:1,max:10,step:0.1,dec:1,unit:"%"}),
+    num("O2 MinValue",()=>O().min[F],v=>O().min[F]=v,{min:0.5,max:5,step:0.1,dec:1,unit:"%"}),
+    en("Type of fuel",["NatGas H","NatGas L","Propane","Gas oil EL","Heavy oil"],()=>O().ftype[F],v=>O().ftype[F]=v)
+  ]);
+}
+const MODES=["Automatic","Burner On","Burner Off"];
+const modeNode=en("Autom/Manual/Off",MODES,()=>MODES.indexOf(st.mode),v=>{st.mode=MODES[v];log(`Mode: ${st.mode}`);});
+const ROOT=menu("root",[
+  menu("Operating display",[
+    view("Normal operation","normal"),
+    view("Status/Reset","status"),
+    view("Fault history","fhist"),
+    view("Lockout history","lhist"),
+    en("Alarm act/deact",["activated","deactivated"],()=>st.alarm,v=>st.alarm=v)
+  ]),
+  menu("Operation",[
+    menu("Boiler setpoint",[num("Setpoint W1",()=>st.W,v=>{st.W=v;},{min:30,max:110,step:1,dec:0,unit:"°C"})]),
+    menu("Fuel",[ro("CurrentFuel",()=>st.fuel),en("FuelSelect",["Gas","Oil"],()=>["Gas","Oil"].indexOf(st.pendingFuel||st.fuel),v=>{const f=["Gas","Oil"][v];if(f===st.fuel&&!st.pendingFuel)return;if(st.ph===12||st.ph===0){st.fuel=f;st.pendingFuel=null;log(`Fuel changed to ${f}`);}else{st.pendingFuel=f;log(`Fuel change to ${f} requested: burner restarts`);}})]),
+    menu("Hours run",[ro("Gas operation",()=>fx(st.hours.Gas,2)+" h"),ro("OilStage1/Mod",()=>fx(st.hours.Oil,2)+" h"),ro("TotalHours",()=>fx(st.hours.Gas+st.hours.Oil,2)+" h")]),
+    menu("StartCounter",[ro("GasStartCount",()=>st.starts.Gas),ro("OilStartCount",()=>st.starts.Oil),ro("TotalStartCount",()=>totalStarts())]),
+    menu("ProcessData",[ro("Actual Air",()=>fx(st.pos.air)+"°"),ro("Actual Fuel",()=>fx(st.pos.fuel)+"°"),ro("Load",()=>fx(st.ph===60?st.load:0)+" %"),ro("Flame signal",()=>fx(st.fsig,0)+" %"),ro("Fan speed",()=>fx(st.vsd.speed,0)+" %"+(st.vsd.on?"":" (no VSD)")),ro("O2 actual",()=>{const c=comb();return c&&st.o2.valid?fx(c.O2)+" %":"--"}),ro("O2 correction",()=>(st.o2.corr>=0?"+":"")+fx(st.o2.corr)+" %"),ro("FGR position",()=>fx(st.fgr.pos)+"°"),ro("Boiler temp X",()=>fx(st.X)+" °C")]),
+    menu("Date/Time",[ro("Date",()=>simClock().date),ro("Time",()=>simClock().full)]),
+    ro("LockoutCounter",()=>st.lockCount),
+    ro("BurnerID",()=>"SIM-000417")
+  ]),
+  menu("Manual operation",[num("SetLoad",()=>st.setLoad,v=>{st.setLoad=v;},{unit:"%"}),modeNode]),
+  menu("Param & Display",[
+    menu("Burner Control",[
+      menu("Times",[num("PrepurgeTmeGas",()=>st.times.preGas,v=>st.times.preGas=v,{min:5,max:120,step:1,dec:0,unit:"s"}),num("PrepurgeTmeOil",()=>st.times.preOil,v=>st.times.preOil=v,{min:5,max:120,step:1,dec:0,unit:"s"}),num("PreIgnTime",()=>st.times.preIgn,v=>st.times.preIgn=v,{min:0.5,max:10,step:0.5,dec:1,unit:"s"}),num("Interval1",()=>st.times.int1,v=>st.times.int1=v,{min:0.5,max:10,step:0.5,dec:1,unit:"s"}),num("AfterburnTme",()=>st.times.after,v=>st.times.after=v,{min:1,max:30,step:1,dec:0,unit:"s"}),num("PostpurgeT3",()=>st.times.post,v=>st.times.post=v,{min:1,max:60,step:1,dec:0,unit:"s"})],{he:true}),
+      menu("ConfigFlamDet",[en("FlameDetector",["QRB (photo)","ION (ionis.)","QRA (UV)","QRI (IR)"],()=>st.flameDet,v=>{st.flameDet=v;log("Flame detector: "+["QRB","ION","QRA","QRI"][v]);}),ro("FlameSignal",()=>fx(st.fsig,0)+" %")]),
+      menu("Configuration",[
+        en("ValveProving",["VP off","VP startup","VP shutdown","VP stup/shd"],()=>st.vp,v=>{st.vp=v;log("Valve proving: "+["off","at start-up","at shutdown","start-up and shutdown"][v]);}),
+        en("GasTrain",["DirectIgniG","Pilot Gp1","Pilot Gp2"],()=>st.gasTrain,v=>st.gasTrain=v),
+        menu("SafetyTimes",[ro("TSA1 Gas",()=>"3.0 s"),ro("TSA1 Oil",()=>"5.0 s"),ro("MaxTmeFlFail",()=>"1.0 s")])
+      ],{he:true}),
+      menu("ProductID",[ro("ASN",()=>"W-FM 100 (sim)"),ro("SW Version",()=>"V 01.10")])
+    ]),
+    menu("RatioControl",[fuelSettings("Gas"),fuelSettings("Oil"),modeNode],{he:true,bk:true}),
+    menu("O2Control/Alarm",[o2Settings("Gas"),o2Settings("Oil"),
+      menu("ControlParam",[num("I Part (Tn)",()=>st.o2.tn,v=>st.o2.tn=v,{min:10,max:300,step:5,dec:0,unit:"s"}),num("MaxCorrection",()=>st.o2.maxCorr,v=>st.o2.maxCorr=v,{min:2,max:20,step:1,dec:0,unit:"%"})]),
+      menu("ProcessData",[ro("O2 actual",()=>{const c=comb();return c&&st.o2.valid?fx(c.O2)+" %":"--"}),ro("O2 setpoint",()=>st.ph===60?fx(st.o2.sp)+" %":"--"),ro("Correction",()=>(st.o2.corr>=0?"+":"")+fx(st.o2.corr)+" %"),ro("QGO SensorTemp",()=>fx(st.o2.temp,0)+" °C"),ro("QGO Resistance",()=>fx(12+3000*Math.exp(-st.o2.temp/90),0)+" Ω"),ro("Sensor state",()=>st.inj.o2s&&st.o2.mode[st.fuel]>0?"FAULT":st.o2.valid?"ready":st.o2.mode[st.fuel]>0?"warming up":"off")]),
+      menu("Configuration",[ro("O2 sensor",()=>"QGO20"),ro("SupervTemp",()=>"700 ± 15 °C")])
+    ],{he:true}),
+    menu("Actuators",[
+      menu("Addressing",[ro("Air",()=>"Address 1"),ro("Gas (fuel)",()=>"Address 2"),ro("Oil (fuel)",()=>"Address 3"),ro("Aux1",()=>"not used")]),
+      menu("DirectionRot",[en("Air",["Standard","Inverted"],()=>st.act.dirAir,v=>st.act.dirAir=v),en("Fuel",["Standard","Inverted"],()=>st.act.dirFuel,v=>st.act.dirFuel=v)]),
+      en("RampTime",["30 s","60 s","120 s"],()=>[30,60,120].indexOf(st.act.ramp),v=>{st.act.ramp=[30,60,120][v];log("Actuator ramp time "+st.act.ramp+" s");}),
+      num("Pot.diff",()=>st.act.potDiff,v=>st.act.potDiff=v,{min:5,max:30,step:1,dec:0,unit:""}),
+      menu("ActualPos",[ro("Air",()=>fx(st.pos.air)+"°"),ro("Fuel",()=>fx(st.pos.fuel)+"°"),ro("Air target",()=>fx(st.tgt.air)+"°"),ro("Fuel target",()=>fx(st.tgt.fuel)+"°")])
+    ],{he:true}),
+    menu("VSD Module",[
+      menu("Configuration",[
+        en("VSD",["deactivated","activated"],()=>st.vsd.on?1:0,v=>{st.vsd.on=!!v;log("VSD "+(v?"activated":"deactivated"));}),
+        en("AnalogOutput",["0-10 V","4-20 mA","2-10 V"],()=>st.vsd.out,v=>st.vsd.out=v),
+        menu("Speed",[view("Standardization","vsdstd"),ro("StandardizedSp",()=>st.vsd.std?st.vsd.stdRpm+" 1/min":"not done")])
+      ]),
+      menu("SpeedCurve",[num("SpeedIgnPos",()=>st.vsd.sIgn,v=>st.vsd.sIgn=v,{min:40,max:100,step:1,dec:0,unit:"%"}),num("SpeedMinLoad",()=>st.vsd.sMin,v=>st.vsd.sMin=v,{min:40,max:100,step:1,dec:0,unit:"%"}),num("SpeedMaxLoad",()=>st.vsd.sMax,v=>st.vsd.sMax=v,{min:80,max:100,step:1,dec:0,unit:"%"})]),
+      menu("ProcessData",[ro("Speed",()=>fx(st.vsd.speed,1)+" %"),ro("Speed",()=>st.vsd.std?fx(st.vsd.speed/100*st.vsd.stdRpm,0)+" 1/min":"-- 1/min"),ro("Output",()=>st.vsd.out===1?fx(4+16*st.vsd.speed/100,2)+" mA":fx((st.vsd.out===2?2:0)+(st.vsd.out===2?8:10)*st.vsd.speed/100,2)+" V")])
+    ],{he:true}),
+    menu("FlueGasRecirc",[
+      en("FGR-Mode",["deactivated","Dir.Ctrl","Dir.Ctrl-T","deactMinpos"],()=>st.fgr.mode,v=>{st.fgr.mode=v;log("FGR mode: "+["deactivated","Dir.Ctrl","Dir.Ctrl-T","deactMinpos"][v]);}),
+      num("FGR MinPos",()=>st.fgr.minPos,v=>st.fgr.minPos=v,{min:0,max:45,step:0.5,dec:1,unit:"°"}),
+      ro("FGR position",()=>fx(st.fgr.pos)+"°")
+    ],{he:true}),
+    menu("Load controller",[
+      menu("ControlParam",[num("P Part (Xp)",()=>st.lc.xp,v=>st.lc.xp=v,{min:2,max:100,step:1,dec:0,unit:"%"}),num("I Part (Tn)",()=>st.lc.tn,v=>st.lc.tn=v,{min:20,max:2000,step:10,dec:0,unit:"s"}),num("SetpointW1",()=>st.W,v=>st.W=v,{min:30,max:110,step:1,dec:0,unit:"°C"}),num("Sd_ModOn",()=>st.lc.on,v=>st.lc.on=v,{min:0,max:20,step:0.5,dec:1,unit:"%"}),num("Sd_ModOff",()=>st.lc.off,v=>st.lc.off=v,{min:1,max:30,step:0.5,dec:1,unit:"%"})]),
+      menu("Configuration",[ro("LC_OptgMode",()=>"IntLC"),ro("Sensor Select",()=>"Pt100")])
+    ]),
+    menu("AZL",[ro("Language",()=>"English"),ro("SW Version",()=>"V 05.30")])
+  ]),
+  menu("Updating",[menu("ParamBackup",[view("LMV5x -> AZL","backup"),view("AZL -> LMV5x","restore")])]),
+  menu("Enter PW",[view("Access w/o PW","pwnone"),view("Access with HE","pw"),view("Access with OEM","pwoem")]),
+  view("Deactivate PW","deactpw",{show:()=>st.pw}),
+  menu("TUV Test",[view("LossFlameTest","tuv",{he:true})])
+]);
+function kids(node){return node.kids.filter(k=>!(k.he&&!st.pw)&&!(k.show&&!k.show()));}
+
+/* ---------------- curve editor ---------------- */
+function startCE(F){
+  const ce={F,s:"top",topSel:0,idx:0,q:0,ws:0,line:0,ed:null,old:null,ml:10,drive:false,flash:null};
+  ce.drivePos=()=>{
+    if(ce.s==="manual")return manualPos(F,ce.ml);
+    return {load:ce.ed.load,air:ce.ed.air,fuel:ce.ed.fuel};
+  };
+  return ce;
+}
+function manualPos(F,L){
+  const c=st.curve[F];
+  if(!c.length)return {load:L,air:st.sp[F].igAir,fuel:st.sp[F].igFuel};
+  const last=c[c.length-1];
+  if(L<=last.load)return curvePos(F,L);
+  const k=L/(last.load||1);
+  return {load:L,fuel:Math.min(90,last.fuel*k),air:Math.min(90,last.air*k)};
+}
+function ceUpdateDrive(ce){ce.drive=st.ph===60&&ce.F===st.fuel&&(ce.s==="manual"||(["edit","val","save"].includes(ce.s)&&ce.ws===0));}
+function ceKey(k,d){
+  const ce=ui.ce,c=st.curve[ce.F];
+  const acc=accel();
+  switch(ce.s){
+    case "top":
+      if(k==="dial")ce.topSel=clamp(ce.topSel+d,0,1);
+      else if(k==="enter"){if(ce.topSel===0){if(!c.length)ce.flash=["No points yet",Date.now()+1400];else{ce.s="sel";ce.idx=0;}}else{ce.s="manual";ce.ml=c.length?c[c.length-1].load:10;}}
+      else if(k==="esc"){ui.ce=null;popView();}
+      break;
+    case "sel":
+      if(k==="dial")ce.idx=clamp(ce.idx+d,0,c.length-1);
+      else if(k==="enter"){ce.s="query";ce.q=0;}
+      else if(k==="esc")ce.s="top";
+      break;
+    case "query":
+      if(k==="dial")ce.q=clamp(ce.q+d,0,1);
+      else if(k==="enter"){
+        if(ce.q===0){ce.s="start";ce.ws=0;}
+        else{c.splice(ce.idx,1);st.dirty=true;log(`${ce.F} curve: point ${ce.idx+1} deleted`);ce.idx=clamp(ce.idx,0,c.length-1);ce.s=c.length?"sel":"top";}
+      }else if(k==="esc")ce.s="sel";
+      break;
+    case "start":
+      if(k==="dial")ce.ws=clamp(ce.ws+d,0,1);
+      else if(k==="enter"){ce.ed={...c[ce.idx]};ce.line=0;ce.s="edit";}
+      else if(k==="esc")ce.s="query";
+      break;
+    case "edit":
+      if(k==="dial")ce.line=clamp(ce.line+d,0,2);
+      else if(k==="enter"){ce.s="val";ce.old={...ce.ed};}
+      else if(k==="esc")ce.s="save";
+      break;
+    case "val":{
+      const key=["load","fuel","air"][ce.line],max=key==="load"?100:90;
+      if(k==="dial")ce.ed[key]=+clamp(ce.ed[key]+d*0.1*acc,0,max).toFixed(1);
+      else if(k==="enter")ce.s="edit";
+      else if(k==="esc"){ce.ed=ce.old;ce.s="edit";}
+      break;}
+    case "save":
+      if(k==="enter"){c[ce.idx]={load:ce.ed.load,fuel:ce.ed.fuel,air:ce.ed.air};const ref=c[ce.idx];curveSorted(ce.F);ce.idx=c.indexOf(ref);st.dirty=true;log(`${ce.F} curve: point ${ce.idx+1} saved (L ${fx(ref.load)} F ${fx(ref.fuel)} A ${fx(ref.air)})`);ce.s="sel";}
+      else if(k==="esc")ce.s="sel";
+      break;
+    case "manual":
+      if(k==="dial")ce.ml=+clamp(ce.ml+d*0.1*acc,0,100).toFixed(1);
+      else if(k==="enter"){
+        if(st.ph!==60){ce.flash=["Burner not in op",Date.now()+1400];break;}
+        if(c.length>=15&&!c.some(p=>Math.abs(p.load-ce.ml)<0.05)){ce.flash=["Max 15 points",Date.now()+1400];break;}
+        const p=manualPos(ce.F,ce.ml);const np={load:+ce.ml.toFixed(1),fuel:+p.fuel.toFixed(1),air:+p.air.toFixed(1)};
+        const i=c.findIndex(x=>Math.abs(x.load-np.load)<0.05);if(i>=0)c[i]=np;else c.push(np);
+        curveSorted(ce.F);st.dirty=true;ce.flash=["Point set",Date.now()+1200];log(`${ce.F} curve: new point at Load ${fx(np.load)}`);
+      }else if(k==="esc")ce.s="top";
+      break;
+  }
+  ceUpdateDrive(ce);
+}
+function ceScreen(){
+  const ce=ui.ce,c=st.curve[ce.F];ceUpdateDrive(ce);
+  const scr={lines:[],inv:[],blink:[]};
+  if(ce.s==="query"){scr.lines=[(ce.q===0?">":" ")+"Change point?",(ce.q===1?">":" ")+"Delete point?","Point "+(ce.idx+1),""];return scr;}
+  if(ce.s==="start"){scr.lines=["Actuator","positions",(ce.ws===0?">":" ")+"With start",(ce.ws===1?">":" ")+"Without start"];return scr;}
+  if(ce.s==="save"){scr.lines=["Save","point->ENTER","cancel->ESC",""];return scr;}
+  let rv=null;
+  if(ce.s==="top")rv={load:st.ph===60?st.load:0,fuel:st.pos.fuel,air:st.pos.air};
+  else if(ce.s==="sel")rv=c[ce.idx]||null;
+  else if(ce.s==="edit"||ce.s==="val")rv=ce.ed;
+  else if(ce.s==="manual")rv=manualPos(ce.F,ce.ml);
+  const fmt=v=>padL(v>=99.95?fx(v,0):fx(v,1),4);
+  const R=rv?[`Load:${fmt(rv.load)}`,`Fuel:${fmt(rv.fuel)}`,`Air :${fmt(rv.air)}`,`Aux1:${fmt(0)}`]:["Load:XXXX","Fuel:XXXX","Air :XXXX","Aux1:XXXX"];
+  const num=ce.s==="top"?"":":"+padL(ce.idx+1,2);
+  const L=["Point ",pad(num,6),"Manual",ce.F==="Gas"?" Gas  ":" Oil  "];
+  scr.lines=L.map((l,i)=>l+"|"+R[i]);
+  if(ce.s==="top")scr.inv.push(ce.topSel===0?[0,0,5]:[2,0,6]);
+  if(ce.s==="sel")scr.inv.push([1,0,3]);
+  if(ce.s==="edit")scr.inv.push([ce.line,7,16]);
+  if(ce.s==="val"){scr.inv.push([ce.line,7,12]);scr.blink.push([ce.line,12,16]);}
+  if(ce.s==="manual")scr.inv.push([2,0,6]);
+  if(ce.flash&&Date.now()<ce.flash[1])scr.lines[3]=pad(ce.flash[0],16);
+  return scr;
+}
+
+/* ---------------- screens ---------------- */
+function cur(){return ui.stack[ui.stack.length-1];}
+function popView(){if(ui.stack.length>1)ui.stack.pop();}
+function phLine(){return `Ph${padL(st.ph,2).replace(" ","0")} ${PN[st.ph]||""}`;}
+function normalLines(alt){
+  if(alt===2){const c=comb(),O=st.o2;return [`O2 ${c&&O.valid?fx(c.O2)+"%":"--  "} Sp${st.ph===60?fx(O.sp):"--"}`,`O2 corr ${(O.corr>=0?"+":"")+fx(O.corr)}%`,`Speed ${padL(fx(st.vsd.speed,0)+"%",4)}${st.vsd.on?"":" noVSD"}`,`QGO ${padL(fx(O.temp,0),4)}°C ${O.mode[st.fuel]?"":"off"}`];}
+  if(alt)return [phLine(),`${st.fuel}  ${st.mode}`.slice(0,16),`Fuel${padL(fx(st.pos.fuel),6)}°`,`Air ${padL(fx(st.pos.air),6)}°`];
+  return [`Setpoint${padL(fx(st.W,1)+"°C",8)}`,`Actual  ${padL(fx(st.X,1)+"°C",8)}`,`Load    ${padL(fx(st.ph===60?st.load:0,1)+"%",8)}`,`Flame   ${padL(fx(st.fsig,1)+"%",8)}`];
+}
+function faultLines(e,phaseA){
+  if(phaseA)return [e.cls==="Lockout"?"Lockout":"Safety","",e.cls==="Lockout"?"":"shutdown",""];
+  return [e.text[0],e.text[1],"",""];
+}
+function screen(){
+  const c=cur();
+  const blank={lines:["","","",""],inv:[],blink:[]};
+  const now=Date.now();
+  if(c.t==="menu"){
+    const ks=kids(c.node);if(!ks.length)return {lines:["(empty)","","",""],inv:[],blink:[]};
+    c.cur=clamp(c.cur,0,ks.length-1);
+    if(c.cur<c.top)c.top=c.cur;if(c.cur>c.top+3)c.top=c.cur-3;
+    const lines=[];for(let i=0;i<4;i++){const k=ks[c.top+i];lines.push(k?(c.top+i===c.cur?">":" ")+k.n:"");}
+    return {lines,inv:[],blink:[]};
+  }
+  if(c.t==="edit"){
+    const n=c.node;
+    const show=v=>n.kind==="enum"?n.opts[v]:fx(v,n.dec)+" "+n.unit;
+    return {lines:[n.n,"Curr:"+show(n.kind==="enum"?n.get():n.get()),"New: "+show(c.val),""],inv:[[2,5,16]],blink:[]};
+  }
+  if(c.t==="ro"){const v=String(c.node.get());return {lines:[c.node.n,v.length>16?v.slice(0,16):v,"",""],inv:[],blink:[]};}
+  if(c.t==="msg"){
+    if(now>c.until){ui.stack.pop();if(c.next)ui.stack.push(c.next);return screen();}
+    return {lines:c.lines,inv:[],blink:[]};
+  }
+  if(c.t==="view"){
+    switch(c.v){
+      case "normal":{
+        const e=st.lock||st.fault;
+        if(e&&Math.floor(now/2500)%2===1)return {lines:faultLines(e,Math.floor(now/5000)%2===0),inv:[],blink:[]};
+        return {lines:normalLines(c.alt),inv:[],blink:[]};}
+      case "fault":{
+        const e=st.lock||st.fault;if(!e){ui.stack.pop();return screen();}
+        return {lines:faultLines(e,Math.floor(now/2500)%2===0),inv:[],blink:[]};}
+      case "status":{
+        const e=st.lock||st.fault;
+        if(!e)return {lines:["Status/Reset","No fault","",phLine()],inv:[],blink:[]};
+        const lines=Math.floor(now/2500)%2===0?[e.cls==="Lockout"?"Lockout":"Safety shutdown",`C:${e.code} D:${padL(e.diag,2).replace(" ","0")} P:${e.ph}`,e.cls==="Lockout"?"Reset: ENTER":"",""]:[e.text[0],e.text[1],"",""];
+        return {lines,inv:[],blink:[]};}
+      case "fhist":case "lhist":{
+        const H=c.v==="fhist"?st.fHist:st.lHist;
+        if(!H.length)return {lines:[c.v==="fhist"?"Fault history":"Lockout history","No entries","",""],inv:[],blink:[]};
+        c.i=clamp(c.i||0,0,H.length-1);const e=H[c.i],n=c.i+1;
+        const diagMode=(Math.floor((now-(c.t0||0))/5000)+(c.flip?1:0))%2===1;
+        const z=v=>padL(v,2).replace(" ","0");
+        if(!diagMode)return {lines:[`${n} ${e.text[0]}`.slice(0,16),e.text[1],"",c.v==="fhist"?e.cls:""],inv:[],blink:[]};
+        if(c.v==="fhist")return {lines:[`${n} Class:00 ${e.fuel}`,`Code:${e.code} Phase:${z(e.ph)}`,`Diag:${z(e.diag)} Ld:${fx(e.load)}`,`Start No.${padL(e.start,6)}`],inv:[],blink:[]};
+        return {lines:[`${n} ${e.date} ${e.time}`,`C:${e.code} D:${z(e.diag)} P:${z(e.ph)}`,`Start No.${padL(e.start,6)}`,`Load:${fx(e.load)} ${e.fuel}`],inv:[],blink:[]};}
+      case "curve": return ceScreen();
+      case "pw":case "pwoem":{
+        const chars=c.chars.map(()=>"*").join("");const ch=c.sel===0?"_":PWCH[c.sel-1];
+        const s=":"+chars+ch;return {lines:["Enter","Password",s,""],inv:[[2,s.length-1,s.length]],blink:[]};}
+      case "backup": return {lines:["LMV5x -> AZL","Start backup","with ENTER",""],inv:[],blink:[]};
+      case "restore": return {lines:["AZL -> LMV5x",st.backup?"Restore backup":"No backup","with ENTER",""],inv:[],blink:[]};
+      case "bkq": return {lines:["Create","parameter","backup?",""],inv:[],blink:[]};
+      case "tuv": return {lines:["LossFlameTest","Start: ENTER",st.ph===60?"Burner in op.":"Only in Ph60",""],inv:[],blink:[]};
+      case "vsdstd":{const V=st.vsd;
+        if(V.stdRun>0)return {lines:["Standardization","running...",`Speed ${fx(V.speed,0)} %`,`${fx(V.stdRun,0)} s`],inv:[],blink:[[1,0,10]]};
+        if(!V.on)return {lines:["Standardization","VSD is","deactivated",""],inv:[],blink:[]};
+        return {lines:["Standardization",V.std?`Done ${V.stdRpm} 1/min`:"not done yet",st.ph===12?"Start: ENTER":"Only in standby",""],inv:[],blink:[]};}
+      default: return blank;
+    }
+  }
+  return blank;
+}
+const PWCH="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+function msg(lines,ms,next){ui.stack.push({t:"msg",lines,until:Date.now()+ms,next});}
+function doBackup(){
+  st.backup=JSON.parse(JSON.stringify({curve:st.curve,sp:st.sp,lim:st.lim,times:st.times,vsd:{...st.vsd,speed:0,stdRun:0},o2:{...st.o2,corr:0},fgr:st.fgr,act:st.act,vp:st.vp}));st.dirty=false;
+  log("Parameter backup saved to ABE");
+  msg(["Parameters are","being updated","",""],1500,{t:"msg",lines:["Parameters have","been saved","",""],until:Date.now()+3200});
+}
+
+/* ---------------- keys ---------------- */
+function accel(){const now=performance.now();const dtk=now-ui.lastStep;ui.lastStep=now;return dtk<70?10:dtk<140?4:1;}
+function onKey(k,d=0){
+  const c=cur();
+  if(c.t==="msg"){if(k!=="dial"){ui.stack.pop();if(c.next&&k==="enter"){} }return;}
+  if(k==="info"){ui.ce=null;ui.stack=[{t:"menu",node:ROOT,cur:0,top:0},{t:"menu",node:ROOT.kids[0],cur:0,top:0},{t:"view",v:"normal",alt:false}];return;}
+  if(c.t==="menu"){
+    const ks=kids(c.node);
+    if(k==="dial")c.cur=clamp(c.cur+d,0,ks.length-1);
+    else if(k==="enter")open(ks[c.cur]);
+    else if(k==="esc"&&ui.stack.length>1){
+      ui.stack.pop();
+      if(c.node.bk&&st.dirty){ui.stack.push({t:"view",v:"bkq"});}
+    }
+    return;
+  }
+  if(c.t==="edit"){
+    const n=c.node;
+    if(k==="dial"){if(n.kind==="enum")c.val=clamp(c.val+d,0,n.opts.length-1);else c.val=+clamp(c.val+d*n.step*(n.step<1?accel():1),n.min,n.max).toFixed(n.dec);}
+    else if(k==="enter"){n.set(c.val);ui.stack.pop();}
+    else if(k==="esc")ui.stack.pop();
+    return;
+  }
+  if(c.t==="ro"){if(k==="enter"||k==="esc")ui.stack.pop();return;}
+  if(c.t==="view"){
+    switch(c.v){
+      case "normal": if(k==="enter")c.alt=((+c.alt||0)+1)%3;else if(k==="esc")popView();break;
+      case "vsdstd": if(k==="enter"){if(st.vsd.on&&st.ph===12&&!st.vsd.stdRun){st.vsd.stdRun=8;log("VSD speed standardization started");}else if(st.ph!==12)msg(["Only possible","in standby","(Ph12)",""],1500);}else if(k==="esc")popView();break;
+      case "fault": if(k==="enter"){doReset();ui.stack.pop();}else if(k==="esc")ui.stack.pop();break;
+      case "status": if(k==="enter"&&st.lock)doReset();else if(k==="esc")popView();break;
+      case "fhist":case "lhist": if(k==="dial"){c.i=(c.i||0)+d;c.t0=Date.now();c.flip=false;}else if(k==="enter"){c.flip=!c.flip;}else if(k==="esc")popView();break;
+      case "curve": ceKey(k,d);break;
+      case "pw":case "pwoem":
+        if(k==="dial")c.sel=clamp(c.sel+d,0,PWCH.length);
+        else if(k==="enter"){
+          if(c.sel===0){const p=c.chars.join("");ui.stack.pop();
+            if(c.v==="pw"&&p==="9876"){st.pw=true;log("HE password accepted");ui.stack.length=1;ui.stack[0].cur=0;}
+            else msg(["Wrong password","","",""],1500);}
+          else{c.chars.push(PWCH[c.sel-1]);c.sel=0;}
+        }else if(k==="esc")popView();
+        break;
+      case "backup": if(k==="enter"){ui.stack.pop();doBackup();}else if(k==="esc")popView();break;
+      case "restore": if(k==="enter"){ui.stack.pop();if(st.backup){const b=JSON.parse(JSON.stringify(st.backup));Object.assign(st,{curve:b.curve,sp:b.sp,lim:b.lim,times:b.times});["vsd","o2","fgr","act","vp"].forEach(k=>{if(b[k]!==undefined)st[k]=b[k];});log("Parameters restored from ABE backup");msg(["Parameters","restored","",""],1800);}else msg(["No backup","in ABE","",""],1500);}else if(k==="esc")popView();break;
+      case "bkq": if(k==="enter"){ui.stack.pop();doBackup();}else if(k==="esc")ui.stack.pop();break;
+      case "tuv": if(k==="enter"){if(st.ph===60){st.tuv=true;log("TUV loss-of-flame test started");}ui.stack.pop();}else if(k==="esc")popView();break;
+      default: if(k==="esc")popView();
+    }
+  }
+}
+function open(n){
+  if(!n)return;
+  if(n.kids){ui.stack.push({t:"menu",node:n,cur:0,top:0});return;}
+  if(n.kind==="num"||n.kind==="enum"){ui.stack.push({t:"edit",node:n,val:n.get()});return;}
+  if(n.kind==="ro"){ui.stack.push({t:"ro",node:n});return;}
+  if(n.kind==="view"){
+    if(n.v==="curve"){ui.ce=startCE(n.F);ui.stack.push({t:"view",v:"curve"});return;}
+    if(n.v==="pw"||n.v==="pwoem"){ui.stack.push({t:"view",v:n.v,chars:[],sel:0});return;}
+    if(n.v==="pwnone"){msg(["User level","active","",""],1200);return;}
+    if(n.v==="deactpw"){st.pw=false;ui.stack.length=1;ui.stack[0].cur=0;msg(["Password has","been deactivated","",""],1800);log("Password deactivated");return;}
+    ui.stack.push({t:"view",v:n.v,alt:false,i:0,t0:Date.now()});
+  }
+}
+function doReset(){
+  if(!st.lock)return;
+  st.resets++;log(`Reset (${st.resets} in a row)`);st.lock=null;go(10);
+}
+function offFunction(){
+  if(st.ph===0)return;
+  log("OFF function (esc + ENTER)");
+  lockout("A7",9,"Locked out by","ABE OFF function");
+}
+
+/* ---------------- LCD ---------------- */
+const lcd=document.getElementById("lcd");const cells=[];
+for(let i=0;i<64;i++){const s=document.createElement("span");lcd.appendChild(s);cells.push(s);}
+function drawLCD(){
+  const scr=screen();
+  for(let r=0;r<4;r++){const line=pad(scr.lines[r]||"",16);for(let c=0;c<16;c++){const el=cells[r*16+c];const ch=line[c];if(el.textContent!==ch)el.textContent=ch;
+    const inv=scr.inv.some(([rr,a,b])=>rr===r&&c>=a&&c<b),bl=scr.blink.some(([rr,a,b])=>rr===r&&c>=a&&c<b);
+    el.className=(inv?"inv":"")+(bl?" bl":"");}}
+}
+
+/* ---------------- plant panel ---------------- */
+const $=id=>document.getElementById(id);
+function buildInj(){
+  const box=$("inj");box.innerHTML="";
+  INJ.forEach(([k,label,f])=>{
+    const l=document.createElement("label");l.className="tg";l.htmlFor="inj-"+k;
+    l.innerHTML=`<input type="checkbox" id="inj-${k}"> <span>${label}</span><small>${f==="both"?"":f}</small>`;
+    l.querySelector("input").checked=!!st.inj[k];
+    l.querySelector("input").addEventListener("change",e=>{st.inj[k]=e.target.checked;log(`${e.target.checked?"Injected":"Cleared"}: ${label}`);});
+    l.dataset.f=f;box.appendChild(l);
+  });
+}
+function pill(txt,state){return `<span class="pill ${state}">${txt}</span>`;}
+function drawPanel(){
+  const F=st.fuel,ph=st.ph;
+  $("phNum").textContent=padL(ph,2).replace(" ","0");$("phName").textContent=(PN[ph]||"")+(stopAt(ph)&&[24,32,36,44,72,76].includes(ph)?" · program stop":"");
+  $("flame").classList.toggle("on",st.flame);
+  const fan=ph>=22&&ph<=83, ign=ph>=38&&ph<=40, valves=[40,42,44,54,60,62].includes(ph);
+  const airSw=fan&&st.tph>0.6&&!st.inj.air||fan&&ph>22&&!st.inj.air;
+  let io=pill("Mode: "+st.mode,st.mode==="Burner Off"?"":"on")+pill(F+(st.pendingFuel?" → "+st.pendingFuel:""),"on")+pill("Fan",fan?"on":"")+pill("Ignition",ign?"hot":"")+pill("Air press. sw",airSw?"on":fan?"bad":"");
+  if(F==="Gas"){
+    io+=pill("SV",valves?"hot":"")+pill("V1",valves||ph===82?"hot":"")+pill("V2",valves||ph===80?"hot":"")+pill("Low gas sw",lowGasSwitchOK()?"on":"bad");
+  }else io+=pill("Oil pump",ph>=38&&ph<=62?"on":"")+pill("V1 oil",valves?"hot":"")+pill("Min oil sw",ph>=38&&ph<=62?(st.inj.oilP?"bad":"on"):"");
+  io+=pill("Flame "+fx(st.fsig,0)+"%",st.flame?"hot":"");
+  if(st.vsd.on)io+=pill(`VSD ${fx(st.vsd.speed,0)} %`+(st.vsd.std?"":" · not standardized"),st.vsd.std?(st.vsd.speed>1?"on":""):"bad");
+  {const m=st.o2.mode[F];if(m)io+=pill(`O₂ ${["","alarm","trim","trim"][m]} `+(st.o2.valid?(m>=2?(st.o2.corr>=0?"+":"")+fx(st.o2.corr)+" %":"ready"):st.inj.o2s?"sensor fault":"warming "+fx(st.o2.temp,0)+"°C"),st.o2.valid?"on":"bad");}
+  if(st.fgr.mode)io+=pill(`FGR ${fx(st.fgr.pos,0)}°`,st.fgr.pos>0.5?"on":"");
+  if(st.resets>2)io+=pill(`${st.resets} resets in a row`,"bad");
+  $("io").innerHTML=io;
+  $("fuelLbl").textContent=F;
+  const setBar=(b,t,v,val,tg)=>{$(b).style.width=(val/90*100)+"%";if(t)$(t).style.left=(tg/90*100)+"%";$(v).textContent=fx(val)+"°";};
+  setBar("bAir","tAir","vAir",st.pos.air,st.tgt.air);setBar("bFuel","tFuel","vFuel",st.pos.fuel,st.tgt.fuel);
+  const L=ph===60?st.load:0;$("bLoad").style.width=L+"%";$("vLoad").textContent=fx(L,1)+" %";
+  // analyser
+  const c=comb();const M=$("meters");
+  if(!c){M.innerHTML=["O₂|%","CO|ppm","Lambda λ|air ratio","Flue gas|°C","Efficiency|%","Firing|kW"].map(s=>{const [l,u]=s.split("|");return `<div class="m"><div class="l">${l}</div><div class="v">--</div><div class="u">${u}</div></div>`;}).join("");
+    const v=$("verdict");v.className="verdict";v.textContent=st.ph===0?"Burner locked out. Check the fault panel above, then reset.":"No flame. Readings appear once the burner fires.";}
+  else{
+    const o2c=c.O2<2?"bad":c.O2<3?"warn":c.O2>7?"warn":"good",coc=c.CO>100?"bad":c.CO>50?"warn":"good";
+    const items=[["O₂",fx(c.O2,1),"%",o2c],["CO",fx(c.CO,0),"ppm",coc],["Lambda λ",fx(c.lam,2),"air ratio",""],["Flue gas",fx(c.tA,0),"°C",""],["Efficiency",fx(c.eff,1),"%",""],["Firing",fx(c.kW,0),`kW · ${fx(c.pct,1)} %`,""],[F==="Gas"?"Gas flow":"Oil flow",fx(c.flow,1),F==="Gas"?"m³/h (std)":"kg/h",""]];
+    items.push(["NOx",fx(c.NOx,0),"ppm",""]);
+    if(F==="Oil")items.push(["Smoke no.",fx(c.smoke,1),"Bacharach",c.smoke>1?"bad":c.smoke>0.6?"warn":"good"]);
+    M.innerHTML=items.map(([l,v,u,cl])=>`<div class="m ${cl}"><div class="l">${l}</div><div class="v">${v}</div><div class="u">${u}</div></div>`).join("");
+    const v=$("verdict");let cls="good",t="Good combustion: excess air in range and CO low.";
+    if(c.CO>100||(c.smoke!=null&&c.smoke>1)){cls="bad";t="Too little air: at or past the combustion limit. Open the air damper.";}
+    else if(c.O2>7){cls="warn";t="Lots of excess air (O₂ above 7 %). Close air or add fuel; set a load point here when building the curve.";}
+    else if(c.CO>50){cls="warn";t="Close to the combustion limit. Add a little air for margin (CO ≤ 50 ppm).";}
+    else if(c.lam>1.9||c.lam<0.95){cls="bad";t="Flame close to instability.";}
+    if(st.ph===60&&st.load>0){const dev=c.pct-st.load;if(Math.abs(dev)>8)t+=` Real firing rate ${fx(c.pct,1)} % vs curve Load ${fx(st.load,1)} %: do the ratings apportionment.`;}
+    v.className="verdict "+cls;v.textContent=t;
+  }
+  $("xVal").textContent=fx(st.X,1);$("wVal").textContent=fx(st.W,0);
+  $("gasSup").hidden=F!=="Gas";$("oilSup").hidden=F!=="Oil";
+  document.querySelectorAll("#inj .tg").forEach(l=>l.classList.toggle("dim",l.dataset.f!=="both"&&l.dataset.f!==F));
+  $("pwTag").textContent=st.pw?"HE level":"user level";
+  // alarm
+  const e=st.lock||st.fault,box=$("alarmBox");
+  if(e){const kb=KB[e.code]||["",""];
+    box.innerHTML=`<div class="alarm ${st.lock?"":"ss"}"><h3>${st.lock?"Lockout":"Safety shutdown"} · <code>C:${e.code} D:${padL(e.diag,2).replace(" ","0")} P:${e.ph}</code></h3><p><b>${kb[0]}</b></p><p>${kb[1]}</p><p>${st.lock?"Clear the cause (untick the injected fault), then press ENTER on the fault display or use Status/Reset.":"The burner restarts by itself once the cause is cleared."}${st.resets>=2&&st.lock?" <b>Do not reset more than twice in a row without finding the cause.</b>":""}</p></div>`;}
+  else box.innerHTML="";
+  // log
+  $("log").innerHTML=st.log.slice(0,14).map(([t,m])=>`<li><span>${t}</span><span>${m}</span></li>`).join("");
+}
+
+/* ---------------- wiring ---------------- */
+function bindKey(id,k){const el=$(id);el.addEventListener("click",()=>{onKey(k);drawLCD();});}
+bindKey("kInfo","info");bindKey("kEsc","esc");bindKey("kEnter","enter");
+$("kOff").addEventListener("click",()=>{offFunction();drawLCD();});
+$("dL").addEventListener("click",()=>{turn(-1);});$("dR").addEventListener("click",()=>{turn(1);});
+let dialAngle=0;
+function turn(d){dialAngle+=d*20;$("mark").parentElement.style.transform=`rotate(${dialAngle}deg)`;onKey("dial",d);drawLCD();}
+(function(){
+  const dial=$("dial");let dragging=false,lastA=0,accum=0;
+  const ang=e=>{const r=dial.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))/D;};
+  dial.addEventListener("pointerdown",e=>{dragging=true;lastA=ang(e);accum=0;dial.setPointerCapture(e.pointerId);});
+  dial.addEventListener("pointermove",e=>{if(!dragging)return;let a=ang(e),da=a-lastA;if(da>180)da-=360;if(da<-180)da+=360;lastA=a;accum+=da;while(accum>=18){accum-=18;turn(1);}while(accum<=-18){accum+=18;turn(-1);}});
+  const end=()=>{dragging=false;};dial.addEventListener("pointerup",end);dial.addEventListener("pointercancel",end);
+  dial.addEventListener("wheel",e=>{e.preventDefault();turn(e.deltaY>0?1:-1);},{passive:false});
+})();
+let lastEsc=0,lastEnter=0;
+document.addEventListener("keydown",e=>{
+  if(e.target.matches("input,select,textarea"))return;
+  const k=e.key;
+  if(k==="ArrowDown"||k==="ArrowRight"){e.preventDefault();turn(1);}
+  else if(k==="ArrowUp"||k==="ArrowLeft"){e.preventDefault();turn(-1);}
+  else if(k==="Enter"){e.preventDefault();lastEnter=Date.now();if(lastEnter-lastEsc<150){offFunction();}else onKey("enter");drawLCD();flash("kEnter");}
+  else if(k==="Escape"||k==="Backspace"){e.preventDefault();lastEsc=Date.now();if(lastEsc-lastEnter<150){offFunction();}else onKey("esc");drawLCD();flash("kEsc");}
+  else if(k==="i"||k==="I"){onKey("info");drawLCD();flash("kInfo");}
+});
+function flash(id){const el=$(id);el.classList.add("down");setTimeout(()=>el.classList.remove("down"),120);}
+document.querySelectorAll("[data-speed]").forEach(b=>b.addEventListener("click",()=>{st.speed=+b.dataset.speed;document.querySelectorAll("[data-speed]").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));}));
+$("resetSim").addEventListener("click",()=>{fresh($("scenario").value);syncInputs();buildInj();});
+$("scenario").addEventListener("change",()=>{fresh($("scenario").value);syncInputs();buildInj();});
+$("demand").addEventListener("input",e=>{st.demand=+e.target.value;$("demandV").textContent=st.demand+" %";});
+$("gasOpen").addEventListener("change",e=>{const was=st.gasOpen;st.gasOpen=e.target.checked;if(was&&!st.gasOpen){st.trapped=true;log("Gas isolating valve closed (pressure trapped in train)");}else if(st.gasOpen)log("Gas isolating valve opened");});
+$("gasP").addEventListener("input",e=>{st.gasP=+e.target.value;$("gasPV").textContent=fx(st.gasP,1)+" mbar";});
+$("oilP").addEventListener("input",e=>{st.oilP=+e.target.value;$("oilPV").textContent=fx(st.oilP,1)+" bar";});
+function syncInputs(){$("demand").value=st.demand;$("demandV").textContent=st.demand+" %";$("gasOpen").checked=st.gasOpen;$("gasP").value=st.gasP;$("gasPV").textContent=fx(st.gasP,1)+" mbar";$("oilP").value=st.oilP;$("oilPV").textContent=fx(st.oilP,1)+" bar";}
+
+fresh("done");syncInputs();buildInj();
+let lastT=performance.now(),panelT=0;
+const plant=window.Plant(document.getElementById("plant"),{body:"#d0362c",bodyDark:"#8e1f18",accent:"#ffffff",label:"Burner",valveNames:["SV","V1","V2"]});
+function plantState(){
+  const ph=st.ph,F=st.fuel,c=comb();const valves=[40,42,44,54,60,62].includes(ph);
+  let smoke=0;if(c){smoke=F==="Oil"?Math.max(0,(c.smoke-0.5)/3):Math.max(0,(c.CO-60)/500);}
+  return {fan:ph>=22&&ph<=83||st.vsd.stdRun>0,ign:ph>=38&&ph<=40,pilot:false,flame:st.flame,frac:frac(F,st.pos.fuel),fuel:F,air:st.pos.air/90,
+    gasOpen:st.gasOpen,gasSw:lowGasSwitchOK(),v:{a:valves,b:valves||ph===82,c:valves||ph===80},pump:F==="Oil"&&ph>=38&&ph<=62,
+    smoke,temp:st.X,purge:(ph>=24&&ph<=34)||(ph>=72&&ph<=78),lam:c?c.lam:1.2,
+    phase:`Ph${String(ph).padStart(2,"0")} ${PN[ph]||""}`,sub:`${F} · ${st.mode}${st.lock?" · LOCKOUT "+st.lock.code:""}`,cbox:`Ph${String(ph).padStart(2,"0")} ${st.flame?"FLAME":""}`};
+}
+function loop(now){
+  let dt=Math.min(0.25,(now-lastT)/1000);lastT=now;
+  let sim=dt*st.speed;while(sim>0){const h=Math.min(0.05,sim);step(h);sim-=h;}
+  plant.update(plantState(),dt);drawLCD();panelT+=dt;if(panelT>0.2){panelT=0;drawPanel();}
+  requestAnimationFrame(loop);
+}
+drawLCD();drawPanel();requestAnimationFrame(loop);
+window.__sim={get st(){return st;},onKey,get ui(){return ui;}};
+})();
+</script>
+<style>p>a[href^="#"],li>a[href^="#"]{display:inline-block;padding:7px 3px;min-height:34px;box-sizing:border-box}.nudge,.k{min-height:34px}</style><script>(function(){var f=window.parent!==window;function go(){if(f){document.querySelectorAll("[data-fk-home]").forEach(function(e){e.remove()});return}if(!document.querySelector("[data-fk-home]"))document.body.insertAdjacentHTML("beforeend","<a data-fk-home href=\"../index.html\" aria-label=\"Home\" style=\"position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:99999;width:40px;height:40px;border-radius:50%;background:rgba(22,32,42,.72);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font:20px/1 system-ui;box-shadow:0 2px 8px rgba(0,0,0,.3)\">&#8962;</a>")}if(document.readyState==="complete")go();else window.addEventListener("load",go);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute("href").slice(1));var el=id&&document.getElementById(id);if(el){e.preventDefault();el.scrollIntoView({behavior:"smooth",block:"start"})}},true)})();</script></body></html>

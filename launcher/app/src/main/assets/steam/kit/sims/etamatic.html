@@ -1,0 +1,1207 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Etamatic S Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#e8ebee; --panel:#f8f9fb; --ink:#17202a; --muted:#5a6672; --line:#ccd4db;
+  --accent:#1f6fb8; --hot:#c8641c;
+  --ok:#23824f; --ok-bg:#dff1e6; --warn:#a66f00; --warn-bg:#fbefd0; --crit:#b8322a; --crit-bg:#f8e0dd; --info:#2463a6; --info-bg:#e1ecf8;
+  --f-lcd:"VT323","Courier New",monospace;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161b; --panel:#192129; --ink:#e3e9ee; --muted:#93a2af; --line:#2c3742;
+  --accent:#6aa8e8; --hot:#ef9447;
+  --ok:#5cc58b; --ok-bg:#163526; --warn:#e6b443; --warn-bg:#3a2d0c; --crit:#f07b70; --crit-bg:#3d1916; --info:#7ab3ef; --info-bg:#132b45;
+  color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#11161b; --panel:#192129; --ink:#e3e9ee; --muted:#93a2af; --line:#2c3742;
+  --accent:#6aa8e8; --hot:#ef9447;
+  --ok:#5cc58b; --ok-bg:#163526; --warn:#e6b443; --warn-bg:#3a2d0c; --crit:#f07b70; --crit-bg:#3d1916; --info:#7ab3ef; --info-bg:#132b45;
+  color-scheme:dark }
+html,body{background:var(--bg);color:var(--ink);margin:0}
+body{font-family:var(--f-body);font-size:15px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 32px;overflow-x:hidden}
+*{box-sizing:border-box}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;max-width:1320px;margin:0 auto 14px}
+header.top h1{font-size:1.25rem;margin:0;text-wrap:balance}
+header.top h1 small{display:block;font-size:.78rem;font-weight:500;color:var(--muted)}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;padding:6px 10px;cursor:pointer;font-size:.85rem;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:.85rem;font-weight:600}
+.btn:hover{border-color:var(--muted)}
+.app{max-width:1320px;margin:0 auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:1080px){.app{grid-template-columns:minmax(520px,600px) minmax(0,1fr)}.devcol{position:sticky;top:max(12px,env(safe-area-inset-top,0px));align-self:start;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin}}
+.devcol,.side{min-width:0;display:grid;gap:14px;align-content:start}
+
+/* ---------- Cabinet label + ETAMATIC S front (proportions taken from the real unit) ---------- */
+.cab{justify-self:center;background:#fbfbfb;color:#151515;border:1px solid #d5d5d5;border-radius:2px;padding:7px 22px 6px;font:800 clamp(12px,2.6vw,15px)/1 Arial,Helvetica,sans-serif;letter-spacing:.05em;box-shadow:0 2px 3px rgba(0,0,0,.12);cursor:help}
+.eta{position:relative;width:100%;aspect-ratio:1765/1080;container-type:inline-size;border-radius:1cqw;
+  background:linear-gradient(90deg,#0e131c 0,#2a3346 1.4%,#171d2a 3.1%,#171d2a 96.9%,#2a3346 98.6%,#0e131c 100%);
+  box-shadow:0 1.2cqw 2.6cqw rgba(0,0,0,.28),inset 0 .25cqw 0 rgba(255,255,255,.08);user-select:none;-webkit-user-select:none}
+.eta .face{position:absolute;left:3.1%;right:3.1%;top:4.9%;bottom:4.5%;border-radius:.35cqw;
+  background:linear-gradient(180deg,#d0d3d6 0%,#c7cacd 55%,#c1c4c7 100%);
+  box-shadow:inset 0 0 0 .22cqw #e1e3e5,inset 0 .5cqw .9cqw rgba(0,0,0,.18)}
+.eta .face::before{content:"";position:absolute;left:0;right:0;top:0;height:3.4%;background:linear-gradient(180deg,rgba(0,0,0,.18),transparent);border-radius:.35cqw .35cqw 0 0}
+.eta .brand{position:absolute;left:4.25%;top:9.07%;width:20.96%;height:6.48%;background:#d9dbdd;border-radius:.2cqw;display:flex;align-items:center;padding-left:2.4%;font:700 2.55cqw/1 Arial,Helvetica,sans-serif;color:#3a3f45;letter-spacing:.02em;box-shadow:inset 0 0 0 .1cqw #cfd2d4}
+.eta .np{position:absolute;left:4.7%;top:75.7%;width:21.1%;height:15.5%;background:#d3d5d7;border-radius:.2cqw;display:flex;align-items:flex-end;justify-content:center;padding-bottom:1.6%;font:600 1.05cqw/1.2 var(--f-body);color:#8a9097;text-align:center;letter-spacing:.06em;text-transform:uppercase}
+.eta .fled{position:absolute;left:12.75%;top:23.9%;width:1.05cqw;height:1.05cqw;translate:-50% -50%;border-radius:50%;background:#2c2c2c;box-shadow:inset 0 .1cqw .2cqw rgba(0,0,0,.6)}
+.eta .fled.on{background:#ff3b2b;box-shadow:0 0 1.2cqw #ff3b2b}
+.eta .mled{position:absolute;left:72.6%;top:17.8%;width:1.15cqw;height:1.15cqw;translate:-50% -50%;border-radius:50%;background:#6c6a40;box-shadow:inset 0 .1cqw .2cqw rgba(0,0,0,.5)}
+.eta .mled.on{background:#ffd52e;box-shadow:0 0 1.3cqw #ffd52e,0 0 .4cqw #fff6c0}
+.eta .slot{position:absolute;left:9.5%;top:47.8%;width:11.05%;height:22.8%;border-radius:1cqw;background:linear-gradient(180deg,#eef0f1,#dfe2e4);box-shadow:inset 0 0 0 .25cqw #b9bec3,0 .2cqw .3cqw rgba(0,0,0,.12)}
+.eta .slot::after{content:"";position:absolute;inset:9% 9.5%;border-radius:.35cqw;background:#131416;box-shadow:inset 0 0 .6cqw #000}
+.eta .lcdbez{position:absolute;left:37.96%;top:17.87%;width:25.1%;height:10.65%;background:#2a2f33;border-radius:.25cqw;padding:.35cqw;box-shadow:inset 0 0 0 .12cqw #111}
+.lcd{display:grid;grid-template-columns:repeat(16,1fr);grid-template-rows:repeat(2,1fr);gap:.18em .07em;width:100%;height:100%;
+  background:linear-gradient(180deg,#c9e35a,#b7d343);border-radius:.15em;padding:.2em .32em;font-family:var(--f-lcd);color:#1a280a;line-height:1;box-shadow:inset 0 0 .5em rgba(0,0,0,.28)}
+.eta .lcd{font-size:2.2cqw;gap:.12em .04em}
+.lcd span{overflow:hidden;min-width:0;display:flex;align-items:center;justify-content:center;white-space:pre;background:rgba(64,90,10,.10);border-radius:.03em}
+.lcd span.inv{background:#1a280a;color:#c3de52}
+.lcd span.bl{animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{color:transparent}}
+
+.k{position:absolute;left:calc(var(--x) * 1%);top:calc(var(--y) * 1%);width:5.4%;height:8.6%;padding:0;cursor:pointer;display:grid;place-items:center;
+  border-radius:.75cqw;border:.26cqw solid #94a9c0;background:linear-gradient(180deg,#fdfdfe,#e7eaee);
+  box-shadow:0 .38cqw 0 #75879a,0 .7cqw 1cqw rgba(0,0,0,.22);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.k.blue{width:5.55%;height:9.07%;border-color:#13366c;background:linear-gradient(180deg,#2f6cbd,#1a4a92);box-shadow:0 .38cqw 0 #0f2d5c,0 .7cqw 1cqw rgba(0,0,0,.25)}
+.k:active,.k.down{transform:translateY(.32cqw);box-shadow:0 .06cqw 0 #75879a}
+.k.blue:active,.k.blue.down{box-shadow:0 .06cqw 0 #0f2d5c}
+.k svg{width:66%;height:66%;pointer-events:none}
+.k i{position:absolute;left:7%;top:5%;font:600 1.1cqw/1 Arial,sans-serif;font-style:normal;color:#56616c;pointer-events:none}
+.k.r i{left:auto;right:7%}
+.k.blue i{color:#d9e6f7}
+.k.blue.dn i{top:auto;bottom:6%}
+.k.held{outline:.35cqw solid #ffd52e;outline-offset:.15cqw}
+
+/* ---------- cards ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.card h2{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:700}
+.card h3{font-size:.86rem;margin:12px 0 6px}
+.zoom .lcd.big{font-size:clamp(20px,5.6vw,34px);max-width:560px;height:auto;grid-auto-rows:1.18em;grid-template-rows:none;margin:0 auto;padding:.28em .4em;border:6px solid #2a2f33;border-radius:6px}
+.dec{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:12px 0 0;font-size:.88rem}
+.dec dt{font:600 .74rem/1.6 var(--f-mono);color:var(--muted);text-transform:uppercase}
+.dec dd{margin:0;min-width:0}
+.now{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:.86rem}
+.now li{display:grid;grid-template-columns:minmax(76px,auto) 1fr;gap:10px;align-items:baseline;border-top:1px dashed var(--line);padding-top:4px}
+.now b{font:600 .78rem var(--f-mono);white-space:nowrap}
+.combo{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.combo .btn{font-size:.78rem;padding:5px 8px}
+.statusline{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hint{font-size:.8rem;color:var(--muted);margin:10px 0 0}
+.hint kbd{font:600 .72rem var(--f-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;background:var(--bg);padding-top:2px}
+.tabs button{border:1px solid transparent;border-bottom:0;background:transparent;padding:8px 12px;border-radius:8px 8px 0 0;cursor:pointer;font-weight:600;font-size:.88rem;color:var(--muted);margin-bottom:-1px}
+.tabs button[aria-selected="true"]{background:var(--panel);border-color:var(--line);color:var(--ink)}
+.tabpane{display:grid;gap:14px;align-content:start}
+.tabpane[hidden]{display:none}
+.plant svg{width:100%;height:auto;display:block;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.phase{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.phase .num{font:600 2.1rem/1 var(--f-mono)}
+.phase .name{font-size:1.05rem;font-weight:600}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pill{font:600 .72rem/1 var(--f-mono);padding:5px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.pill.on{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.pill.hot{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.pill.bad{background:var(--crit-bg);color:var(--crit);border-color:transparent}
+.bars{display:grid;gap:8px;margin-top:12px}
+.bar{display:grid;grid-template-columns:96px 1fr 52px;align-items:center;gap:8px;font-size:.84rem}
+.bar .track{height:10px;border-radius:5px;background:var(--line);position:relative;overflow:hidden}
+.bar .fill{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--info)}
+.bar .tgt{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.bar .v{font:600 .84rem var(--f-mono);text-align:right}
+.bar.off{opacity:.35}
+.flame{width:28px;height:38px;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#ffe08a,#ff8a1c 55%,#d4380d);opacity:.12;transition:opacity .3s}
+.flame.on{opacity:1;animation:flick .25s infinite alternate}
+.flame.pilot{opacity:.55;transform:scale(.6)}
+@keyframes flick{to{transform:scaleY(1.06) translateY(-1px)}}
+@media (prefers-reduced-motion:reduce){.flame.on,.lcd span.bl{animation:none}}
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+.m{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.m .l{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.m .v{font:600 1.2rem/1.2 var(--f-mono)}
+.m .u{font-size:.74rem;color:var(--muted)}
+.m.good{border-color:var(--ok)} .m.warn{border-color:var(--warn)} .m.bad{border-color:var(--crit)}
+.verdict{margin-top:10px;font-size:.88rem;padding:8px 10px;border-radius:8px;background:var(--info-bg);color:var(--info)}
+.verdict.good{background:var(--ok-bg);color:var(--ok)} .verdict.warn{background:var(--warn-bg);color:var(--warn)} .verdict.bad{background:var(--crit-bg);color:var(--crit)}
+.terms{display:grid;gap:6px}
+.tg{display:flex;align-items:center;gap:10px;font-size:.88rem;padding:6px 8px;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+.tg input{width:18px;height:18px;flex:none;accent-color:var(--ok)}
+.tg small{margin-left:auto;color:var(--muted);font:500 .72rem var(--f-mono)}
+.tg.dim{opacity:.45}
+#inj .tg input{accent-color:var(--crit)}
+label.row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:.88rem;margin:8px 0}
+label.row input[type=range]{grid-column:1 / -1;width:100%;accent-color:var(--accent)}
+label.row b{font:600 .85rem var(--f-mono)}
+.alarm{border-radius:10px;padding:12px 14px;background:var(--crit-bg);border:1px solid var(--crit)}
+.alarm h3{margin:0 0 4px;font-size:1rem;color:var(--crit)}
+.alarm p{margin:4px 0;font-size:.88rem}
+.log{font:500 .78rem/1.5 var(--f-mono);max-height:200px;overflow:auto;margin:0;padding:0;list-style:none}
+.log li{display:flex;gap:8px;border-bottom:1px dashed var(--line);padding:3px 0}
+.log li span:first-child{color:var(--muted);flex:none}
+/* menu map */
+.mm{display:grid;gap:8px}
+.mi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:start}
+.mi.here{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.mi h4{margin:0;font-size:.95rem;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.mi h4 code{font:600 .78rem var(--f-mono);background:var(--info-bg);color:var(--info);padding:2px 6px;border-radius:5px}
+.mi p{margin:0;font-size:.86rem;color:var(--muted);grid-column:1}
+.mi .how{font:500 .8rem/1.45 var(--f-mono);color:var(--ink);grid-column:1}
+.mi .btn{grid-column:2;grid-row:1 / span 3;align-self:center;white-space:nowrap}
+.lcdmini{display:inline-block;justify-self:start;max-width:100%;overflow-x:auto;font:400 1.05rem/1.05 var(--f-lcd);background:#c3de52;color:#1a280a;padding:3px 7px;border-radius:3px;white-space:pre;border:3px solid #2a2f33;margin-top:4px}
+/* parameter list */
+.pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.pbar input[type=search]{flex:1 1 220px;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--bg)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:.78rem;font-weight:600;background:transparent;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.plist{display:grid;gap:6px}
+.pr{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.pr.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.pr .no{font:600 1rem var(--f-mono)}
+.pr .st{font:600 .8rem var(--f-mono);color:var(--muted)}
+.pr .tt{font-size:.9rem;font-weight:600;min-width:0}
+.pr .val{display:flex;gap:6px;align-items:center;grid-row:1 / span 2;grid-column:3}
+.pr .val input{width:76px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:600 .9rem var(--f-mono);background:var(--bg);text-align:right}
+.pr .val input:disabled{opacity:.7}
+.pr .meta{grid-column:2;font-size:.76rem;color:var(--muted)}
+.pr details{grid-column:1 / -1;font-size:.84rem}
+.pr details summary{cursor:pointer;color:var(--accent);font-size:.8rem;width:fit-content}
+.pr details p{margin:6px 0 2px;line-height:1.5}
+.lv{font:600 .68rem var(--f-mono);padding:2px 6px;border-radius:5px;background:var(--ok-bg);color:var(--ok)}
+.lv.l2{background:var(--warn-bg);color:var(--warn)} .lv.l3{background:var(--crit-bg);color:var(--crit)}
+.chg{color:var(--hot);font-weight:700}
+.note{font-size:.84rem;padding:8px 10px;border-radius:8px;background:var(--info-bg);color:var(--info);margin:0 0 10px}
+.note.warn{background:var(--warn-bg);color:var(--warn)}
+.tblwrap{overflow-x:auto}
+table.ref{border-collapse:collapse;width:100%;font-size:.86rem}
+table.ref td,table.ref th{border-top:1px solid var(--line);padding:7px 6px;vertical-align:top;text-align:left}
+table.ref td:first-child{font-weight:600;white-space:nowrap;padding-right:12px}
+table.ref th{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.foot{max-width:1320px;margin:16px auto 0;font-size:.78rem;color:var(--muted)}
+@media (max-width:560px){.pr{grid-template-columns:50px minmax(0,1fr)}.pr .val{grid-column:1 / -1;grid-row:auto;justify-content:flex-end}.mi{grid-template-columns:1fr}.mi .btn{grid-column:1;grid-row:auto;justify-self:start}}
+</style></head><body>
+
+<header class="top">
+  <h1>Etamatic S Simulator <small>Replica of the ETAMATIC S front panel (keys 1–17, 2 × 16 display) with every mode, display page and parameter, driving a Dreizler-style burner</small></h1>
+  <div class="ctrls">
+    <div class="seg" role="group" aria-label="Simulation speed">
+      <button data-speed="1" aria-pressed="true">×1</button><button data-speed="5" aria-pressed="false">×5</button><button data-speed="15" aria-pressed="false">×15</button>
+    </div>
+    <select id="scenario" class="btn" aria-label="Scenario">
+      <option value="done">Commissioned burner</option>
+      <option value="blank">New burner (no curve)</option>
+    </select>
+    <button class="btn" id="resetSim">Restart sim</button>
+  </div>
+</header>
+
+<main class="app">
+  <section class="devcol" aria-label="ETAMATIC S front panel">
+    <div class="cab" title="French cabinet label: CAME NUMERIQUE = digital cam, i.e. the electronic fuel/air ratio controller">CAME NUMERIQUE</div>
+    <div class="eta" id="eta">
+      <div class="face"></div>
+      <div class="brand">ETAMATIC S</div>
+      <span class="fled" id="faultLed" title="Fault lamp"></span>
+      <button class="k" data-k="1" style="--x:22.27;--y:19.9" title="Key 1: RESET" aria-label="Key 1 Reset"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="12" fill="none" stroke="#2c5aa0" stroke-width="2.6"/><line x1="5" y1="20" x2="35" y2="20" stroke="#2c5aa0" stroke-width="2.6"/></svg><i>1</i></button>
+      <div class="lcdbez"><div class="lcd" id="lcd" role="img" aria-label="Display"></div></div>
+      <button class="k" data-k="13" style="--x:65.84;--y:13.43" title="Key 13: operating mode ◁" aria-label="Key 13 mode left"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7,20 L32,7 L32,33 Z" fill="none" stroke="#d8322b" stroke-width="2.4" stroke-linejoin="round"/></svg><i>13</i></button>
+      <span class="mled" id="modeLed" title="Lit = password accepted, mode keys 13/14 active"></span>
+      <button class="k r" data-k="14" style="--x:73.94;--y:13.43" title="Key 14: operating mode ▷" aria-label="Key 14 mode right"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M33,20 L8,7 L8,33 Z" fill="none" stroke="#d8322b" stroke-width="2.4" stroke-linejoin="round"/></svg><i>14</i></button>
+      <button class="k" data-k="17" style="--x:65.9;--y:24.6" title="Key 17: display page ◀" aria-label="Key 17 display page left"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7,20 L32,7 L32,33 Z" fill="#e0262a" stroke="#e0262a" stroke-width="2" stroke-linejoin="round"/></svg><i>17</i></button>
+      <button class="k r" data-k="16" style="--x:74.1;--y:24.6" title="Key 16: display page ▶" aria-label="Key 16 display page right"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M33,20 L8,7 L8,33 Z" fill="#e0262a" stroke="#e0262a" stroke-width="2" stroke-linejoin="round"/></svg><i>16</i></button>
+      <button class="k" data-k="15" style="--x:84.8;--y:18.5" title="Key 15: M, display change" aria-label="Key 15 M display change"><svg viewBox="0 0 40 40" aria-hidden="true"><text x="20" y="31" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="30" fill="#2c5aa0">M</text></svg><i>15</i></button>
+      <div class="slot" title="Optical interface"></div>
+      <button class="k blue" data-k="3" style="--x:29.46;--y:47.2" title="Key 3: channel 1 up" aria-label="Key 3 channel 1 up"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20,8 L33,30 L7,30 Z" fill="#fff"/></svg><i>3</i></button>
+      <button class="k blue" data-k="5" style="--x:42.04;--y:47.2" title="Key 5: channel 2 up" aria-label="Key 5 channel 2 up"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20,8 L33,30 L7,30 Z" fill="#fff"/></svg><i>5</i></button>
+      <button class="k blue" data-k="7" style="--x:54.39;--y:47.2" title="Key 7: channel 3 up" aria-label="Key 7 channel 3 up"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20,8 L33,30 L7,30 Z" fill="#fff"/></svg><i>7</i></button>
+      <button class="k blue" data-k="9" style="--x:66.57;--y:47.2" title="Key 9: channel 4 up" aria-label="Key 9 channel 4 up"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20,8 L33,30 L7,30 Z" fill="#fff"/></svg><i>9</i></button>
+      <button class="k blue dn" data-k="2" style="--x:29.46;--y:60.4" title="Key 2: channel 1 down" aria-label="Key 2 channel 1 down"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7,10 L33,10 L20,32 Z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg><i>2</i></button>
+      <button class="k blue dn" data-k="4" style="--x:42.04;--y:60.4" title="Key 4: channel 2 down" aria-label="Key 4 channel 2 down"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7,10 L33,10 L20,32 Z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg><i>4</i></button>
+      <button class="k blue dn" data-k="6" style="--x:54.39;--y:60.4" title="Key 6: channel 3 down" aria-label="Key 6 channel 3 down"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7,10 L33,10 L20,32 Z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg><i>6</i></button>
+      <button class="k blue dn" data-k="8" style="--x:66.57;--y:60.4" title="Key 8: channel 4 down" aria-label="Key 8 channel 4 down"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7,10 L33,10 L20,32 Z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg><i>8</i></button>
+      <button class="k" data-k="12" style="--x:85.4;--y:45.6" title="Key 12: HAND (manual) on/off" aria-label="Key 12 manual"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6,25 C10,21 14,20 18,21 L30,10 C32,8 35,11 33,13 L25,21 L34,19 C37,18.5 37.5,22 35,22.6 L24,25.5 C22,30 17,33 11,32 L6,31" fill="none" stroke="#2c5aa0" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M14,24 C17,23.4 19.5,24 21,25.5" fill="none" stroke="#2c5aa0" stroke-width="2" stroke-linecap="round"/></svg><i>12</i></button>
+      <button class="k" data-k="10" style="--x:85.55;--y:59.1" title="Key 10: hour counter" aria-label="Key 10 hour counter"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="12.5" fill="none" stroke="#2c5aa0" stroke-width="2.4"/><path d="M20,11 L20,20 L26,23" fill="none" stroke="#2c5aa0" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="20" r="1.6" fill="#2c5aa0"/></svg><i>10</i></button>
+      <button class="k" data-k="11" style="--x:85.7;--y:78.2" title="Key 11: ENTER" aria-label="Key 11 Enter"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M21,8 L33,20 L21,32" fill="none" stroke="#2c5aa0" stroke-width="2.4" stroke-linejoin="round"/><path d="M11,12 L11,8 L21,8 M11,28 L11,32 L21,32" fill="none" stroke="#2c5aa0" stroke-width="2.4" stroke-linejoin="round"/><path d="M6,20 L24,20 M18,14 L24,20 L18,26" fill="none" stroke="#2c5aa0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><i>11</i></button>
+      <div class="np">Training replica</div>
+    </div>
+
+    <div class="card zoom">
+      <h2>Display, enlarged and explained</h2>
+      <div class="lcd big" id="lcd2" aria-live="polite"></div>
+      <dl class="dec"><dt>Line 1</dt><dd id="dec1"></dd><dt>Line 2</dt><dd id="dec2"></dd></dl>
+      <h3>Keys that work right now</h3>
+      <ul class="now" id="keysNow"></ul>
+      <div class="combo" aria-label="Keys pressed together">
+        <button class="btn" data-combo="5,7,8">5 + 7 + 8 · password</button>
+        <button class="btn" data-combo="5,7,9">5 + 7 + 9 · new password</button>
+        <button class="btn" data-combo="6,9">6 + 9 · controller setpoint</button>
+        <button class="btn" data-combo="7,8">7 + 8 · cancel setpoint</button>
+      </div>
+      <p class="hint">Keys pressed within ¾ s of each other count as pressed together, so the combinations also work straight on the panel. Laptop: <kbd>Q</kbd> 1 · <kbd>W</kbd><kbd>E</kbd> 13/14 · <kbd>←</kbd><kbd>→</kbd> 17/16 · <kbd>R</kbd> M 15 · <kbd>2</kbd>–<kbd>9</kbd> · <kbd>Enter</kbd> 11 · <kbd>H</kbd> 12 · <kbd>C</kbd> 10. Password as delivered: <b>0000</b>.</p>
+    </div>
+  </section>
+
+  <section class="side" aria-label="Plant, menus and parameters">
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button role="tab" id="tb-plant" aria-controls="tp-plant" aria-selected="true">Burner &amp; plant</button>
+      <button role="tab" id="tb-menu" aria-controls="tp-menu" aria-selected="false">Menu map</button>
+      <button role="tab" id="tb-par" aria-controls="tp-par" aria-selected="false">Parameters</button>
+      <button role="tab" id="tb-how" aria-controls="tp-how" aria-selected="false">How-to sequences</button>
+    </div>
+
+    <div class="tabpane" id="tp-plant" role="tabpanel" aria-labelledby="tb-plant">
+      <div id="alarmBox"></div>
+      <div class="card plant"><h2>Plant view · Dreizler-style monoblock burner</h2><svg id="plant" role="img" aria-label="Animated boiler and burner"></svg></div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Burner</h2>
+          <div class="phase"><div class="flame" id="flame"></div><span class="num" id="phCode">AU</span><span class="name" id="phName">Burner off</span></div>
+          <div class="pills" id="io"></div>
+          <div class="bars" id="bars"></div>
+        </div>
+        <div class="card">
+          <h2>Flue gas analyser</h2>
+          <div class="meters" id="meters"></div>
+          <div class="verdict" id="verdict">No flame.</div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Terminals &amp; plant</h2>
+          <div class="terms">
+            <label class="tg" for="t58"><input type="checkbox" id="t58"> Burner ON <small>term. 58</small></label>
+            <label class="tg" for="t49"><input type="checkbox" id="t49" checked> Fuel = Gas (+24 V) · off = Oil (0 V) <small>term. 49</small></label>
+            <label class="tg" for="t56"><input type="checkbox" id="t56" checked> Control release <small>term. 56</small></label>
+            <label class="tg" for="o2fit"><input type="checkbox" id="o2fit"> O₂ trim fitted (adds mode O2EI) <small>option</small></label>
+          </div>
+          <label class="row" for="demand"><span>External firing rate demand</span><b id="demandV">50 %</b><input type="range" id="demand" min="0" max="100" value="50"></label>
+          <label class="row" for="supP"><span id="supLbl">Gas supply pressure</span><b id="supPV">100 %</b><input type="range" id="supP" min="60" max="130" value="100"></label>
+        </div>
+        <div class="card">
+          <h2>Inject a fault</h2>
+          <div class="terms" id="inj"></div>
+        </div>
+      </div>
+      <div class="card"><h2>Event log</h2><ul class="log" id="log"></ul></div>
+    </div>
+
+    <div class="tabpane" id="tp-menu" role="tabpanel" aria-labelledby="tb-menu" hidden>
+      <div class="card">
+        <h2>Menu map · every mode, display page and function</h2>
+        <p class="note">The ETAMATIC S has no scrolling menu. It works as a grid: <b>keys 13 / 14</b> choose the <b>operating mode</b> (shown in the middle of line 2), <b>keys 17 / 16</b> choose the <b>display page</b> (start of line 2), and the blue keys, Enter and M act on whatever is showing. "Show on panel" takes the simulator straight there.</p>
+        <div class="mm" id="menuMap"></div>
+      </div>
+    </div>
+
+    <div class="tabpane" id="tp-par" role="tabpanel" aria-labelledby="tb-par" hidden>
+      <div class="card">
+        <h2>Parameter list</h2>
+        <p class="note" id="parNote"></p>
+        <div class="pbar">
+          <input type="search" id="psearch" placeholder="Search number, short text or meaning…" aria-label="Search parameters">
+          <span id="pchips" style="display:flex;flex-wrap:wrap;gap:6px"></span>
+        </div>
+        <div class="plist" id="plist"></div>
+      </div>
+    </div>
+
+    <div class="tabpane" id="tp-how" role="tabpanel" aria-labelledby="tb-how" hidden>
+      <div class="card">
+        <h2>Key sequences on the ETAMATIC S front panel</h2>
+        <div class="tblwrap"><table class="ref" id="howTbl"></table></div>
+      </div>
+    </div>
+  </section>
+</main>
+<p class="foot">Training simulator only. Display wording, timings, positions and the combustion model are simplified from the LAMTEC ETAMATIC operating manual; parameter numbers, ranges and factory values are taken from that manual. Channel layout: 1 air, 2 oil, 3 gas, 4 air/fan (manual's delivery example). Always follow the LAMTEC manual, the burner maker's data and site procedures on real plant. Not affiliated with or endorsed by LAMTEC.</p>
+<script>
+/* Animated boiler + burner plant view. Plant(svg, cfg) -> {update(s, dt)}
+   s = {fan, ign, pilot, flame, frac(0..1.2), fuel:'Gas'|'Oil', air(0..1), fuelPos(0..1),
+        gasOpen, v:{a,b,c}, pump, smoke(0..1), temp(°C), purge, phase, lam} */
+window.Plant=function(svg,cfg){
+  cfg=Object.assign({body:"#c8352b",bodyDark:"#8f2019",accent:"#f2f2f2",label:"Burner",valveNames:["SV","V1","V2"]},cfg||{});
+  const NS="http://www.w3.org/2000/svg";
+  svg.setAttribute("viewBox","0 0 820 380");
+  svg.innerHTML=`
+  <defs>
+    <linearGradient id="pl-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" id="pl-w1" stop-color="#6fa8dc"/><stop offset="1" id="pl-w2" stop-color="#3d7cb8"/></linearGradient>
+    <linearGradient id="pl-casing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9ecef"/><stop offset="1" stop-color="#c3c9cf"/></linearGradient>
+    <radialGradient id="pl-gas" cx="0.1" cy="0.5" r="0.95"><stop offset="0" stop-color="#e8f4ff"/><stop offset="0.35" stop-color="#6fb6ff"/><stop offset="0.75" stop-color="#2f6fd6" stop-opacity="0.85"/><stop offset="1" stop-color="#7a5cff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pl-oil" cx="0.1" cy="0.5" r="0.95"><stop offset="0" stop-color="#fff6c8"/><stop offset="0.35" stop-color="#ffc23d"/><stop offset="0.75" stop-color="#ff6a12" stop-opacity="0.9"/><stop offset="1" stop-color="#b8270b" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pl-glow" cx="0.3" cy="0.5" r="0.7"><stop offset="0" stop-color="#ff9a3c" stop-opacity="0.45"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
+    <linearGradient id="pl-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cfg.body}"/><stop offset="1" stop-color="${cfg.bodyDark}"/></linearGradient>
+    <linearGradient id="pl-steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7dbdf"/><stop offset="0.5" stop-color="#a9b1b8"/><stop offset="1" stop-color="#7f8890"/></linearGradient>
+  </defs>
+  <rect x="0" y="352" width="820" height="28" fill="#8d959c" opacity=".35"/>
+  <!-- stack -->
+  <rect x="728" y="6" width="30" height="62" fill="url(#pl-steel)"/>
+  <g id="pl-smoke"></g>
+  <!-- boiler casing -->
+  <rect x="300" y="58" width="480" height="236" rx="16" fill="url(#pl-casing)" stroke="#8a939b"/>
+  <rect x="312" y="72" width="456" height="208" rx="70" fill="url(#pl-water)" stroke="#5a6a78"/>
+  <g fill="#7d8790">${[98,110,122,226,238,250].map(y=>`<rect x="370" y="${y}" width="380" height="6" rx="3"/>`).join("")}</g>
+  <rect x="314" y="134" width="418" height="82" rx="41" fill="#24292e" stroke="#11151a"/>
+  <rect x="314" y="134" width="418" height="82" rx="41" fill="url(#pl-glow)" id="pl-glowr" opacity="0"/>
+  <rect x="722" y="92" width="38" height="166" rx="10" fill="#3a4047"/>
+  <g id="pl-flame" transform="translate(318,175)"><path id="pl-fpath" fill="url(#pl-gas)"/><path id="pl-ppath" fill="#ffd36b" opacity="0"/></g>
+  <polyline id="pl-spark" points="320,158 326,164 320,168 327,174 321,178" fill="none" stroke="#bfe6ff" stroke-width="2.5" opacity="0"/>
+  <!-- gauge -->
+  <g transform="translate(420,36)"><circle r="22" fill="#fff" stroke="#59636c" stroke-width="2"/><path d="M-16,8 A18,18 0 1 1 16,8" fill="none" stroke="#cfd5da" stroke-width="4"/><line id="pl-needle" x1="0" y1="0" x2="0" y2="-16" stroke="#c62828" stroke-width="2.5" stroke-linecap="round"/><circle r="3" fill="#333"/><text id="pl-temp" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">-- °C</text></g>
+  <line x1="420" y1="58" x2="420" y2="72" stroke="#59636c" stroke-width="3"/>
+  <!-- burner -->
+  <rect x="286" y="150" width="34" height="50" fill="url(#pl-steel)" stroke="#59636c"/>
+  <rect x="118" y="146" width="58" height="58" rx="10" fill="#5c6670" stroke="#3c444b"/>
+  <g stroke="#3c444b" stroke-width="2">${[156,166,176,186,196].map(y=>`<line x1="124" y1="${y}" x2="170" y2="${y}"/>`).join("")}</g>
+  <rect x="166" y="112" width="124" height="124" rx="22" fill="url(#pl-body)" stroke="#3c2420"/>
+  <circle cx="214" cy="175" r="42" fill="${cfg.bodyDark}" stroke="#2a1512" opacity=".9"/>
+  <g id="pl-fan" transform="translate(214,175)">${[0,45,90,135,180,225,270,315].map(a=>`<path d="M0,0 L34,-6 L34,6 Z" fill="#cfd4d8" transform="rotate(${a})"/>`).join("")}<circle r="9" fill="#555"/></g>
+  <text x="228" y="132" font-size="11" font-weight="700" fill="${cfg.accent}" text-anchor="middle">${cfg.label}</text>
+  <rect x="190" y="88" width="96" height="26" rx="4" fill="#eef1f3" stroke="#59636c"/>
+  <rect x="196" y="93" width="84" height="16" rx="2" fill="#b5cf5a"/>
+  <text id="pl-cbox" x="238" y="105" font-size="10" font-family="monospace" text-anchor="middle" fill="#1f2c0b">--</text>
+  <!-- air inlet + damper -->
+  <rect x="176" y="236" width="96" height="34" rx="6" fill="#59636c" stroke="#3c444b"/>
+  <line id="pl-damper" x1="224" y1="253" x2="224" y2="253" stroke="#f2c14e" stroke-width="5" stroke-linecap="round"/>
+  <rect x="276" y="240" width="30" height="24" rx="4" fill="#2f3b47"/><text x="291" y="256" font-size="9" fill="#fff" text-anchor="middle">AIR</text>
+  <g id="pl-airflow" opacity="0" stroke="#7fc2ff" stroke-width="2.5" fill="none" stroke-dasharray="6 6">
+    <path d="M150,300 C175,290 190,280 210,270"/><path d="M170,312 C195,300 220,288 240,270"/><path d="M330,175 L700,175"/><path d="M330,160 L700,160"/><path d="M330,190 L700,190"/>
+  </g>
+  <!-- gas train -->
+  <g id="pl-gastrain">
+    <path d="M10,318 L292,318 L292,236" fill="none" stroke="#9aa3ab" stroke-width="12" stroke-linejoin="round"/>
+    <path id="pl-gasup" d="M10,318 L190,318" fill="none" stroke="#f2c14e" stroke-width="5" stroke-dasharray="8 8" opacity="0"/>
+    <path id="pl-gasdn" d="M190,318 L292,318 L292,236" fill="none" stroke="#f2c14e" stroke-width="5" stroke-dasharray="8 8" opacity="0"/>
+    <g transform="translate(42,318)"><circle r="12" fill="#c7ccd1" stroke="#59636c"/><rect id="pl-ball" x="-3" y="-30" width="6" height="22" rx="2" fill="#d32f2f"/></g>
+    <text x="42" y="350" font-size="10" text-anchor="middle" fill="currentColor">Isolating</text>
+    <rect x="72" y="304" width="26" height="28" rx="4" fill="#8a949c"/><text x="85" y="350" font-size="10" text-anchor="middle" fill="currentColor">Filter</text>
+    <path d="M110,318 a16,16 0 0 1 32,0 z" fill="#6c7780"/><rect x="108" y="312" width="36" height="14" fill="#7c868f"/><text x="126" y="350" font-size="10" text-anchor="middle" fill="currentColor">Regulator</text>
+    <circle id="pl-psw" cx="166" cy="298" r="8" fill="#9aa3ab" stroke="#59636c"/><line x1="166" y1="306" x2="166" y2="312" stroke="#59636c" stroke-width="3"/><text x="166" y="350" font-size="10" text-anchor="middle" fill="currentColor">Gas sw</text>
+    <rect x="186" y="300" width="70" height="36" rx="5" fill="#3d4750"/>
+    <rect id="pl-v1" x="192" y="288" width="26" height="18" rx="3" fill="#59636c"/><text id="pl-v1t" x="205" y="301" font-size="9" fill="#fff" text-anchor="middle">${cfg.valveNames[1]}</text>
+    <rect id="pl-v2" x="224" y="288" width="26" height="18" rx="3" fill="#59636c"/><text id="pl-v2t" x="237" y="301" font-size="9" fill="#fff" text-anchor="middle">${cfg.valveNames[2]}</text>
+    <rect id="pl-v0" x="152" y="322" width="22" height="12" rx="3" fill="#59636c" opacity="${cfg.valveNames[0]?1:0}"/>
+    <text x="221" y="350" font-size="10" text-anchor="middle" fill="currentColor">Double valve</text>
+    <rect x="278" y="262" width="28" height="22" rx="3" fill="#2f3b47"/><text x="292" y="277" font-size="9" fill="#fff" text-anchor="middle">FUEL</text>
+  </g>
+  <!-- oil line -->
+  <g id="pl-oilline" display="none">
+    <rect x="12" y="292" width="54" height="50" rx="6" fill="#4b5560"/><text x="39" y="322" font-size="10" fill="#fff" text-anchor="middle">Oil</text>
+    <path d="M66,318 L292,318 L292,236" fill="none" stroke="#7b5a2e" stroke-width="9" stroke-linejoin="round"/>
+    <path id="pl-oilflow" d="M66,318 L292,318 L292,236" fill="none" stroke="#ffb03b" stroke-width="4" stroke-dasharray="7 7" opacity="0"/>
+    <g transform="translate(130,318)"><circle r="18" fill="#59636c" stroke="#333"/><g id="pl-pump"><rect x="-2" y="-14" width="4" height="28" fill="#ddd"/><rect x="-14" y="-2" width="28" height="4" fill="#ddd"/></g></g>
+    <text x="130" y="350" font-size="10" text-anchor="middle" fill="currentColor">Pump</text>
+    <rect id="pl-ov" x="210" y="304" width="34" height="28" rx="4" fill="#59636c"/><text x="227" y="322" font-size="9" fill="#fff" text-anchor="middle">Oil V</text>
+    <rect x="278" y="262" width="28" height="22" rx="3" fill="#2f3b47"/><text x="292" y="277" font-size="9" fill="#fff" text-anchor="middle">FUEL</text>
+  </g>
+  <!-- labels -->
+  <text id="pl-phase" x="14" y="28" font-size="18" font-weight="700" fill="currentColor">--</text>
+  <text id="pl-sub" x="14" y="48" font-size="12" fill="currentColor" opacity=".75"></text>
+  <text x="540" y="312" font-size="11" text-anchor="middle" fill="currentColor" opacity=".7">Three-pass firetube boiler (cut-away)</text>
+  `;
+  const $=id=>svg.querySelector("#"+id);
+  const smokeG=$("pl-smoke");const puffs=[];
+  for(let i=0;i<9;i++){const c=document.createElementNS(NS,"circle");c.setAttribute("r","6");smokeG.appendChild(c);puffs.push({el:c,y:-1,x:743,r:6,life:Math.random()});}
+  let fanA=0,pumpA=0,dash=0,t=0;
+  function flamePath(L,H){return `M0,${-H*0.55} C${L*0.25},${-H*1.15} ${L*0.75},${-H*0.75} ${L},0 C${L*0.75},${H*0.75} ${L*0.25},${H*1.15} 0,${H*0.55} Z`;}
+  function update(s,dt){
+    t+=dt;
+    if(s.fan)fanA=(fanA+dt*900)%360;
+    $("pl-fan").setAttribute("transform",`translate(214,175) rotate(${fanA})`);
+    if(s.pump)pumpA=(pumpA+dt*600)%360;
+    $("pl-pump").setAttribute("transform",`rotate(${pumpA})`);
+    dash=(dash-dt*40)%1000;
+    // damper (0=closed horizontal? show as line rotating from vertical-closed to horizontal-open)
+    const a=(s.air||0)*90*Math.PI/180;const dx=Math.sin(a)*14,dy=Math.cos(a)*14;
+    const d=$("pl-damper");d.setAttribute("x1",224-dx);d.setAttribute("x2",224+dx);d.setAttribute("y1",253-dy);d.setAttribute("y2",253+dy);
+    // airflow
+    const af=$("pl-airflow");af.setAttribute("opacity",s.fan?(s.purge?0.95:0.35):0);af.setAttribute("stroke-dashoffset",dash*2);
+    // flame
+    const fp=$("pl-fpath"),pp=$("pl-ppath");
+    if(s.flame){const fr=Math.max(0.05,Math.min(1.2,s.frac||0));const flick=1+0.06*Math.sin(t*23)+0.04*Math.sin(t*37);
+      const lean=s.lam?Math.min(1.6,Math.max(0.7,s.lam)):1.2;
+      const L=(60+300*fr)*flick*(1.25-0.2*(lean-1)),H=(16+22*fr)*(1+0.05*Math.sin(t*29));
+      fp.setAttribute("d",flamePath(L,H));fp.setAttribute("fill",s.fuel==="Oil"?"url(#pl-oil)":"url(#pl-gas)");fp.setAttribute("opacity",1);
+      $("pl-glowr").setAttribute("opacity",0.4+0.5*fr);
+    }else{fp.setAttribute("opacity",0);$("pl-glowr").setAttribute("opacity",0);}
+    if(s.pilot&&!s.flame){pp.setAttribute("d",flamePath(34+4*Math.sin(t*30),7));pp.setAttribute("opacity",0.9);$("pl-glowr").setAttribute("opacity",0.15);}else pp.setAttribute("opacity",0);
+    $("pl-spark").setAttribute("opacity",s.ign?(Math.sin(t*60)>0?1:0.2):0);
+    // smoke
+    const smoky=Math.max(0,Math.min(1,s.smoke||0));
+    for(const p of puffs){
+      if(s.flame||s.fan){p.life+=dt*(0.5+Math.random()*0.2);if(p.life>1){p.life=0;p.x=743+(Math.random()*8-4);} }
+      const y=6-p.life*70, r=5+p.life*14;
+      p.el.setAttribute("cx",p.x+p.life*20);p.el.setAttribute("cy",y);p.el.setAttribute("r",r);
+      const base=s.flame?(0.12+0.55*smoky):(s.fan?0.05:0);
+      const g=Math.round(200-150*smoky);p.el.setAttribute("fill",`rgb(${g},${g},${g})`);
+      p.el.setAttribute("opacity",base*(1-p.life));
+    }
+    // water temp colour + gauge
+    const T=s.temp||20, k=Math.max(0,Math.min(1,(T-20)/90));
+    const mix=(a,b)=>Math.round(a+(b-a)*k);
+    $("pl-w1").setAttribute("stop-color",`rgb(${mix(111,232)},${mix(168,120)},${mix(220,90)})`);
+    $("pl-w2").setAttribute("stop-color",`rgb(${mix(61,190)},${mix(124,70)},${mix(184,50)})`);
+    $("pl-needle").setAttribute("transform",`rotate(${-135+270*Math.min(1,T/130)})`);
+    $("pl-temp").textContent=`${T.toFixed(1)} °C`;
+    // fuel side
+    const gas=s.fuel!=="Oil";
+    $("pl-gastrain").setAttribute("display",gas?"inline":"none");$("pl-oilline").setAttribute("display",gas?"none":"inline");
+    const v=s.v||{};
+    const on=(id,b)=>$(id).setAttribute("fill",b?"#2e9e58":"#59636c");
+    if(gas){
+      $("pl-ball").setAttribute("transform",s.gasOpen?"rotate(0)":"rotate(90)");
+      $("pl-psw").setAttribute("fill",s.gasSw?"#2e9e58":"#c62828");
+      on("pl-v1",v.b);on("pl-v2",v.c);on("pl-v0",v.a);
+      const up=$("pl-gasup"),dn=$("pl-gasdn");
+      up.setAttribute("opacity",s.gasOpen?0.9:0);up.setAttribute("stroke-dashoffset",(s.flame||s.pilot)?dash:0);
+      const flow=v.b&&v.c||s.pilot;dn.setAttribute("opacity",flow?0.95:0);dn.setAttribute("stroke-dashoffset",dash);
+    }else{
+      on("pl-ov",v.c);const of=$("pl-oilflow");of.setAttribute("opacity",s.pump?0.9:0);of.setAttribute("stroke-dashoffset",dash);
+    }
+    $("pl-phase").textContent=s.phase||"";$("pl-sub").textContent=s.sub||"";$("pl-cbox").textContent=s.cbox||"";
+  }
+  return {update};
+};
+
+</script>
+<script>
+const PDEF=[{"n": 356, "lv": 2, "s": "Fkt. K1", "d": "Function definition channel 1 Category = channel configuration and broken wire detection In this parameter you define the type of actuator which controls the respective output channel. By this you are indirectly determining the channel’s behaviour at prepurge, band shifting, changes of the burner-firing rate and drift compensation. Under certain circumstances, this possibly may affect some special functions (e.g. if the channel is configured to recirculation or flue gas). 0 = Channel OFF (broken wire monitoring and indication in the display are active further on / channel switch off with P 366 - P 373) 1 = recirculation 2 = fuel 3 = combustion air 4 = flue gas 5 = mechanic fuel/air ratio control 6 = atomizer steam (like fuel, but without pre-purge of the channel: switch off determination of range limits) Behaviour of the actuators: steam = Remains CLOSE until the pre-purge time has expired. Thereafter the actuator runs to ignition position. REZI = Runs OPEN after the configured pre-purge time, even if terminal 54 has a signal. In regular operation terminal 54 usually have a signal flue gas = Runs completely open in BE and remains open until ignition. Subsequently the actuator runs to fuel/air ratio control. At start without VO, ignition does not start until flue gas is completely open. mech. fuel/air ratio control = Acts like air in VO. Default settings at delivery (example): channel 1 = air channel 2 = fuel (oil) channel 3 = fuel (gas) channel 4 = air", "min": 0, "max": 6, "df": "0", "v": 3, "c": "Channels"}, {"n": 357, "lv": 2, "s": "Fkt. K2", "d": "Function definition channel 2 Category = channel configuration and broken wire detection In this parameter you define the type of actuator which controls the respective output channel. By this you are indirectly determining the channel’s behaviour at prepurge, band shifting, changes of the burner-firing rate and drift compensation. Under certain circumstances, this possibly may affect some special functions (e.g. if the channel is configured to recirculation or flue gas). 0 = Channel OFF (broken wire monitoring and indication in the display are active further on / channel switch off with P 366 - P 373) 1 = recirculation 2 = fuel 3 = combustion air 4 = flue gas 5 = mechanic fuel/air ratio control 6 = atomizer steam (like fuel, but without pre-purge of the channel: switch off determination of range limits) Behaviour of the actuators: steam = Remains CLOSE until the pre-purge time has expired. Thereafter the actuator runs to ignition position. REZI = Runs OPEN after the configured pre-purge time, even if terminal 54 has a signal. In regular operation terminal 54 usually have a signal flue gas = Runs completely open in BE and remains open until ignition. Subsequently the actuator runs to fuel/air ratio control. At start without VO, ignition does not start until flue gas is completely open. mech. fuel/air ratio control = Acts like air in VO. Default settings at delivery (example): channel 1 = air channel 2 = fuel (oil) channel 3 = fuel (gas) channel 4 = air", "min": 0, "max": 6, "df": "0", "v": 2, "c": "Channels"}, {"n": 358, "lv": 2, "s": "Fkt. K3", "d": "Function definition channel 3 Category = channel configuration and broken wire detection In this parameter you define the type of actuator which controls the respective output channel. By this you are indirectly determining the channel’s behaviour at prepurge, band shifting, changes of the burner-firing rate and drift compensation. Under certain circumstances, this possibly may affect some special functions (e.g. if the channel is configured to recirculation or flue gas). 0 = Channel OFF (broken wire monitoring and indication in the display are active further on / channel switch off with P 366 - P 373) 1 = recirculation 2 = fuel 3 = combustion air 4 = flue gas 5 = mechanic fuel/air ratio control 6 = atomizer steam (like fuel, but without pre-purge of the channel: switch off determination of range limits) Behaviour of the actuators: steam = Remains CLOSE until the pre-purge time has expired. Thereafter the actuator runs to ignition position. REZI = Runs OPEN after the configured pre-purge time, even if terminal 54 has a signal. In regular operation terminal 54 usually have a signal flue gas = Runs completely open in BE and remains open until ignition. Subsequently the actuator runs to fuel/air ratio control. At start without VO, ignition does not start until flue gas is completely open. mech. fuel/air ratio control = Acts like air in VO. Default settings at delivery (example): channel 1 = air channel 2 = fuel (oil) channel 3 = fuel (gas) channel 4 = air", "min": 0, "max": 6, "df": "0", "v": 2, "c": "Channels"}, {"n": 359, "lv": 2, "s": "Fkt. K4", "d": "Function definition channel 4 Category = channel configuration and broken wire detection In this parameter you define the type of actuator which controls the respective output channel. By this you are indirectly determining the channel’s behaviour at prepurge, band shifting, changes of the burner-firing rate and drift compensation. Under certain circumstances, this possibly may affect some special functions (e.g. if the channel is configured to recirculation or flue gas). 0 = Channel OFF (broken wire monitoring and indication in the display are active further on / channel switch off with P 366 - P 373) 1 = recirculation 2 = fuel 3 = combustion air 4 = flue gas 5 = mechanic fuel/air ratio control 6 = atomizer steam (like fuel, but without pre-purge of the channel: switch off determination of range limits) Behaviour of the actuators: steam = Remains CLOSE until the pre-purge time has expired. Thereafter the actuator runs to ignition position. REZI = Runs OPEN after the configured pre-purge time, even if terminal 54 has a signal. In regular operation terminal 54 usually have a signal flue gas = Runs completely open in BE and remains open until ignition. Subsequently the actuator runs to fuel/air ratio control. At start without VO, ignition does not start until flue gas is completely open. mech. fuel/air ratio control = Acts like air in VO. Default settings at delivery (example): channel 1 = air channel 2 = fuel (oil) channel 3 = fuel (gas) channel 4 = air", "min": 0, "max": 6, "df": "0", "v": 3, "c": "Channels"}, {"n": 366, "lv": 2, "s": "K Enb. 1", "d": "Channel enable for curve set 1 This parameter defines, which channel is active with which curve set. All channels are active by default (content 31, in ETAMATIC 15). The following function may be realised. Example: changing channel activities with fuel oil/gas emergency operation with or without frequency converter Selection per binary pattern: with 15, all 4 channels are released for operation with 31, all 5 channels are released for operation Example ETAMATIC: Channel 1, 2 and 5 are released Default settings at delivery: curve set 1 (oil) = 1011 curve set 2 (gas) = 1101", "min": 0, "max": 31, "df": "15/31", "v": 11, "c": "Channels"}, {"n": 367, "lv": 2, "s": "K Enb. 2", "d": "Channel enable for curve set 2 This parameter defines, which channel is active with which curve set. All channels are active by default (content 31, in ETAMATIC 15). The following function may be realised. Example: changing channel activities with fuel oil/gas emergency operation with or without frequency converter Selection per binary pattern: with 15, all 4 channels are released for operation with 31, all 5 channels are released for operation Example ETAMATIC: Channel 1, 2 and 5 are released Default settings at delivery: curve set 1 (oil) = 1011 curve set 2 (gas) = 1101", "min": 0, "max": 31, "df": "15/31", "v": 13, "c": "Channels"}, {"n": 427, "lv": 1, "s": "VO Del R", "d": "Number of points of air channel of recirc. (VMS)/delay time (FMS) Number of points of an air channel for recirculation (VMS) / delay time (FMS) in seconds. With VMS it is necessary to couple the recirculation flap delay with an air channel during pre-purge. Therefore an air channel is assigned to the recirculation flap (see P 428). The opening of this air channel now determines the moment, when the recirculation flap shall open. Set in this parameter the number of digits the air channel has to reach, before recirculation becomes active. If the device is an ETAMATIC or a FMS, set the delay time in seconds before the recirculation flap opens, i. e. during this period only the boiler is ventilated. The total pre-purge duration (P 785) has to be greater than the value in this parameter. - VMS opening of the air channel for delay of the recirculation channel (in digit) - FMS delay time (in seconds) 0 = recirculation channel remains closed during pre-purge 1... = Delay/delay time of the recirculation channel", "min": 0, "max": 999, "df": "750/10", "v": 10, "c": "Start-up, purge & safety"}, {"n": 718, "lv": 1, "s": "Laufz L", "d": "Running time in digit/min.. for TPS firing rate input (in digit/min) Here, it would be preset on how fast the signal of the external firing rate should change if the firing rate input is provided via the TPS signal. With the TPS signal, external firing rate would be generated through a counter which counts up or down depending on the contact.The speed of the counter would be set through these parameters. Preset values are in points per minute. Set the parameter to 0, if the firing rate input is not TPS. . With manual mode the default firing rate is treated as TPS firing rate via redundant feedback channel 2, in case TPS firing rate (P 718 not equal to 0) is configured. 0 = default firing rate current or potentiometer 500 = default firing rate TPS", "min": 0, "max": 1200, "df": "0/500", "v": 500, "c": "Start-up, purge & safety"}, {"n": 729, "lv": 2, "s": "stopVERB", "d": "Minimum running time of fuel/air ratio control Minimum running time of the fuel/air ratio control (in seconds) Set the minimum running time of the fuel/air ratio control in seconds. This parameter slows down the ramp-up time or ramp-down time of the burner from base firing rate to high firing rate.", "min": 10, "max": 999, "df": "10", "v": 10, "c": "Start-up, purge & safety"}, {"n": 758, "lv": 1, "s": "ZEIT NA", "d": "Post-purge time Post-purge time (in seconds) 0 = no post-purge 1000 = continuous purge (from 5.0 on) Set the duration, how long the VMS/FMS/ETAMATIC purges after a switch OFF. The air flaps were open for this purpose. A fan output runs to 20mA. The FMS/ETA- MATIC holds the release signal of the fan. No post purge occurs if the parameter content is 0 and in the case of a fault shutdown. The actuators are not monitored in post purge mode! The actuators only open when the flame is extinguished. The time begins to run immediately with closing of the magnetic valves. It may be necessary to add this post burn time to the required post purge time", "min": 0, "max": 1000, "df": "0", "v": 0, "c": "Start-up, purge & safety"}, {"n": 762, "lv": 4, "s": "Fkt.Kl.6", "d": "Function terminal 6: 0-recirc. ON signal / 1-oil pressure > min signal ETAMATIC: 0 = no function 1 = no function / if P788 = 1, then \"recirculation ON\" via PROFIBUS ETAMATIC OEM / Burner Control FA1 - terminal 46: 0 = no function 1 = \"oil pressure>min\" with pressure atomiser (P 18 = 0) or \"atomiser air pressure\" with by rotation atomiser (P 18 = 1)", "min": 0, "max": 1, "df": "0", "v": 0, "c": "Start-up, purge & safety"}, {"n": 765, "lv": 4, "s": "Irr. Öl", "d": "Irrelevance time of safety interlock chain oil when igniting on fuel oil in seconds Irrelevance time while igniting (longer tolerance) for safety interlock chain oil Extend the tolerance time for the safety interlock chain oil during the ignition process in this parameter. This avoids fault shut -downs due to pressure impulses by opening the main valves. Set the values in seconds. Standard value is 0. From software version 3i030 on active. After finished ignition process, this parameter is without function. The irrelevance time starts with the opening of the oil valve (2 nd safety time) and ends after the duration, set in this parameter has passed. ETAMATIC OEM  This parameter effects the safety interlock chain oil as well as the oil pressure min.", "min": 0, "max": 10, "df": "0", "v": 0, "c": "Start-up, purge & safety"}, {"n": 768, "lv": 2, "s": "KverznLE", "d": "Damper delay after fan ON in seconds Delay time for flaps after switching ON the fan in seconds (only for FAT)", "min": 0, "max": 15, "df": "5", "v": 5, "c": "Start-up, purge & safety"}, {"n": 772, "lv": 2, "s": "Dicht.Zü", "d": "Leak check before ignition (0-OFF / 1-ON) Setting of the leakage test before ignition: 0 = leakage test is off before ignition 1 = leakage test is on before ignition This parameter is only of significance if the leakage test is activated with an FMS. (Parameter 3)", "min": 0, "max": 1, "df": "1", "v": 1, "c": "Start-up, purge & safety"}, {"n": 774, "lv": 1, "s": "ZüBr. ÖL", "d": "Start with (1) or without (0) pilot burner for oil, (2)=oil with continuous ignition flame 0 = start without pilot burner - oil operation 5.1 1 = start with pilot burner - oil operation 4 2 = pilot burner also active in burner operation with continuous monitoring of the ignition flame. Therefore P 788 has to be set to 1 3 = start with pilot burner - oil operation, only the ignition flame may be present during ignition (until the 2nd safety time) 4 = pilot burner also active in operation with continuous operation monitoring of the ignition flame, only the ignition flame may be present during ignition (until the 2nd safety time) 9 = start with pilot burner - oil operation You may start the pilot burner with terminal 70 during operation. 11 = start with pilot burner - oil operation only the ignition flame may be present during ignition (until the 2nd safety time). You may start the pilot burner with terminal 70 during operation. 17 = start with pilot burner - oil operation Before curve set change from solo operation (gas/ fuelA) to mixed mode (+oil), the pilot burner starts to ignite oil. 19 = start with pilot burner - oil operation, only the ignition flame may be present during ignition (until the 2nd safety time). Before curve set change from solo operation (gas/ fuelA) to mixed mode (+oil), the pilot burner starts to ignite oil. 25 = start with pilot burner - oil operation, You may start the pilot burner with terminal 70 during operation. Before curve set change from solo operation (gas/ fuelA) to mixed mode (+oil), the pilot burner starts to ignite oil. 27 = start with pilot burner - oil operation, only the ignition flame may be present during ignition (until the 2nd safety time). You may start the pilot burner with terminal 70 during operation. Before curve set change from solo operation (gas/fuelA) to mixed mode (+oil), the pilot burner starts to ignite oil", "min": 0, "max": 255, "df": "1", "v": 1, "c": "Start-up, purge & safety"}, {"n": 775, "lv": 1, "s": "ZüBr.Gas", "d": "Start with (1) or without (0) pilot burner for gas, (2)=gas with continuous ignition flame 0 = start without pilot burner - gas operation 5.1 1 = start with pilot burner - gas operation 4 2 = pilot burner also active in burner operation with continuous monitoring of the ignition flame. Therefore set P 788 to 1 3 = start with pilot burner - gas operation, during the ignition (until the 2. safety time) only the ignition flame may be present 4 = pilot burner also active in operation with continuous operation monitoring of the ignition flame. During ignition (until the 2. safety time), only the ignition flame may be present.For this purpose P 788 has to be 1 (since v. 5.4/5o210) 9 = start with pilot burner - gas operation You may start the pilot burner with terminal 70 during operation. 11 = start with pilot burner - gas operation only the ignition flame may be present during ignition (until the 2nd safety time). You may start the pilot burner with terminal 70 during operation. 17 = start with pilot burner - gas operation Before curve set change from solo operation (gas/ fuelA) to mixed mode (+gas), the pilot burner starts to ignite gas. 19 = start with pilot burner - gas operation, only the ignition flame may be present during ignition (until the 2nd safety time). Before curve set change from solo operation (oil/ fuelA) to mixed mode (+gas), the pilot burner starts to ignite gas. 25 = start with pilot burner - gas operation, You may start the pilot burner with terminal 70 during operation. Before curve set change from solo operation (gas/ fuelA) to mixed mode (+gas), the pilot burner starts to ignite gas. 27 = start with pilot burner - gas operation, only the ignition flame may be present during ignition (until the 2nd safety time). You may start the pilot burner with terminal 70 during operation. Before curve set change from solo operation (oil/ fuelA) to mixed mode (+gas), the pilot burner starts to ignite gas.", "min": 0, "max": 255, "df": "1", "v": 1, "c": "Start-up, purge & safety"}, {"n": 785, "lv": 1, "s": "ZEIT VO", "d": "Pre-purge time in seconds Set the duration of pre-purge in this parameter. The commissioning engineer sets this value. P784 sets the lower limit of the pre-purge.", "min": 0, "max": 999, "df": "30", "v": 30, "c": "Start-up, purge & safety"}, {"n": 787, "lv": 1, "s": "Wartung", "d": "Maintenance mode (control unit only until stabilization time) 0 = maintenance mode on (main valves are opened) 1 = maintenance mode active 2 = curve set switch allowed in set mode Set the maintenance mode with this parameter. The maintenance mode sets the pilot burner or the ignition flame monitor. It enables to do 5 consecutive ignition attempts without restarting with pre-purge and the leakage test. The burner sequencer only steps up to the flame stabilisation time. You may not open the main valves before the reset of this parameter. After the 5th attempt pre-purge and leakage start automatically. Note: A \"Total Reset\" resets the counter for maintenance mode automatically i.e. the next cycle is treated as the first and pre-purge and the leakage test are running. Therefore, reset faults with a \"Partial Reset\" wherever possible (selection switch on \"Status\", first channel key 2 upwards, then in addition channel key 1 downwards). Attention: You may not use a partial reset for some faults.", "min": 0, "max": 2, "df": "0", "v": 0, "c": "Start-up, purge & safety"}, {"n": 788, "lv": 2, "s": "Fkt <max", "d": "Function mode of gas pressure < max. switch ETAMATIC input terminal 54 0 = recirculation \"ON\" If the recirculation signal is missing during operation, the recirculation channel remains closed or runs close (this is valid for ETAMATIC; ETAMATIC OEM has a static recirculation signal = 1). If P 427 (VODelR) = 0, the recirculation channel remains close during the pre-purge period. 1 = ignition flame monitor the internal recirculation signal is always 1 ETAMATIC OEM terminal 54 0 = gas pressure < max. 1 = ignition flame signal Burner Control FA1 0 = gas pressure < max. 1 = ignition flame monitor at input ignition flame signal (see P 728, P 774 and P 775)", "min": 0, "max": 1, "df": "1", "v": 1, "c": "Start-up, purge & safety"}, {"n": 790, "lv": 1, "s": "Lasttyp", "d": "Type of output regulator. 0-OFF / 1-constant regulator / 2-weather-controlled regulator Switch on or set the type of internal firing rate controller 0 = OFF 1 = constant control 2 = control by atmospheric condition 1 3 = control by atmospheric condition 2 For ETAMATIC, P 809 selects from which input the actual value signal should be taken. If the parameter is set to 1, the integrated PT100 input is used, otherwise the firing rate input. If the ETAMATIC uses the PT100 input as the actual value signal for the internal firing rate controller, you may deactivate the firing rate controller with a bridge between terminals 19 and 20. The firing rate input occurs via terminals 3-6.", "min": 0, "max": 3, "df": "0/1", "v": 0, "c": "Firing rate controller"}, {"n": 791, "lv": 0, "s": "Anf.Temp", "d": "Max. start-up temperature Maximum start-up temperature or pressure in relation to the actual value Start - up circuit parameter:", "min": 0, "max": 999, "df": "0", "v": 0, "c": "Firing rate controller"}, {"n": 792, "lv": 0, "s": "Anf.Leis", "d": "Start-up output Burner start-up firing rate, corresponding to the internal firing rate (in digit) Set the firing rate value at which the burner should start. see fig. start - up circuit", "min": 0, "max": 999, "df": "0", "v": 0, "c": "Firing rate controller"}, {"n": 793, "lv": 0, "s": "Anf.Zeit", "d": "Start-up time Burner-start-up-time in seconds The maximum time the start - up circuit is active is set here. see fig. start - up circuit", "min": 0, "max": 32767, "df": "0", "v": 0, "c": "Firing rate controller"}, {"n": 796, "lv": 0, "s": "Soll1min", "d": "Controller setpoint 1 minimum Firing rate controller setpoint 1 minimum (setpoint 1) in ° C or bar (xx.x) Set the minimum value for the first controller setpoint (active if input \"set point switching\" = 0) (weather guided controller) in this parameter. If the firing rate controller is configured as a constant controller, the set point is set here. \"Set point input via front panel\" 1.Selection switch: firing rate value 2.Display: controller setpoint, controller actual value, firing rate setpoint, internal firing rate 3.Channel key 3 down and channel key 4 up at the same time 4.Controller setpoint starts to flash and the setpoint can be changed with channel key 2 5.Do not save value: channel 3 up and channel 4 down at the same time or switch off burner 6.Save value: save the setpoint to the minimum value parameter with the Enter key (in P 796 / P 798 depending on the setpoint switching input) Saving is only possible with constant controller. With control by atmospheric conditions you may set the firing rate controller setpoint value default manually Activation of the controller setpoint modification is disabled when operating mode is OFF. You may not trigger the burner start by shifting the switching point. refer to figure \"Control by Atmospheric Conditions / Setpoint Switching of the Firing Rate Controller\"", "min": 0, "max": 999, "df": "90", "v": 90, "c": "Firing rate controller"}, {"n": 798, "lv": 0, "s": "Soll2min", "d": "Controller setpoint 2 minimum Firing rate controller setpoint 2 minimum (set point 2) in ° C or bar (xx.x)", "min": 0, "max": 999, "df": "70", "v": 70, "c": "Firing rate controller"}, {"n": 800, "lv": 0, "s": "Obergren", "d": "Firing rate controller: upper limit Firing rate controller: Upper Limit (for control by atmospheric condition) in ° C or digit This is the upper limit of the outside temperature for control by atmospheric condition.", "min": 0, "max": 999, "df": "999", "v": 999, "c": "Firing rate controller"}, {"n": 801, "lv": 0, "s": "Untergre", "d": "Firing rate controller: lower limit Firing rate controller: Lower Limit (for control by atmospheric condition) in ° C or digit This is the lower limit of the outside temperature for control by atmospheric condition.", "min": 0, "max": 999, "df": "0", "v": 0, "c": "Firing rate controller"}, {"n": 802, "lv": 0, "s": "EinschPt", "d": "Burner start point", "min": 999, "max": 999, "df": "1", "v": 1, "c": "Firing rate controller"}, {"n": 803, "lv": 0, "s": "Regelb.O", "d": "upper Control range (difference to the set point) in ° C or bar (xx.x)", "min": 0, "max": 999, "df": "10", "v": 10, "c": "Firing rate controller"}, {"n": 804, "lv": 0, "s": "Bren.AUS", "d": "Burner off Burner off (difference to the set point) in ° C or bar (xx.x)", "min": 0, "max": 999, "df": "15", "v": 15, "c": "Firing rate controller"}, {"n": 805, "lv": 0, "s": "P-Faktor", "d": "P - term of the power control unit", "min": 0, "max": 999, "df": "120", "v": 120, "c": "Firing rate controller"}, {"n": 806, "lv": 0, "s": "I-Factor", "d": "I - term of the controller", "min": 0, "max": 999, "df": "60", "v": 60, "c": "Firing rate controller"}, {"n": 807, "lv": 0, "s": "D-Faktor", "d": "D - term of the controller", "min": 0, "max": 999, "df": "20", "v": 20, "c": "Firing rate controller"}, {"n": 808, "lv": 0, "s": "Nachst.z", "d": "Cycle time Cyclic control adjustment time Set the adjustment time in seconds. This time is set between the individual control steps. The time relates to the reaction time of the system.", "min": 0, "max": 60, "df": "15", "v": 15, "c": "Firing rate controller"}, {"n": 809, "lv": 1, "s": "Leinheit", "d": "Representation of actual value and setpoint for firing rate controller Burner firing rate controller actual input and set point interpretation Set how the actual value input of the firing rate controller is interpreted in the display and in the parameters (definition of the physical parameters). 0 = display in digit 1 = display in °C (0... 320 °C) 2 = display in bar (P 810 and P 811)", "min": 0, "max": 3, "df": "0", "v": 1, "c": "Firing rate controller"}, {"n": 810, "lv": 1, "s": "min.Einh", "d": "4 mA corresponds to x units The lower limit/pressure 4mA at the actual value input corresponds with x bar.", "min": 0, "max": 999, "df": "0", "v": 0, "c": "Firing rate controller"}, {"n": 811, "lv": 1, "s": "max.Einh", "d": "20 mA corresponds to x units Upper limit pressure equivalent to 20mA actual input corresponds with x bar.", "min": 0, "max": 999, "df": "160", "v": 160, "c": "Firing rate controller"}, {"n": 822, "lv": 2, "s": "Baud S1", "d": "Baud rate of serial interface 1 This parameter sets the baud rate for the serial interface. The standard value is parameter content 4 (19,200 baud). If the display shows problems with the serial transmission (especially with long serial connections), it may be helpful to drop the baud rate. This must be carried out on the VMS/FMS/ETAMATIC as well as on the operating device e.g. laptop. 0 = 1200 Baud 3 = 9600 Baud 1 = 2400 Baud 4 = 19 K 2 Baud 2 = 4800 Baud 5 = 38 K 4 Baud", "min": 0, "max": 5, "df": "4", "v": 4, "c": "Serial interface"}, {"n": 824, "lv": 2, "s": "Par. S1", "d": "Parity check for serial transfer (ser.1)1 This parameter sets the parity bit for interface transmission. Standard is even (parameter content: EVEN=0, NONE=1, ODD=2). 0 = even 1 = none 2 = odd", "min": 0, "max": 2, "df": "1", "v": 1, "c": "Serial interface"}, {"n": 826, "lv": 2, "s": "Adr. S1", "d": "Network address VMS/FMS (ser.1)1 Network address VMS / FMS (serial Interface 1)", "min": 0, "max": 31, "df": "1", "v": 1, "c": "Serial interface"}, {"n": 833, "lv": 1, "s": "Sprache", "d": "Language of the display texts. 0 = German (factory), 1 = English, 2 = French, 3 = Italian, 4 = Swedish, 5 = Spanish, 6 = Dutch, 7 = Slovak, 8 = Danish, 9 = Portuguese, 10 = Polish, 11 = Turkish, 12 = Croatian, 13 = Coal-Oil-German, 14 = Coal-Oil-English, 15 = Coal-Gas-German, 16 = Coal-Gas-English, 17 = Slovene, 18 = Czech, 19 = Coal-Oil-French, 20 = Coal-Gas-French, 21 = Hungarian, 22 = Romanian, 26 = Norse.", "min": 0, "max": 26, "df": "0", "v": 1, "c": "Display"}, {"n": 836, "lv": 2, "s": "AutStart", "d": "Automatic restart after fault Automatic restart of the burner on fault condition. In the case of a fault for which the standards permit an automatic restart for FMS/ETAMATIC, this parameter initiates the restart. 0 = no restart of the burner 1... = automatic restart of the burner for faults, which are marked in the list of faults. (Delay in seconds) Selection of the standard with P 425: 0 = TDR 1 = no restart of the burner 2 = EN676 (from 5.4/5f202)", "min": 0, "max": 30, "df": "0", "v": 0, "c": "Start-up, purge & safety"}, {"n": 897, "lv": 1, "s": "O2Stoer", "d": "Safety shut-down by O2/CO controller allowed? (0- never, 1-when insufficient air) In case of a fault of the O2 trim, the O2 trim will be deactivated. Depending on the cause, the defined correction value for \"deactivated O2 trim\" or \"air deficiency\" will be the output value. The burner does not shut down (content 0). You can pre-select, if the fault \"air deficiency\"(content 1) results in a burner shut-down.", "min": 0, "max": 1, "df": "0", "v": 0, "c": "O2 trim"}, {"n": 898, "lv": 0, "s": "O2-TotZ", "d": "Dead time of O2 controlled system Dead time of the O2 controlled system in seconds. Target values for 2 / 3 -passboiler: 12 seconds", "min": 3, "max": 40, "df": "15", "v": 15, "c": "O2 trim"}, {"n": 899, "lv": 0, "s": "O2-P-Fak", "d": "O2 P-Term Set the P-term in that way, that the setpoint value / actual value deviation of 1...2 vol.% is regulated in 4...6 steps without overshoot. Setting pulses too short - increase the P-term. Overshoot - reduce P-term", "min": 1, "max": 50, "df": "5", "v": 5, "c": "O2 trim"}, {"n": 900, "lv": 0, "s": "O2 TZ -", "d": "Dead time reduction for O2 controlled system at full firing rate Target values for 2, as well as 3 draught boiler: 3 sec. With this parameter, you can adjust the dead time depending on the firing rate. Because of the higher gas speeds, the dead time is reduced at the high firing rate. The factory setting is the reduction in the dead time of 3 seconds.", "min": 0, "max": 5, "df": "3", "v": 3, "c": "O2 trim"}, {"n": 901, "lv": 1, "s": "O2NeutrA", "d": "Correction value output when O2 trim is deactivated. Fuel A Correction value output when O2 trim is deactivated. Fuel A (since 5.0): and one of the following values in P 847 is active. 0 = last received value would remain permanently valid 1...65535 = Timeout in seconds after 901/902 is activated*.", "min": 0, "max": 1000, "df": "400", "v": 400, "c": "O2 trim"}, {"n": 902, "lv": 1, "s": "O2NeutrB", "d": "Correction value output when O2 trim is deactivated. Correction value is displayed at deactivated O2 trim. Fuel 1 (from 5.0 on): at P 7 = dec 32 and P 847 = 2, 3 or 4: CO/O2 controller slave / correction 1 via LSB 0 = the last received value is permanent valid 1..65535 = Time-out in seconds after P 901 / P 902 is active.", "min": 0, "max": 1000, "df": "400", "v": 400, "c": "O2 trim"}, {"n": 917, "lv": 1, "s": "LftmKorA", "d": "Air deficiency correction value fuel A Air deficiency correction value for fuel 1", "min": 0, "max": 999, "df": "300", "v": 300, "c": "O2 trim"}, {"n": 918, "lv": 1, "s": "LftmKorB", "d": "Air deficiency correction for fuel B see P 917", "min": 0, "max": 999, "df": "300", "v": 300, "c": "O2 trim"}];
+(function(){
+"use strict";
+const D=Math.PI/180, RATE=50;
+const RATED=2000, HI={Gas:10.35,Oil:11.86};
+const FUELCH={Oil:1,Gas:2};
+const ALLMODES=["PARM","O2EI","AUTO","EINS","SPLO"];
+const PAGES_EN=["Status","load value","setpoint","a.v.feedb.","dig.inputs"];
+const PAGES_DE=["Status","Lastwert","Sollwert","Istw.Rueck","Dig.Eing."];
+const TXT_EN={AU:"Burner off",BE:"Ready",VO:"Pre-purge",ZU:"Ignition",GL:"Base load",RG:"Control",NA:"Post-purge",ST:"Fault",EV:"Set/pre-purge",EZ:"Set/ign.pos.",EG:"Set/firing",EI:"Setting",SL:"Clear memory",HA:"Manual"};
+const TXT_DE={AU:"Brenner aus",BE:"Betr.bereit",VO:"Vorbelueftung",ZU:"Zuendung",GL:"Grundlast",RG:"Regelbetrieb",NA:"Nachbelueft.",ST:"Stoerung",EV:"Einst./Vorbel",EZ:"Einst./Zuend.",EG:"Einst./Grundl",EI:"Einstellung",SL:"Speicher loe.",HA:"Hand"};
+const STATE_LONG={AU:"Burner off (no signal on terminal 58)",BE:"Ready: burner on signal present, fan starting, actuators testing the lower range limits",VO:"Pre-purge",ZU:"Ignition position / ignition",GL:"Base firing rate (waiting for control release, terminal 56)",RG:"Automatic control operation (no code shown on the real display)",NA:"Post-purge",ST:"Fault lock-out",EV:"Setting mode, pre-purge",EZ:"Setting mode, ignition position",EG:"Setting mode, burner firing: store curve points",EI:"Setting mode, burner off",SL:"Clear memory",HA:"Manual mode: firing rate set by hand"};
+const FUNC=["off","recirc.","fuel","air","flue gas","mech.","atom."];
+const KB={
+ "001":["Ignition flame does not appear","Check flame stability, wiring, ignition transformer and pilot burner, flame sensor, P788."],
+ "002":["Parasitic light","Check wiring and flame sensor setting. A fuel valve letting by can cause it."],
+ "004":["Flame fault during operation","Check flame stability (fuel/air ratio). Also fuel valves dropping out or gas pressure < min."],
+ "005":["Flame signal does not appear during 1st safety time","Check flame stability, wiring, ignition transformer and pilot burner, flame sensor, P774/775/788."],
+ "008":["Flame extinguishes during 2nd safety time","Check flame stability (main flame fuel/air), wiring and flame sensor."],
+ "009":["Flame signal does not appear during safety time","Start without pilot (P774/775 = 0): check ignition electrodes, transformer, fuel valves and the ignition position."],
+ "151":["Actuator did not reach its position in time (channel 1)","Check setpoints and limit switches, motor speed, feedback connection, OPEN/CLOSE signals and fuses."],
+ "321":["Broken wire at feedback channel 1","Check the wiring and the potentiometer."],
+ "605":["Oil pressure < min","Check pump, oil supply, filters and the min. oil pressure switch."],
+ "608":["Boiler safety chain dropping","Check limiters and the boiler safety circuit."],
+ "611":["Gas pressure too low","Check gas supply, filter and the gas pressure > min switch."],
+ "613":["Air pressure signal missing","Check fan, air intake, tubes to the air pressure switch and its setting."],
+ "740":["Seal tightness check: Main Gas 1 leaky","Main gas valve 1 is letting by. Check the double gas valve."],
+ "742":["Seal tightness check: Main Gas 2 leaky","Main gas valve 2 is letting by. Check the double gas valve."],
+ "759":["Setting mode exceeded 24 hours","Finish commissioning and return to Automatic."]
+};
+const RESTARTABLE=["001","004","005","008","009"];
+const INJ=[["safety","Boiler safety chain open","both"],["air","Air pressure switch / fan fault","both"],["noIgn","Pilot does not light (ignition fault)","both"],["flameFail","Flame failure in operation","both"],["stray","Stray light (valve letting by)","both"],["mg1","Main gas 1 leaking","Gas"],["mg2","Main gas 2 leaking","Gas"],["jam","Channel 1 actuator jammed","both"],["wire","Broken wire feedback ch1","both"]];
+const DIN=[
+ ["58","Burner ON",()=>st.t58,"Terminal 58: burner ON request"],
+ ["49","Fuel = gas",()=>st.fuel==="Gas","Terminal 49: 0 V = curve set 1 (oil), +24 V = curve set 2 (gas)"],
+ ["56","Ctrl.release",()=>st.t56,"Terminal 56: control release, burner leaves base load"],
+ ["50","Setpoint 2",()=>false,"Terminal 50: 0 V = controller setpoint 1, +24 V = setpoint 2"],
+ ["LP","Air pressure",()=>st.valves.fan&&!st.inj.air,"Air pressure switch"],
+ ["SK","Safety chain",()=>!st.inj.safety,"Boiler safety interlock chain"],
+ ["GP","Gas p. > min",()=>st.fuel==="Gas"&&st.supP>=75,"Gas pressure > min switch"],
+ ["OP","Oil p. > min",()=>st.fuel==="Oil"&&st.supP>=75&&st.valves.fan,"Oil pressure > min switch"],
+ ["FL","Flame",()=>st.flame||st.pilot,"Flame signal"]
+];
+
+let st,ui;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pad=(s,n)=>(String(s)+" ".repeat(n)).slice(0,n);
+const padL=(s,n)=>(" ".repeat(n)+String(s)).slice(-n);
+const d3=v=>padL(Math.round(v),3);
+const z6=v=>String(Math.floor(v)).padStart(6,"0");
+const PBY={};PDEF.forEach(p=>PBY[p.n]=p);
+const P=n=>st.P[n]!=null?st.P[n]:(PBY[n]?PBY[n].v:0);
+const DE=()=>P(833)===0;
+const T=c=>(DE()?TXT_DE:TXT_EN)[c]||"";
+const PG=()=>DE()?PAGES_DE:PAGES_EN;
+
+/* ---------- combustion model ---------- */
+function fuelFrac(F,p){return (1-Math.cos(p/999*90*D))/(1-Math.cos(850/999*90*D))*Math.sqrt(st.supP/100);}
+function fanF(p){return 0.4+0.6*p/999;}
+const K=1.9;
+function lamOf(F,pos){const fr=fuelFrac(F,pos[FUELCH[F]]);if(fr<0.004)return 9;return (1-Math.cos(pos[0]/999*90*D)+0.012)*fanF(pos[3])*K/fr;}
+function airFor(fr,fan,lam){const a=Math.max(0,lam*fr/(K*fanF(fan))-0.012);return Math.acos(Math.max(-1,1-a))/D/90*999;}
+function genCurve(F){
+  const c=[];const fc=FUELCH[F];
+  const ign=[0,0,0,0];ign[fc]=180;ign[3]=300;ign[0]=Math.round(airFor(fuelFrac(F,180)/Math.sqrt(st.supP/100),300,1.4));
+  const frs=[200,250,300,400,500,600,700,800,900,999];
+  frs.forEach((f,i)=>{const fuel=Math.round(200+(f-200)/799*650),fan=Math.round(320+(f-200)/799*600);const lam=1.32-0.14*i/(frs.length-1);const pos=[0,0,0,0];pos[fc]=fuel;pos[3]=fan;pos[0]=Math.round(airFor(fuelFrac(F,fuel)/Math.sqrt(st.supP/100),fan,lam));c.push({fr:f,pos});});
+  return {ign,pts:c};
+}
+function curveAt(cv,fr){
+  const p=cv.pts;if(!p.length)return cv.ign?cv.ign.slice():[0,0,0,0];
+  if(fr<=p[0].fr)return p[0].pos.slice();const L=p[p.length-1];if(fr>=L.fr)return L.pos.slice();
+  for(let i=1;i<p.length;i++){if(fr<=p[i].fr){const a=p[i-1],b=p[i],k=(fr-a.fr)/(b.fr-a.fr);return a.pos.map((v,j)=>v+(b.pos[j]-v)*k);}}
+  return L.pos.slice();
+}
+function comb(){
+  if(!st.flame)return null;
+  const F=st.fuel,fr=fuelFrac(F,st.pos[FUELCH[F]]),lam=lamOf(F,st.pos);
+  const O2=Math.max(0,20.9*(lam-1)/lam);
+  let CO=(F==="Gas"?8+100*Math.exp((1.06-lam)/0.018):10+100*Math.exp((1.10-lam)/0.02))+400*Math.exp((lam-2.1)/0.1);CO=Math.min(CO,4000);
+  const smoke=F==="Oil"?clamp(0.3+Math.exp((1.12-lam)/0.03),0,9):null;
+  const tA=20+110+90*fr+(lam-1)*35;const A2=F==="Gas"?0.66:0.68,B=F==="Gas"?0.009:0.007;
+  const qA=(tA-20)*(A2/(21-Math.min(O2,20.5))+B);const kW=fr*RATED;
+  return {lam,O2,CO,smoke,tA,eff:100-qA,kW,pct:fr*100,flow:kW/HI[F]};
+}
+
+/* ---------- state ---------- */
+function fresh(scn){
+  const sp=st?st.speed:1,o2=st?st.o2fit:false;
+  st={t:0,speed:sp,fuel:"Gas",supP:100,demand:50,t58:false,t56:true,o2fit:o2,
+    mode:"AUTO",pw:false,pwd:"0000",hand:false,page:0,disp:0,
+    seq:"AU",tseq:0,sub:"",pos:[0,0,0,0],sp:[0,0,0,0],flame:false,pilot:false,fr:0,
+    curves:{},prev:{},fault:null,hist:[],inj:{},log:[],valves:{ig:false,mg1:false,mg2:false,oil:false,tr:false,fan:false},
+    msg:null,setT:0,lamBad:0,X:60,startsG:412,startsO:57,run1:310*3600,run2:1405*3600,hours0:1832,cleared:false,f2count:0,restoreArm:0,
+    P:{},crcStale:false,o2sp:3.0,o2corr:500,ctrlOff:false,ctrlSp:null};
+  PDEF.forEach(p=>st.P[p.n]=p.v);
+  st.curves.Gas=scn==="blank"?{ign:null,pts:[]}:genCurve("Gas");
+  st.curves.Oil=scn==="blank"?{ign:null,pts:[]}:genCurve("Oil");
+  // a few faults in the history so the history pages have something to show
+  if(scn!=="blank")st.hist=[{code:"613",text:KB["613"][0],fr:0,fuel:"Gas",t:"--",hours:"001790"},{code:"004",text:KB["004"][0],fr:527,fuel:"Gas",t:"--",hours:"001544"},{code:"605",text:KB["605"][0],fr:200,fuel:"Oil",t:"--",hours:"001207"}];
+  ui={pw:null,histI:-1,marq:null,crcI:-1,serI:-1,parI:PDEF.findIndex(p=>p.n===785),din:0,spEdit:null,corrShow:false};
+  st.crc=crcCalc();
+  log(scn==="blank"?"New burner: both curves empty":"Commissioned burner, gas and oil curves stored");
+}
+function crcCalc(){let h=0x1d0f;PDEF.forEach(p=>{h=((h<<5)^(h>>>11)^(P(p.n)*31+p.n))&0xffff;});return h.toString(16).toUpperCase().padStart(4,"0");}
+function simClock(){const s=Math.floor(st.t);const z=n=>String(n).padStart(2,"0");return `${z(Math.floor(s/3600)%24)}:${z(Math.floor(s/60)%60)}:${z(s%60)}`;}
+function hTot(){return st.hours0+st.t/3600;}
+function log(m){st.log.unshift([simClock(),m]);if(st.log.length>80)st.log.pop();}
+function flash(l1,l2,ms){st.msg={l1,l2:l2||"",until:performance.now()+(ms||1600)};}
+function marquee(text){ui.marq={text,t0:performance.now()};}
+function curve(){return st.curves[st.fuel];}
+function cset(){return st.fuel==="Gas"?2:1;}
+function enabled(){const m=st.fuel==="Gas"?P(367):P(366);return [0,1,2,3].map(i=>(m>>i)&1&&P(356+i)!==0?1:0);}
+function modes(){return ALLMODES.filter(m=>(m!=="PARM"||st.pw)&&(m!=="O2EI"||st.o2fit));}
+function reached(){const en=enabled();return st.pos.every((v,i)=>!en[i]||Math.abs(v-st.sp[i])<1||(i===0&&st.inj.jam));}
+function setSeq(s,sub){if(st.seq!==s){st.seq=s;st.tseq=0;log(`${s} ${TXT_EN[s]||""}${sub?" – "+sub:""}`);}st.sub=sub||"";}
+function fault(code,text){
+  if(st.seq==="ST")return;
+  const e={code,text,fr:Math.round(st.fr),fuel:st.fuel,t:simClock(),hours:z6(hTot())};
+  st.fault=e;st.hist.unshift(e);if(st.hist.length>10)st.hist.pop();
+  Object.keys(st.valves).forEach(k=>st.valves[k]=false);st.flame=false;st.pilot=false;
+  log(`FAULT ${code} – ${text}`);setSeq("ST");st.page=0;ui.marq=null;ui.histI=-1;st.disp=0;st.autoT=0;
+}
+function settingMode(){return st.mode==="EINS";}
+function pilotFor(F){return F==="Gas"?P(775):P(774);}
+function ctrlOn(){return P(790)>0;}
+function ctrlSp(){return st.ctrlSp!=null?st.ctrlSp:P(796);}
+function unitTxt(){return P(809)===1?"C":P(809)===2?"bar":"dg";}
+function actUnits(){const X=st.X;if(P(809)===1)return X;if(P(809)===2){return P(810)+(P(811)-P(810))*clamp(X/320,0,1);}return X/320*999;}
+
+/* ---------- sequence ---------- */
+function step(dt){
+  st.t+=dt;st.tseq+=dt;
+  const F=st.fuel,en=enabled(),inj=st.inj,cv=curve();
+  if(settingMode()){st.setT+=dt;if(st.setT>24*3600)fault("759",KB["759"][0]);}else st.setT=0;
+  for(let i=0;i<4;i++){if(!en[i]){st.pos[i]+=clamp(-st.pos[i],-RATE*dt,RATE*dt);continue;}if(i===0&&inj.jam)continue;const d=st.sp[i]-st.pos[i];st.pos[i]+=clamp(d,-RATE*dt,RATE*dt);}
+  const V=st.valves;
+  const lowerAll=()=>{for(let i=0;i<4;i++)st.sp[i]=0;};
+  // internal firing rate controller (P790) works like a thermostat on top of terminal 58
+  if(ctrlOn()){const a=actUnits(),sp=ctrlSp();if(!st.ctrlOff&&a>=sp+P(804)){st.ctrlOff=true;log(`Controller: actual ${a.toFixed(0)} ≥ setpoint + P804 → burner off`);}else if(st.ctrlOff&&a<=sp+P(802)){st.ctrlOff=false;log("Controller: below start point → burner may start");}}else st.ctrlOff=false;
+  const run=st.t58&&!st.ctrlOff;
+  if(st.flame){if(F==="Oil")st.run1+=dt;else st.run2+=dt;}
+  switch(st.seq){
+    case "ST":V.fan=false;
+      if(P(836)>0&&RESTARTABLE.includes(st.fault&&st.fault.code)&&!anyInj()){st.autoT=(st.autoT||0)+dt;if(st.autoT>=P(836)){log(`Automatic restart after ${P(836)} s (P836)`);st.fault=null;setSeq("AU");}}
+      break;
+    case "AU":
+      V.fan=false;lowerAll();
+      if(run){
+        if(!settingMode()&&(!cv.ign||cv.pts.length<2)){if(!st._nc){log("No curve stored for "+F+": program it in EINS (setting) mode");st._nc=1;}break;}
+        st._nc=0;setSeq("BE");}
+      break;
+    case "BE":
+      if(!run){setSeq("AU");break;}
+      if(inj.safety){fault("608","Boiler safety chain dropping");break;}
+      V.fan=true;st.sub="test lower range limits";
+      if(st.tseq<P(768)){st.sub=`damper delay ${Math.ceil(P(768)-st.tseq)} s (P768)`;break;}
+      lowerAll();
+      if(st.tseq>2&&inj.air){fault("613","Air pressure signal missing");break;}
+      if(st.tseq>Math.max(2,P(768))&&reached()){setSeq(settingMode()?"EV":"VO","purge");st.purgeT=0;}
+      break;
+    case "VO":case "EV":{
+      if(!run){setSeq("AU");break;}
+      V.fan=true;for(let i=0;i<4;i++)st.sp[i]=en[i]?999:0;st.sp[FUELCH[F]]=cv.ign?cv.ign[FUELCH[F]]:0;
+      if(inj.air){fault("613","Air pressure signal missing");break;}
+      if(inj.safety){fault("608","Boiler safety chain dropping");break;}
+      if(inj.stray){fault("002","Parasitic light");break;}
+      const leak=F==="Gas"&&P(772)===1,pt=P(785),end=Math.max(pt,leak?30:0);
+      V.mg1=false;V.mg2=false;
+      if(leak){
+        if(st.purgeT>0.5&&st.purgeT<1.2)V.mg1=true;
+        if(st.purgeT>14&&inj.mg1){fault("740",KB["740"][0]);break;}
+        if(st.purgeT>14&&st.purgeT<15)V.mg2=true;
+        if(st.purgeT>29&&inj.mg2){fault("742",KB["742"][0]);break;}
+      }
+      if(F==="Gas"&&st.supP<75){fault("611","Gas pressure too low");break;}
+      if(reached())st.purgeT+=dt;
+      st.sub=`purge ${Math.min(pt,Math.round(st.purgeT))}/${pt} s`+(leak?(st.purgeT<15?" · leak test MG1":st.purgeT<30?" · leak test MG2":" · leak test OK"):"");
+      if(st.purgeT>=end){
+        if(settingMode()){setSeq("EZ","drive to ignition position");if(cv.ign){st.sp=cv.ign.slice();}else{st.sp=st.pos.slice();st.sp[FUELCH[F]]=0;}st.askIgn=false;st.igConfirm=false;}
+        else{setSeq("ZU","to ignition position");st.sp=cv.ign.slice();st.ign=0;}
+      }
+      break;}
+    case "EZ":
+      V.fan=true;if(!run){setSeq("AU");break;}
+      if(inj.air){fault("613","Air pressure signal missing");break;}
+      if(st.igConfirm&&reached()){setSeq("ZU","ignition");st.ign=0;}
+      break;
+    case "ZU":{
+      if(st.tseq<0.06)st._counted=0;
+      V.fan=true;if(!run){shutdown();break;}
+      if(inj.air){fault("613","Air pressure signal missing");break;}
+      if(st.ign===0){if(!reached())break;st.ign=0.001;st.tseq=0;}
+      const t=st.tseq,pil=pilotFor(F)!==0;
+      if(F==="Oil"&&st.supP<75&&t>1){fault("605","Oil pressure < min !!!");break;}
+      const count=()=>{if(!st._counted){st._counted=1;if(F==="Gas")st.startsG++;else st.startsO++;}};
+      if(pil){
+        V.tr=t<7;V.ig=t>=3&&t<14;V.mg1=F==="Gas"&&t>=3;
+        if(t>=3.8&&!inj.noIgn)st.pilot=true;
+        if(t>=7&&!st.pilot){fault("001",KB["001"][0]);break;}
+        if(t>=10){if(F==="Gas")V.mg2=true;else V.oil=true;count();const lam=lamOf(F,st.pos);if(t>=10.8&&lam>0.6&&lam<2.6)st.flame=true;}
+        if(t>=14){V.ig=false;st.pilot=false;if(!st.flame){fault("008",KB["008"][0]);break;}}
+        st.sub=t<3?"transformer pre-energise":t<7?"1st safety time (pilot)":t<10?"stabilisation":"2nd safety time";
+      }else{
+        V.tr=t<6;V.ig=false;
+        if(t>=3){if(F==="Gas"){V.mg1=true;V.mg2=true;}else V.oil=true;count();const lam=lamOf(F,st.pos);if(t>=3.8&&lam>0.6&&lam<2.6&&!inj.noIgn)st.flame=true;}
+        if(t>=6&&!st.flame){fault("009",KB["009"][0]);break;}
+        st.sub=t<3?"transformer pre-energise":"safety time (direct start, no pilot)";
+      }
+      if(t>=(pil?14:8)){
+        if(settingMode()){if(!cv.ign||st._newIgn){cv.ign=st.sp.slice();st._newIgn=false;st.dirty=true;log("Ignition point stored");}setSeq("EG","set points");st.fr=Math.max(200,Math.round(st.fr||200));}
+        else{setSeq("GL","base firing rate");}
+      }
+      break;}
+    case "GL":
+      V.fan=true;if(!run){shutdown();break;}
+      st.fr=cv.pts.length?cv.pts[0].fr:200;st.sp=curveAt(cv,st.fr);
+      if(st.tseq>3&&st.t56&&reached())setSeq("RG","control");
+      break;
+    case "RG":{
+      V.fan=true;if(!run){shutdown();break;}
+      if(!st.t56){setSeq("GL");break;}
+      const lo=cv.pts.length?cv.pts[0].fr:200;
+      let dem=st.demand;
+      if(ctrlOn()){const e=ctrlSp()-actUnits();dem=clamp(50+e*P(805)/60,0,100);}
+      const target=st.hand?st.fr:lo+(999-lo)*dem/100;
+      st.fr+=clamp(target-st.fr,-60*dt,60*dt);
+      st.sp=curveAt(cv,st.fr);
+      if(settingMode()){setSeq("EG","set points");}
+      break;}
+    case "EG":
+      V.fan=true;if(!run){shutdown();break;}
+      if(!settingMode()){setSeq("GL");break;}
+      break;
+    case "NA":{
+      const na=P(758);V.fan=na>0||st.tseq<5;for(let i=0;i<4;i++)st.sp[i]=na>0&&en[i]&&i!==FUELCH[F]?999:0;
+      if(F==="Gas")V.mg2=st.tseq<5;
+      st.sub=na>0?`post-purge ${Math.min(na,Math.round(st.tseq))}/${na} s (P758)`:"MG2 closes ~5 s after MG1";
+      if(st.tseq>Math.max(5,na))setSeq("AU");
+      break;}
+  }
+  if(st.flame&&["GL","RG","EG"].includes(st.seq)){
+    if(inj.flameFail){fault("004",KB["004"][0]);}
+    else if(inj.air){fault("613","Air pressure signal missing");}
+    else if(inj.safety){fault("608","Boiler safety chain dropping");}
+    else if(F==="Gas"&&st.supP<75){fault("611","Gas pressure too low");}
+    else if(F==="Oil"&&st.supP<75){fault("605","Oil pressure < min !!!");}
+    else{const lam=lamOf(F,st.pos);if(lam<0.75||lam>2.3)st.lamBad+=dt;else st.lamBad=0;if(st.lamBad>1.5){st.lamBad=0;fault("004",KB["004"][0]);}}
+  }
+  {const c=comb();const heat=c?c.kW*c.eff/100:0;st.X+=(heat-0.45*RATED*clamp((st.X-20)/40,0,1)-(st.X-15)*1.5)/2000*dt;st.X=clamp(st.X,5,130);}
+  if(inj.wire&&st.seq!=="AU"&&st.seq!=="ST")fault("321",KB["321"][0]);
+  if(inj.jam&&["RG","GL","EG"].includes(st.seq)&&Math.abs(st.sp[0]-st.pos[0])>40){st.jamT=(st.jamT||0)+dt;if(st.jamT>6){st.jamT=0;fault("151","Actuator not in position in time: channel 1");}}else st.jamT=0;
+}
+function anyInj(){return Object.values(st.inj).some(Boolean);}
+function shutdown(){const V=st.valves;V.mg1=false;V.ig=false;V.oil=false;V.tr=false;st.flame=false;st.pilot=false;st.fr=0;setSeq("NA","post-purge");}
+
+/* ---------- display (2 x 16, as on the real ETAMATIC S) ---------- */
+function statusCode(){
+  if(st.seq==="ST")return "ST";
+  if(st.mode==="SPLO")return "SL";
+  if(st.mode==="EINS"&&st.seq==="AU")return "EI";
+  if(st.hand&&["RG","GL"].includes(st.seq))return "HA";
+  if(st.seq==="RG")return "  ";
+  return st.seq;
+}
+function line2(){
+  const pg=st.mode==="PARM"?(DE()?"Parameter":"Param.   "):st.mode==="O2EI"?"O2 trim  ":PG()[st.page];
+  return pad(pg,9)+pad(st.mode,4)+" K"+cset();
+}
+function screen(){
+  const now=performance.now();
+  const S={l1:"",l2:"",inv:[],blink:[],d1:"",d2:""};
+  if(st.msg&&now<st.msg.until){S.l1=st.msg.l1;S.l2=st.msg.l2;S.d1="Message from the unit";S.d2=" ";return S;}
+  if(ui.pw){
+    const p=ui.pw;S.l1=pad((p.change?"New pw ":"Code    ")+" "+p.d.join(" "),16);S.l2=p.change?"2-9 set  Enter=ok":"keys 2-9 Enter  ";S.l2=pad(S.l2,16);
+    S.inv.push([0,9+p.last*2,10+p.last*2]);
+    S.d1=p.change?"Entry field for the new password: each digit has its own pair of blue keys (3/2, 5/4, 7/6, 9/8).":"Password entry. Each digit has its own pair of blue keys: 3/2 = 1st digit, 5/4 = 2nd, 7/6 = 3rd, 9/8 = 4th.";
+    S.d2="Press Enter (key 11) to confirm. Reset (key 1) cancels.";return S;
+  }
+  S.l2=line2();
+  S.d2=`Display page “${PG()[st.page].trim()}” · operating mode ${st.mode} (${modeName(st.mode)}) · K${cset()} = curve set ${cset()} (${st.fuel.toLowerCase()})`;
+  if(st.mode==="PARM")S.d2=`Parameter mode PARM · K${cset()} = curve set ${cset()}. Changes are stored as soon as you make them.`;
+  if(ui.marq){
+    const m=ui.marq,txt=" ".repeat(16)+m.text+"   ",off=Math.floor((now-m.t0)/260)%txt.length;
+    if((now-m.t0)/260>txt.length-16){ui.marq=null;}else{S.l1=(txt+txt).slice(off,off+16);S.d1="Running text: "+m.text;return S;}
+  }
+  // M key: alternative value display
+  if(st.disp&&st.mode!=="PARM"){
+    const dl=dispList()[st.disp];
+    if(dl==="o2"){const c=comb();S.l1=pad("O2 "+(c?padL(c.O2.toFixed(1),5)+" %":" --.- %")+"  "+(c?"or":"op"),16);S.d1="O₂ value from the probe (M key, 1st press). or = O₂ trim active, op = ready.";}
+    else if(dl==="flame"){const fi=st.flame?Math.round(74+6*Math.sin(st.t*1.3)):st.pilot?38:0;S.l1=pad((DE()?"Flamme ":"Flame  ")+padL(fi,3)+" %",16);S.d1="Flame intensity from the integral flame monitor (M key).";}
+    else if(dl==="hours"){S.l1=pad("h "+z6(hTot())+"  K"+cset(),16);S.d1="Operating hours (M key). Key 10 gives the full counter with starts.";}
+    return S;
+  }
+  if(st.mode==="PARM"){
+    const p=PDEF[ui.parI],v=P(p.n),edit=p.lv<=1;
+    S.l1=pad(String(p.n).padStart(3,"0")+" "+pad(p.s,8)+padL(v,4),16);
+    S.inv.push([0,12,16]);
+    S.d1=`Parameter ${p.n} “${p.s}”: ${p.d.split(/(?<=[a-z0-9)%])\s+(?=[A-Z])/)[0]}. Value ${v} (range ${p.min}–${p.max}, factory ${p.df}). `+(edit?"Can be changed with password level 1.":`Level ${p.lv}: view only here (needs the higher service password on a real unit).`);
+    return S;
+  }
+  if(st.mode==="O2EI"){
+    const c=comb();S.l1=pad("O2"+(c?padL(c.O2.toFixed(1),4):" --.")+" W"+st.o2sp.toFixed(1)+" C"+d3(st.o2corr),16);
+    S.d1=`O₂ setting: actual O₂ ${c?c.O2.toFixed(1)+" %":"(no flame)"}, setpoint W ${st.o2sp.toFixed(1)} % at this load, correction value C ${st.o2corr} (500 = neutral). Display-only model of the O₂ trim.`;
+    return S;
+  }
+  if(st.mode==="SPLO"){
+    S.l1=st.cleared?pad("SL "+(DE()?"geloescht":"cleared"),16):pad("SL "+T("SL"),16);
+    S.d1=st.cleared?`The ${st.fuel.toLowerCase()} curve (curve set ${cset()}) is cleared. Press key 13 twice then key 7 to restore the previous curve, or go to EINS and program a new one.`:"Clear memory mode. Enter (key 11) clears the curve of the selected curve set. Nothing is cleared until you press Enter.";
+    return S;
+  }
+  const en=enabled();
+  switch(st.page){
+    case 0:{
+      if(st.seq==="ST"&&st.fault){
+        S.l1=pad(`ST ${st.fault.code}  FR${d3(st.fault.fr)}`,16);S.inv.push([0,3,6]);
+        S.d1=`Fault lock-out, code ${st.fault.code} (“${st.fault.text}”), at firing rate ${st.fault.fr}. Enter = plain text, key 16 = frozen values, Reset (key 1) = reset once the cause is cleared.`;
+      }else if(ui.histI>=0&&st.hist.length){
+        const e=st.hist[ui.histI];S.l1=pad(`${ui.histI+1}->H${e.code} ${d3(e.fr)} K${e.fuel==="Gas"?2:1}`,16);
+        S.d1=`Fault history entry ${ui.histI+1} of ${st.hist.length}: code ${e.code}, firing rate ${e.fr}, curve set ${e.fuel==="Gas"?2:1}. Enter = plain text and operating hours. Keys 3/2 browse.`;
+      }else{
+        const code=statusCode();let txt=T(code==="  "?"RG":code==="HA"?"HA":code);
+        if(["VO","EV"].includes(st.seq)&&st.purgeT!=null)txt=pad(txt,9)+padL(Math.round(st.purgeT),3)+"s";
+        if(ctrlOn()&&st.ctrlOff&&st.seq==="AU")txt=DE()?"Regler aus":"Ctrl. off";
+        S.l1=pad(`${code} ${txt}`,16);
+        S.d1=`Status ${code.trim()||"(blank)"}: ${STATE_LONG[code==="  "?"RG":code]||""}${st.sub?" · "+st.sub:""}.`;
+      }
+      break;}
+    case 1:{
+      if(ui.spEdit){const u=ui.spEdit;S.l1=pad(`W${d3(u.v)} X${d3(actUnits())} ${unitTxt()}`,16);S.blink.push([0,1,4]);S.d1="Changing the controller setpoint: keys 5/4 change it, Enter stores, 7 + 8 together cancels.";break;}
+      if(ui.corrShow){S.l1=pad((DE()?"Korr.Eing ":"Corr.in   ")+d3(st.o2corr),16);S.d1="Correction input value (Enter on the load value page). 500 = neutral.";break;}
+      if(ctrlOn()&&st.mode==="AUTO"){
+        S.l1=pad(`W${d3(ctrlSp())} X${d3(actUnits())} ${unitTxt()}`,16);
+        S.d1=`Internal firing rate controller (P790 = ${P(790)}): W = setpoint ${ctrlSp()}, X = actual ${actUnits().toFixed(0)} ${unitTxt()==="C"?"°C":unitTxt()}. Burner off at W + P804, restart at W + P802. Firing rate now ${Math.round(st.fr)}.`;
+        break;}
+      const ext=Math.round((curve().pts.length?curve().pts[0].fr:200)+(999-200)*st.demand/100);
+      const man=settingMode()||st.hand;
+      S.l1=pad(`${d3(st.fr)} ${d3(ext)} ${man?(DE()?"Hand":"manual"):"auto"}`,16);
+      if(settingMode()){S.inv.push([0,0,3]);const i=curve().pts.findIndex(p=>p.fr===Math.round(st.fr));if(i>=0)S.blink.push([0,0,3]);}
+      S.d1=`Internal firing rate ${Math.round(st.fr)} · external demand ${ext} (0–999 digit) · ${man?"set by hand: keys 2/3 change the first value":"follows the external demand"}.`+(settingMode()?` In EINS this is the curve point you are working on${curve().pts.some(p=>p.fr===Math.round(st.fr))?" (point already stored – it flashes)":""}.`:"");
+      break;}
+    case 2:case 3:{
+      if(st.page===2&&ui.crcI>=0){const L=crcLines();S.l1=pad(L[ui.crcI][0],16);S.d1=L[ui.crcI][1]+" Enter = next item, Reset = leave.";break;}
+      if(st.page===3&&ui.serI>=0){const L=[["Ser.no  0412718","Serial number of the unit."],["SW  T1s005/5.4","Software version (example)."],["Key no 12-3456","Key number."]];S.l1=pad(L[ui.serI][0],16);S.d1=L[ui.serI][1]+" Enter = next item.";break;}
+      const vals=st.page===2?st.sp:st.pos;
+      S.l1=pad(vals.map((v,i)=>en[i]?d3(v):"---").join(" "),16);
+      if(settingMode()&&["EZ","EG"].includes(st.seq))S.inv.push([0,0,15]);
+      S.d1=(st.page===2?"Setpoints":"Actual value feedback")+" of channels 1–4 in digit (0–999): "+[0,1,2,3].map(i=>`K${i+1} ${FUNC[P(356+i)]||"?"} ${en[i]?Math.round(vals[i]):"off"}`).join(", ")+".";
+      if(settingMode()&&st.seq==="EZ")S.d1+=st.askIgn?" “Really ignite?” – press Enter again to ignite, key 3 to re-adjust.":" Set the ignition position with keys 2–9, then Enter.";
+      else if(settingMode()&&st.seq==="EG")S.d1+=" Keys 2–9 move the channels, Enter stores this point for the firing rate on the load value page.";
+      if(st.seq==="EZ"&&st.askIgn){S.l1=pad(DE()?"Wirkl. zuenden?":"Really ignite?",16);S.blink.push([0,0,14]);}
+      break;}
+    case 4:{
+      const d=DIN[ui.din],v=d[2]();S.l1=pad(d[0]+" "+pad(d[1],12),15)+(v?"1":"0");
+      S.d1=`Digital input ${ui.din+1}/${DIN.length}: ${d[3]} = ${v?"1 (signal present)":"0 (no signal)"}. Keys 3/2 scroll through the inputs.`;
+      break;}
+  }
+  return S;
+}
+function crcLines(){
+  const sz=(F)=>pilotFor(F)?"3/4":"3";
+  return [[`CRC0-2   ${st.crc}`,"CRC-16 checksum of levels 0, 1 and 2 (the commissioning settings)."+(st.crcStale?" Parameters were changed: press Reset with the burner off to update it.":"")],
+          ["CRC4     9C37","CRC-16 of level 4 (LAMTEC only)."],
+          [`SZ oil  ${sz("Oil")} s`,"Safety times oil: 1st / 2nd safety time in seconds."],
+          [`SZ gas  ${sz("Gas")} s`,"Safety times gas: 1st / 2nd safety time in seconds."],
+          [`VO-Zeit ${padL(P(785),3)} s`,"Pre-purge time in seconds (P785)."]];
+}
+function modeName(m){return {PARM:"parameter setting",O2EI:"O₂ trim setting",AUTO:"automatic",EINS:"setting / curve programming",SPLO:"clear memory"}[m];}
+function dispList(){return ["fa"].concat(st.o2fit?["o2"]:[],["flame","hours"]);}
+
+/* ---------- context help: what each key does now ---------- */
+function keysNow(){
+  const L=[];
+  if(ui.pw)return [["3/2 5/4 7/6 9/8","Change digits 1 to 4 of the "+(ui.pw.change?"new ":"")+"password"],["11 Enter","Confirm"],["1","Cancel"]];
+  if(ui.spEdit)return [["5 / 4","Raise / lower the controller setpoint"],["11 Enter","Store the new setpoint"],["7 + 8","Cancel without saving"]];
+  if(st.seq==="ST")L.push(["1 Reset","Reset the fault (clear the cause first)"]);
+  if(!st.pw)L.push(["5 + 7 + 8","Password entry (unlocks modes PARM, EINS, SPLO)"]);
+  else L.push(["13 / 14",`Operating mode ◁ ▷ (${modes().join(" · ")})`]);
+  if(st.mode==="PARM"){
+    const p=PDEF[ui.parI];
+    L.push(["7 / 6","Next / previous parameter"]);
+    if(p.lv<=1)L.push(["9 / 8","Value +1 / −1"],["5 / 4","Value +10 / −10"],["3 / 2","Value +100 / −100"]);
+    else L.push(["9 … 2",`Locked: P${p.n} is level ${p.lv}`]);
+    L.push(["13 / 14","Leave parameter mode"]);return L;
+  }
+  if(st.mode==="O2EI")return L.concat([["7 / 8","O₂ setpoint more / less"],["2 / 3","Correction value − / +"],["15 M","Value display"]]);
+  if(st.mode==="SPLO")return L.concat(st.cleared?[["13 twice, then 7","Restore the previous curve"]]:[["11 Enter","Clear the curve of curve set "+cset()]]);
+  L.push(["17 / 16","Display page ◀ ▶ (Status · load value · setpoint · a.v. feedb. · dig. inputs)"]);
+  L.push(["15 M","Value display: "+dispList().map(x=>({fa:"normal",o2:"O₂",flame:"flame %",hours:"hours"})[x]).join(" → ")]);
+  L.push(["10","Hour counter and starts (running text)"]);
+  L.push(["12",st.hand?"Manual off":"Manual (HA): set firing rate by hand on the load value page"]);
+  switch(st.page){
+    case 0:if(st.seq==="ST")L.push(["11 Enter","Plain text of the fault"]);else{L.push(["3 / 2","Fault history (last 10)"]);if(ui.histI>=0)L.push(["11 Enter","Plain text and hours"]);if(st.pw)L.push(["5 + 7 + 9","Change the password"]);}break;
+    case 1:if(settingMode()||st.hand)L.push(["3 / 2","Firing rate value up / down"]);if(ctrlOn()&&st.mode==="AUTO")L.push(["6 + 9","Change the controller setpoint"]);if(!settingMode())L.push(["11 Enter","Correction input value"]);break;
+    case 2:if(settingMode()&&["EZ","EG"].includes(st.seq))L.push(["2 … 9","Move channels 1–4 (3/2, 5/4, 7/6, 9/8)"],["11 Enter",st.seq==="EZ"?"Confirm ignition position":"Store this point"]);else L.push(["11 Enter","Checksums CRC, safety times, pre-purge time"]);break;
+    case 3:if(settingMode()&&["EZ","EG"].includes(st.seq))L.push(["2 … 9","Move channels 1–4 (3/2, 5/4, 7/6, 9/8)"],["11 Enter",st.seq==="EZ"?(st.askIgn?"Yes, ignite":"Confirm ignition position"):"Store this point"]);else L.push(["11 Enter","Serial number, software, key number"]);break;
+    case 4:L.push(["3 / 2","Scroll through the digital inputs"]);break;
+  }
+  return L;
+}
+
+/* ---------- keys ---------- */
+let lastStep=0;
+function accel(){const n=performance.now(),d=n-lastStep;lastStep=n;return d<90?10:d<160?4:1;}
+function clearOverlays(){ui.histI=-1;ui.marq=null;ui.crcI=-1;ui.serI=-1;ui.corrShow=false;}
+function key(k){
+  const cv=curve();
+  if(k!=="10")ui.marq=null;
+  if(ui.pw){
+    const p=ui.pw;const map={"3":[0,1],"2":[0,-1],"5":[1,1],"4":[1,-1],"7":[2,1],"6":[2,-1],"9":[3,1],"8":[3,-1]};
+    if(map[k]){const [i,d]=map[k];p.d[i]=(p.d[i]+d+10)%10;p.last=i;}
+    else if(k==="11"){const code=p.d.join("");ui.pw=null;
+      if(p.change){st.pwd=code;log("Password changed");flash(DE()?"Passwort neu":"New password",DE()?"gespeichert":"stored");}
+      else if(code===st.pwd){st.pw=true;log("Password accepted – level 1");flash(DE()?"Passwort OK":"Password OK",DE()?"Modus-Tasten frei":"mode keys active");}
+      else{log("Wrong password");flash(DE()?"Passwort falsch":"Wrong password","");}}
+    else if(k==="1")ui.pw=null;
+    return;
+  }
+  if(ui.spEdit){
+    if(k==="5"||k==="4"){ui.spEdit.v=clamp(ui.spEdit.v+(k==="5"?1:-1),0,999);}
+    else if(k==="11"){st.ctrlSp=ui.spEdit.v;st.P[796]=ui.spEdit.v;ui.spEdit=null;log(`Controller setpoint 1 stored: ${st.ctrlSp}`);flash(DE()?"Sollwert":"Setpoint",DE()?"gespeichert":"stored");}
+    else if(k==="1"){ui.spEdit=null;}
+    return;
+  }
+  if(k==="1"){
+    if(st.seq==="ST"){log(`Reset (fault ${st.fault.code})`);st.fault=null;setSeq("AU");clearOverlays();return;}
+    if(st.crcStale&&["AU","ST"].includes(st.seq)){st.crc=crcCalc();st.crcStale=false;log("Reset: CRC checksum updated after parameter changes");flash("Reset","CRC "+st.crc);}
+    clearOverlays();st.disp=0;st.hand=false;return;
+  }
+  if(k==="13"||k==="14"){
+    if(!st.pw){flash(DE()?"Tasten gesperrt":"Mode keys locked",DE()?"Passwort 5+7+8":"password 5+7+8");return;}
+    const dir=k==="14"?1:-1,M=modes();
+    if(st.mode==="SPLO"&&dir<0&&st.cleared){st.f2count++;if(st.f2count>=2){st.restoreArm=1;flash(DE()?"Alte Kurve":"Restore previous",DE()?"zurueck? Taste 7":"curve? key 7",3000);return;}}
+    const i=M.indexOf(st.mode),j=clamp(i+dir,0,M.length-1);if(i===j)return;
+    if(st.mode==="EINS"&&M[j]==="AUTO"){
+      const ok=cv.ign&&cv.pts.length>=2;
+      if(!ok&&st.dirty){flash(DE()?"Kurve unvollst.":"Curve incomplete",DE()?"Zuendp.+2 Punkte":"ign.pt + 2 points",2200);return;}
+      st.mode="AUTO";if(st.dirty){st.dirty=false;flash(DE()?"   Speicher":"     Memory","",1600);log(`${st.fuel} curve saved (Memory): ignition + ${cv.pts.length} points`);}
+      if(st.seq==="EG")setSeq(st.flame?"GL":"AU");if(["EZ","EV"].includes(st.seq))setSeq("AU");
+      return;
+    }
+    if(M[j]==="SPLO"){st.cleared=false;st.f2count=0;}
+    st.mode=M[j];log(`Mode ${st.mode} (${modeName(st.mode)})`);clearOverlays();st.disp=0;
+    if(st.mode==="EINS"&&["GL","RG"].includes(st.seq)){setSeq("EG","set points");}
+    return;
+  }
+  if(k==="15"){if(st.mode==="PARM")return;st.disp=(st.disp+1)%dispList().length;return;}
+  if(k==="10"){
+    marquee(`${DE()?"Gesamt":"Total"} ${z6(hTot())} h   K1 ${z6(st.run1/3600)} h ${st.startsO} ${DE()?"Starts":"starts"}   K2 ${z6(st.run2/3600)} h ${st.startsG} ${DE()?"Starts":"starts"}`);return;}
+  if(st.mode==="PARM"){
+    const p=PDEF[ui.parI];
+    if(k==="7"||k==="6"){ui.parI=(ui.parI+(k==="7"?1:-1)+PDEF.length)%PDEF.length;syncParSel();return;}
+    const step={"9":1,"8":-1,"5":10,"4":-10,"3":100,"2":-100}[k];
+    if(step){
+      if(p.lv>1){flash(`P${p.n} level ${p.lv}`,DE()?"nur lesen":"view only");return;}
+      setParam(p.n,clamp(P(p.n)+step,p.min,p.max));return;}
+    return;
+  }
+  if(st.mode==="O2EI"){
+    if(k==="7")st.o2sp=clamp(+(st.o2sp+0.1).toFixed(1),0.5,9);
+    else if(k==="8")st.o2sp=clamp(+(st.o2sp-0.1).toFixed(1),0.5,9);
+    else if(k==="3")st.o2corr=clamp(st.o2corr+5,0,999);
+    else if(k==="2")st.o2corr=clamp(st.o2corr-5,0,999);
+    return;
+  }
+  if(k==="16"||k==="17"){
+    if(st.seq==="ST"&&st.page===0&&k==="16"&&st.fault){flash(`FR${d3(st.fault.fr)} ${st.fault.fuel}`,DE()?"eingefroren":"frozen values",2000);return;}
+    st.page=(st.page+(k==="16"?1:-1)+5)%5;clearOverlays();st.disp=0;return;}
+  if(k==="12"){st.hand=!st.hand;log(st.hand?"Manual (HA) on: keys 2/3 on the load value page set the firing rate":"Manual off");if(st.hand)st.page=1;return;}
+  if(st.restoreArm&&k==="7"){st.restoreArm=0;if(st.prev[st.fuel]){st.curves[st.fuel]=JSON.parse(JSON.stringify(st.prev[st.fuel]));st.cleared=false;log("Previous curve restored; range limits re-read at next pre-purge");flash(DE()?"Alte Kurve":"Previous curve",DE()?"wiederhergest.":"restored",1800);}return;}
+  if(k==="11"){
+    if(st.mode==="SPLO"){if(!st.cleared){st.prev[st.fuel]=JSON.parse(JSON.stringify(cv));st.curves[st.fuel]={ign:null,pts:[]};st.cleared=true;st.f2count=0;log(`${st.fuel} curve cleared`);flash(DE()?"   geloescht":"     cleared","",1400);}return;}
+    if(st.page===0){
+      if(st.seq==="ST"&&st.fault){const e=st.fault;marquee(`${e.code} ${e.text} (${DE()?"Betr.Std":"Op.h"} ${e.hours})`);}
+      else if(ui.histI>=0){const e=st.hist[ui.histI];marquee(`${ui.histI+1}->H${e.code} ${d3(e.fr)} ${d3(e.fr)} *** ${e.text} (${DE()?"Betr.Std":"Op.h"} ${e.hours})`);}
+      return;
+    }
+    if(settingMode()&&(st.page===3||st.page===2)&&["EZ","EG"].includes(st.seq)){
+      if(st.seq==="EZ"){
+        if(!st.askIgn){st.askIgn=true;}
+        else{st.askIgn=false;st.igConfirm=true;st._newIgn=true;log("Ignition confirmed");}
+        return;
+      }
+      const fr=Math.round(st.fr);const p={fr,pos:st.sp.map(v=>Math.round(v))};
+      const i=cv.pts.findIndex(x=>x.fr===fr);if(i>=0)cv.pts[i]=p;else{cv.pts.push(p);cv.pts.sort((a,b)=>a.fr-b.fr);}
+      st.dirty=true;log(`Point stored: FR ${fr} → ${p.pos.map((v,j)=>enabled()[j]?v:"-").join(" / ")}`);flash(DE()?"Punkt gespeich.":"Point stored",`FR ${d3(fr)}`,1000);return;
+    }
+    if(st.page===1&&!settingMode()){ui.corrShow=!ui.corrShow;return;}
+    if(st.page===2){ui.crcI=(ui.crcI+1)%crcLines().length;return;}
+    if(st.page===3){ui.serI=(ui.serI+1)%3;return;}
+    return;
+  }
+  if(st.seq==="EZ"&&st.askIgn&&k==="3"){st.askIgn=false;return;}
+  const n=+k;if(!(n>=2&&n<=9))return;
+  if(st.page===0&&st.seq!=="ST"&&(n===3||n===2)){if(!st.hist.length){flash(DE()?"Keine Stoerung":"No faults stored","");return;}ui.histI=clamp(ui.histI+(n===3?1:-1),-1,st.hist.length-1);ui.marq=null;return;}
+  if(st.page===4&&(n===3||n===2)){ui.din=(ui.din+(n===3?1:-1)+DIN.length)%DIN.length;return;}
+  if(st.page===1&&(n===3||n===2)){
+    if(settingMode()||st.hand){const a=accel();st.fr=clamp(Math.round(st.fr)+(n===3?1:-1)*a,0,999);
+      if(settingMode()&&st.seq==="EG"){const p=cv.pts.find(x=>x.fr===Math.round(st.fr));if(p)st.sp=p.pos.slice();}}
+    return;
+  }
+  if(settingMode()&&(st.page===2||st.page===3)&&["EZ","EG"].includes(st.seq)){
+    const ch=Math.floor((n-2)/2),up=n%2===1;if(!enabled()[ch]){flash(`K${ch+1} ${DE()?"nicht aktiv":"not active"}`,`curve set ${cset()}`,1000);return;}
+    st.sp[ch]=clamp(st.sp[ch]+(up?1:-1)*accel(),0,999);if(st.seq==="EZ")st.askIgn=false;
+  }
+}
+function combo(c){
+  if(c==="5,7,8"){if(st.pw){flash(DE()?"Passwort schon":"Password already","OK");return;}ui.pw={d:[0,0,0,0],last:0};return;}
+  if(c==="5,7,9"){if(!st.pw){flash(DE()?"Erst Passwort":"Enter password","first (5+7+8)");return;}if(st.mode!=="AUTO"&&st.mode!=="EINS"||st.page!==0){st.page=0;}ui.pw={d:[0,0,0,0],last:0,change:true};return;}
+  if(c==="6,9"){if(!ctrlOn()){flash("P790 = 0",DE()?"kein Regler":"no controller");return;}st.page=1;ui.spEdit={v:ctrlSp()};return;}
+  if(c==="7,8"){if(ui.spEdit){ui.spEdit=null;flash(DE()?"Abgebrochen":"Cancelled","");}return;}
+}
+function setParam(n,v){
+  const old=P(n);if(old===v)return;st.P[n]=v;st.crcStale=true;
+  log(`P${n} ${PBY[n].s}: ${old} → ${v}`);
+  if(n===796)st.ctrlSp=null;
+  if(n===833)log(v===0?"Display language German":v===1?"Display language English":"Display language "+v+" (simulator shows English)");
+  renderParRow(n);
+}
+
+/* ---------- LCD drawing ---------- */
+const $=id=>document.getElementById(id);
+function mkLCD(el){const c=[];for(let i=0;i<32;i++){const s=document.createElement("span");el.appendChild(s);c.push(s);}return c;}
+const cellsA=mkLCD($("lcd")),cellsB=mkLCD($("lcd2"));
+let lastHelp="";
+function drawLCD(){
+  const S=screen(),rows=[pad(S.l1,16),pad(S.l2,16)];
+  [cellsA,cellsB].forEach(cells=>{for(let r=0;r<2;r++)for(let c=0;c<16;c++){const el=cells[r*16+c],ch=rows[r][c];if(el.textContent!==ch)el.textContent=ch;
+    const inv=S.inv.some(([rr,a,b])=>rr===r&&c>=a&&c<b),bl=S.blink.some(([rr,a,b])=>rr===r&&c>=a&&c<b);const cl=(inv?"inv":"")+(bl?" bl":"");if(el.className!==cl)el.className=cl;}});
+  $("lcd").setAttribute("aria-label","Display: "+rows.join(" / "));
+  if($("dec1").textContent!==S.d1)$("dec1").textContent=S.d1;
+  if($("dec2").textContent!==S.d2)$("dec2").textContent=S.d2;
+  const kn=keysNow().map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join("");if(kn!==lastHelp){$("keysNow").innerHTML=kn;lastHelp=kn;}
+  $("faultLed").classList.toggle("on",st.seq==="ST");$("modeLed").classList.toggle("on",st.pw);
+  markMenu();
+}
+
+/* ---------- plant panel ---------- */
+function buildInj(){const box=$("inj");box.innerHTML="";INJ.forEach(([k,l,f])=>{const lb=document.createElement("label");lb.className="tg";lb.htmlFor="inj-"+k;lb.dataset.f=f;lb.innerHTML=`<input type="checkbox" id="inj-${k}"> <span>${l}</span><small>${f==="both"?"":f}</small>`;const i=lb.querySelector("input");i.checked=!!st.inj[k];i.addEventListener("change",e=>{st.inj[k]=e.target.checked;log(`${e.target.checked?"Injected":"Cleared"}: ${l}`);});box.appendChild(lb);});}
+function pill(t,s){return `<span class="pill ${s}">${t}</span>`;}
+function drawPanel(){
+  const V=st.valves,F=st.fuel,en=enabled();
+  $("phCode").textContent=st.seq;$("phName").textContent=(TXT_EN[st.seq]||"")+(st.sub?" · "+st.sub:"");
+  const fl=$("flame");fl.classList.toggle("on",st.flame);fl.classList.toggle("pilot",!st.flame&&st.pilot);
+  let io=pill("Mode "+st.mode,st.mode==="AUTO"?"on":"hot")+pill(F+" (curve set "+cset()+")","on")+pill("Fan",V.fan?"on":"")+pill("Transformer",V.tr?"hot":"")+pill("Ignition valve",V.ig?"hot":"");
+  io+=F==="Gas"?pill("Main gas 1",V.mg1?"hot":"")+pill("Main gas 2",V.mg2?"hot":""):pill("Oil valve",V.oil?"hot":"");
+  io+=pill("Air press.",V.fan?(st.inj.air?"bad":"on"):"")+pill("Flame",st.flame?"hot":st.pilot?"hot":"");
+  if(st.hand)io+=pill("HA manual","hot");if(ctrlOn())io+=pill(`Controller W${ctrlSp()} X${actUnits().toFixed(0)}`,st.ctrlOff?"hot":"on");
+  if(st.crcStale)io+=pill("CRC changed – reset","hot");
+  $("io").innerHTML=io;
+  $("bars").innerHTML=st.pos.map((v,i)=>`<div class="bar ${en[i]?"":"off"}"><span>K${i+1} ${FUNC[P(356+i)]||""}${i===1?" oil":i===2?" gas":""}</span><div class="track"><div class="fill" style="width:${v/999*100}%;${i===FUELCH[F]?"background:var(--hot)":""}"></div><div class="tgt" style="left:${st.sp[i]/999*100}%"></div></div><span class="v">${en[i]?Math.round(v):"—"}</span></div>`).join("")+`<div class="bar"><span>Firing rate</span><div class="track"><div class="fill" style="width:${st.fr/999*100}%;background:var(--ok)"></div></div><span class="v">${Math.round(st.fr)}</span></div>`;
+  const c=comb(),M=$("meters"),vd=$("verdict");
+  if(!c){M.innerHTML=["O₂|%","CO|ppm","Lambda λ|air ratio","Flue gas|°C","Efficiency|%","Firing|kW"].map(s=>{const[l,u]=s.split("|");return `<div class="m"><div class="l">${l}</div><div class="v">--</div><div class="u">${u}</div></div>`;}).join("");vd.className="verdict";vd.textContent=st.seq==="ST"?"Burner in fault. Read the code on the Status page, clear the cause, then press Reset.":"No main flame yet.";}
+  else{
+    const o2c=c.O2<2?"bad":c.O2<3?"warn":c.O2>7?"warn":"good",coc=c.CO>100?"bad":c.CO>50?"warn":"good";
+    const it=[["O₂",c.O2.toFixed(1),"%",o2c],["CO",c.CO.toFixed(0),"ppm",coc],["Lambda λ",c.lam.toFixed(2),"air ratio",""],["Flue gas",c.tA.toFixed(0),"°C",""],["Efficiency",c.eff.toFixed(1),"%",""],["Firing",c.kW.toFixed(0),`kW · ${c.pct.toFixed(0)} %`,""]];
+    if(F==="Oil")it.push(["Smoke no.",c.smoke.toFixed(1),"Bacharach",c.smoke>1?"bad":c.smoke>0.6?"warn":"good"]);
+    M.innerHTML=it.map(([l,v,u,cl])=>`<div class="m ${cl}"><div class="l">${l}</div><div class="v">${v}</div><div class="u">${u}</div></div>`).join("");
+    let cls="good",t="Good combustion: excess air in range and CO low.";
+    if(c.CO>100||(c.smoke!=null&&c.smoke>1)){cls="bad";t="Too little air. Raise channel 1 (key 3) or lower fuel.";}
+    else if(c.O2>7){cls="warn";t="Lots of excess air (O₂ above 7 %). Close air (key 2) or add fuel.";}
+    else if(c.CO>50){cls="warn";t="Close to the combustion limit: add a little air.";}
+    vd.className="verdict "+cls;vd.textContent=t;
+  }
+  $("supLbl").textContent=F==="Gas"?"Gas supply pressure":"Oil pump pressure";
+  document.querySelectorAll("#inj .tg").forEach(l=>l.classList.toggle("dim",l.dataset.f!=="both"&&l.dataset.f!==F));
+  const e=st.fault,box=$("alarmBox");
+  const ah=st.seq==="ST"&&e?(()=>{const kb=KB[e.code]||[e.text,""];return `<div class="alarm"><h3>Fault ${e.code}</h3><p><b>${kb[0]}</b></p><p>${kb[1]}</p><p>Clear the cause (untick the fault), then press the <b>Reset key (key 1)</b>.${P(836)>0&&RESTARTABLE.includes(e.code)?` Automatic restart is set (P836 = ${P(836)} s).`:""}</p></div>`;})():"";
+  if(box.innerHTML!==ah)box.innerHTML=ah;
+  $("log").innerHTML=st.log.slice(0,16).map(([t,m])=>`<li><span>${t}</span><span>${m}</span></li>`).join("");
+}
+
+/* ---------- menu map ---------- */
+const MENU=[
+ {g:"Operating modes (keys 13 / 14, middle of line 2)"},
+ {id:"m-AUTO",t:"AUTO",c:"automatic",lcd:["   Burner off","Status   AUTO K2"],p:"Normal running. The burner follows terminal 58 and the firing rate demand. Shown after power-on.",how:"From any mode: keys 13/14 until AUTO",go:{mode:"AUTO",page:0}},
+ {id:"m-PARM",t:"PARM",c:"parameter setting",lcd:["785 ZEIT VO  30","Param.   PARM K2"],p:"Read and change parameters. Only offered after the password. Changes are stored immediately; reset with the burner off afterwards to update the CRC.",how:"5+7+8 → code → Enter, then key 13 until PARM · 7/6 select · 9/8 ±1 · 5/4 ±10 · 3/2 ±100",go:{mode:"PARM"}},
+ {id:"m-O2EI",t:"O2EI",c:"O₂ trim setting",lcd:["O2 3.2 W3.0 C500","O2 trim  O2EI K2"],p:"O₂ setpoints and correction, only when an O₂ trim is fitted (tick “O₂ trim fitted” on the Burner & plant tab).",how:"Password, then 13 from AUTO · 7/8 O₂ setpoint · 2/3 correction",go:{mode:"O2EI"},need:"o2"},
+ {id:"m-EINS",t:"EINS",c:"setting · curve programming",lcd:["200 200 manual","load valuEINS K2"],p:"Commissioning: drive the channels by hand, set the ignition point and store up to 10 curve points. Leaving EINS to AUTO saves the curve (“Memory”). Your photo shows this mode.",how:"Password, then 14 from AUTO",go:{mode:"EINS",page:1}},
+ {id:"m-SPLO",t:"SPLO",c:"clear memory",lcd:["SL Clear memory","Status   SPLO K2"],p:"Clears the curve of the selected curve set (Enter). Key 13 twice then key 7 restores the previous curve.",how:"Password, then 14 twice from AUTO · Enter clears",go:{mode:"SPLO",page:0}},
+ {g:"Display pages (keys 17 / 16, start of line 2)"},
+ {id:"p-0",t:"Status",c:"operating state",lcd:["VO Pre-purge 12s","Status   AUTO K2"],p:"Two-letter state code and text: AU off · BE ready · VO pre-purge · ZU ignition · GL base load · (blank) control · NA post-purge · ST fault · HA manual · EI/EV/EZ/EG setting · SL clear memory. In fault: code, Enter = plain text. Not in fault: keys 3/2 = fault history.",how:"17/16 until “Status”",go:{mode:"AUTO",page:0}},
+ {id:"p-1",t:"load value",c:"firing rate",lcd:["527 600 auto","load valuAUTO K2"],p:"Internal firing rate, external demand, auto/manual. With the internal controller (P790 > 0): W setpoint, X actual. Enter = correction input value. In EINS or HAND: keys 2/3 set the firing rate.",how:"17/16 until “load valu”",go:{mode:"AUTO",page:1}},
+ {id:"p-2",t:"setpoint",c:"channel setpoints",lcd:["420 --- 650 700","setpoint AUTO K2"],p:"Setpoints of channels 1–4 in digit (--- = channel not used in this curve set). Enter = checksums CRC 0-2 and CRC 4, safety times, pre-purge time.",how:"17/16 until “setpoint”",go:{mode:"AUTO",page:2}},
+ {id:"p-3",t:"a.v. feedb.",c:"actual value feedback",lcd:["418 --- 649 701","a.v.feedbAUTO K2"],p:"Actual positions read back from the actuator potentiometers. In EINS this is where you set the ignition point and curve points. Enter = serial and key numbers.",how:"17/16 until “a.v.feedb”",go:{mode:"AUTO",page:3}},
+ {id:"p-4",t:"dig. inputs",c:"digital inputs",lcd:["58 Burner ON   1","dig.inputAUTO K2"],p:"State of each digital input (1 = signal). Keys 3/2 scroll: 58 burner on, 49 fuel, 56 control release, 50 setpoint 2, air pressure, safety chain, gas/oil pressure, flame.",how:"17/16 until “dig.input”",go:{mode:"AUTO",page:4}},
+ {g:"Value display (key 15 M) and other keys"},
+ {id:"d-flame",t:"M",c:"flame intensity",lcd:["Flame   78 %","Status   AUTO K2"],p:"Each press of M steps: normal → O₂ value (if fitted) → flame intensity → operating hours → normal.",how:"Key 15",go:{mode:"AUTO",page:0,disp:"flame"}},
+ {id:"d-hours",t:"10",c:"hour counter",lcd:["Total 001832 h","Status   AUTO K2"],p:"Running text: total hours, hours and starts on curve set 1 (oil) and curve set 2 (gas).",how:"Key 10",go:{mode:"AUTO",page:0,hours:1}},
+ {id:"d-hist",t:"3 / 2",c:"fault history",lcd:["1->H613   0 K2","Status   AUTO K2"],p:"Last 10 faults with firing rate and curve set. Enter shows the plain text and operating hours.",how:"Status page, not in fault: key 3",go:{mode:"AUTO",page:0,hist:1}},
+ {id:"d-crc",t:"Enter",c:"checksums",lcd:["CRC0-2   4F1A","setpoint AUTO K2"],p:"CRC-16 of levels 0–2 and 4, safety times oil/gas, pre-purge time. Recorded at commissioning to prove nothing has been changed.",how:"setpoint page → Enter (repeat for next)",go:{mode:"AUTO",page:2,crc:1}},
+ {id:"d-pw",t:"5 + 7 + 8",c:"password",lcd:["Code     0 0 0 0","keys 2-9 Enter"],p:"Enter the 4-digit password (0000 as delivered). The yellow lamp between keys 13 and 14 lights: mode keys active. 5 + 7 + 9 on the Status page sets a new one.",how:"Keys 5, 7, 8 together",go:{pw:1}},
+ {id:"d-sp",t:"6 + 9",c:"controller setpoint",lcd:["W 90 X 62 C","load valuAUTO K2"],p:"With the internal firing rate controller on (P790 = 1): change setpoint 1. Keys 5/4 change, Enter stores, 7 + 8 cancels.",how:"load value page, keys 6 and 9 together",go:{mode:"AUTO",page:1,sp:1}},
+ {id:"d-hand",t:"12",c:"manual (HAND)",lcd:["527 600 manual","load valuAUTO K2"],p:"Firing rate by hand with keys 2/3 on the load value page. Status shows HA. Press 12 again (or Reset) to return to automatic.",how:"Key 12",go:{mode:"AUTO",page:1,hand:1}},
+ {id:"d-reset",t:"1",c:"reset",lcd:["ST 613  FR  0","Status   AUTO K2"],p:"Resets a fault, leaves sub-displays, ends manual mode. With the burner off it also refreshes the CRC after parameter changes.",how:"Key 1",go:{mode:"AUTO",page:0}}
+];
+function buildMenu(){
+  $("menuMap").innerHTML=MENU.map(m=>m.g?`<h3 style="margin:14px 0 4px">${m.g}</h3>`:`<div class="mi" id="${m.id}"><h4><code>${m.t}</code>${m.c}</h4><p>${m.p}</p><div class="how">${m.how}</div><span class="lcdmini" aria-hidden="true">${pad(m.lcd[0],16)}\n${pad(m.lcd[1],16)}</span><button class="btn" data-go="${m.id}">Show on panel</button></div>`).join("");
+  $("menuMap").querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>goTo(MENU.find(m=>m.id===b.dataset.go))));
+}
+function goTo(m){
+  const g=m.go;clearOverlays();ui.pw=null;ui.spEdit=null;st.disp=0;
+  if(g.pw){ui.pw={d:[0,0,0,0],last:0};drawLCD();scrollPanel();return;}
+  if(m.need==="o2"&&!st.o2fit){st.o2fit=true;$("o2fit").checked=true;log("O₂ trim fitted (for the tour)");}
+  if(["PARM","EINS","SPLO","O2EI"].includes(g.mode)&&!st.pw){st.pw=true;log("Password entered automatically for the tour");}
+  if(g.mode&&g.mode!==st.mode){if(st.mode==="EINS"&&g.mode!=="EINS"&&st.dirty){st.dirty=false;}st.mode=g.mode;if(g.mode==="SPLO"){st.cleared=false;st.f2count=0;}if(g.mode==="EINS"&&["GL","RG"].includes(st.seq))setSeq("EG","set points");}
+  if(g.page!=null)st.page=g.page;
+  if(g.disp){st.disp=Math.max(0,dispList().indexOf(g.disp));}
+  if(g.hours)key("10");
+  if(g.hist){if(st.hist.length)ui.histI=0;}
+  if(g.crc)ui.crcI=0;
+  if(g.hand){st.hand=true;}
+  if(g.sp){if(!ctrlOn()){setParam(790,1);log("P790 set to 1 for the tour (constant controller)");}ui.spEdit={v:ctrlSp()};}
+  drawLCD();scrollPanel();
+}
+function scrollPanel(){if(window.innerWidth<1080)$("eta").scrollIntoView({behavior:"smooth",block:"start"});}
+function markMenu(){
+  let id=null;
+  if(ui.pw)id="d-pw";else if(ui.spEdit)id="d-sp";else if(ui.marq&&!st.fault)id=ui.histI>=0?"d-hist":"d-hours";
+  else if(st.mode!=="AUTO")id="m-"+st.mode;else if(st.disp)id=dispList()[st.disp]==="flame"?"d-flame":null;
+  else if(ui.crcI>=0)id="d-crc";else if(ui.histI>=0)id="d-hist";else if(st.hand&&st.page===1)id="d-hand";else id="p-"+st.page;
+  if(id===markMenu.last)return;markMenu.last=id;
+  document.querySelectorAll(".mi.here").forEach(e=>e.classList.remove("here"));if(id&&$(id))$(id).classList.add("here");
+}
+
+/* ---------- parameter list ---------- */
+const CATS=["All","Channels","Start-up, purge & safety","Firing rate controller","O2 trim","Serial interface","Display"];
+let pcat="All";
+function buildParams(){
+  $("pchips").innerHTML=CATS.map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===pcat}">${c}</button>`).join("");
+  $("pchips").querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{pcat=b.dataset.cat;$("pchips").querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===b));filterParams();}));
+  $("plist").innerHTML=PDEF.map((p,i)=>{
+    const lvTxt=p.lv<=1?`level ${p.lv}`:p.lv===2?"level 2":`level ${p.lv} · LAMTEC`;
+    const short=p.d.split(/(?<=[a-z0-9)%])\s+(?=[A-Z])/)[0];
+    return `<div class="pr" id="pr-${p.n}" data-i="${i}" data-cat="${p.c}"><span class="no">${p.n}</span><span class="tt">${short} <span class="st">${p.s}</span></span>
+      <span class="val"><input type="number" inputmode="numeric" id="pv-${p.n}" min="${p.min}" max="${p.max}" value="${P(p.n)}" aria-label="Value of parameter ${p.n}"><button class="btn" data-open="${i}">Open</button></span>
+      <span class="meta"><span class="lv ${p.lv===2?"l2":p.lv>2?"l3":""}">${lvTxt}</span> · range ${p.min}–${p.max} · factory ${p.df} <span class="chg" id="pc-${p.n}"></span></span>
+      <details><summary>Full description</summary><p>${p.d}</p></details></div>`;}).join("");
+  $("plist").querySelectorAll("input[type=number]").forEach(inp=>inp.addEventListener("change",()=>{
+    const n=+inp.id.slice(3),p=PBY[n];
+    if(!st.pw){inp.value=P(n);flash(DE()?"Erst Passwort":"Enter password","first (5+7+8)",2000);parNote("Enter the password first: press keys 5 + 7 + 8 together on the panel, then 0000 and Enter.",true);return;}
+    if(p.lv>1){inp.value=P(n);parNote(`P${n} is level ${p.lv}: it needs the service password on a real unit, so it is view-only here.`,true);return;}
+    let v=Math.round(+inp.value);if(!isFinite(v))v=P(n);v=clamp(v,p.min,p.max);inp.value=v;setParam(n,v);
+  }));
+  $("plist").querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{
+    if(!st.pw){st.pw=true;log("Password entered automatically to open the parameter");}
+    ui.parI=+b.dataset.open;st.mode="PARM";clearOverlays();st.disp=0;syncParSel();drawLCD();scrollPanel();}));
+  $("psearch").addEventListener("input",filterParams);
+  parNote();syncParSel();
+}
+function parNote(t,warn){const n=$("parNote");n.className="note"+(warn?" warn":"");n.textContent=t||`${PDEF.length} parameters from the ETAMATIC manual, with the simulator's current values. “Open” shows a parameter on the panel in PARM mode. Level 0–1 parameters can be changed after the password (0000); level 2 and above are view-only here, as they need the service password on a real unit. After changing parameters, press Reset with the burner off so the CRC checksum is updated.`;}
+function filterParams(){const q=$("psearch").value.trim().toLowerCase();document.querySelectorAll(".pr").forEach(r=>{const p=PDEF[+r.dataset.i];const hit=(!q||(p.n+" "+p.s+" "+p.d).toLowerCase().includes(q))&&(pcat==="All"||p.c===pcat);r.hidden=!hit;});}
+function renderParRow(n){const inp=$("pv-"+n);if(inp&&document.activeElement!==inp)inp.value=P(n);const c=$("pc-"+n);if(c)c.textContent=P(n)!==PBY[n].v?`· changed from ${PBY[n].v}`:"";}
+function syncParSel(){document.querySelectorAll(".pr.sel").forEach(e=>e.classList.remove("sel"));const r=$("pr-"+PDEF[ui.parI].n);if(r)r.classList.add("sel");}
+
+/* ---------- how-to table ---------- */
+const HOW=[
+ ["Password","Keys 5 + 7 + 8 together → set the 4 digits with 3/2, 5/4, 7/6, 9/8 → Enter (11). As delivered: 0000. Yellow lamp lights = mode keys 13/14 active."],
+ ["Change password","Password entered → Status page → keys 5 + 7 + 9 together → new digits → Enter."],
+ ["Change a parameter","Password → key 13 until PARM → keys 7/6 to the parameter → 9/8 (±1), 5/4 (±10), 3/2 (±100). Stored at once. Then back to AUTO, burner off, Reset (1) to update the CRC."],
+ ["Language","PARM → parameter 833: 0 German, 1 English (others in the list)."],
+ ["Pre-purge / post-purge time","PARM → P785 (pre-purge, s) and P758 (post-purge, s; 0 = none)."],
+ ["Pilot burner","PARM → P774 (oil) / P775 (gas): 0 = direct start, 1 = with pilot burner."],
+ ["Gas valve leak test","PARM → P772: 1 = on (runs during pre-purge), 0 = off. Level 2, view-only here."],
+ ["Clear memory","Password → key 14 twice (AUTO → EINS → SPLO, display SL) → Enter → “cleared”."],
+ ["Ignition point","EINS (key 14 from AUTO) → burner ON (term. 58) → after pre-purge status EZ → page a.v. feedb. (16) → keys 2–9 to the ignition position → Enter → “Really ignite?” → Enter."],
+ ["Curve points","Page load value → keys 2/3 to 200 (then 250, 300 … 999) → page a.v. feedb. → keys 2–9 → Enter = store. Watch O₂/CO on the analyser."],
+ ["Save the curve","Key 13 from EINS to AUTO → display “Memory”."],
+ ["Restore previous curve","After clearing (SPLO): key 13 twice → “Restore previous curve?” → key 7."],
+ ["Read a fault","Status page → code (ST xxx) → Enter = running plain text with hours → key 16 = values frozen at the fault → clear the cause → Reset (1)."],
+ ["Fault history","Status page, no fault → key 3 (older) / 2 (newer) → Enter = text and operating hours."],
+ ["Checksums (CRC)","setpoint page → Enter (repeat): CRC 0-2, CRC 4, safety times oil and gas, pre-purge time."],
+ ["Hours and starts","Key 10 → running text: total hours, hours and starts per curve set."],
+ ["Flame intensity / O₂","Key 15 M: normal → O₂ (if trim fitted) → flame % → hours."],
+ ["Manual firing rate","Key 12 → status HA → load value page → keys 2/3. Key 12 again or Reset to return to automatic."],
+ ["Controller setpoint","P790 = 1 → load value page → keys 6 + 9 together → 5/4 change → Enter store (7 + 8 cancels)."],
+ ["Digital inputs","Page dig. inputs → keys 3/2 scroll through 58, 49, 56, 50, air pressure, safety chain, gas/oil pressure, flame."]
+];
+function buildHow(){$("howTbl").innerHTML="<tr><th>Task</th><th>Keys</th></tr>"+HOW.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join("");}
+
+/* ---------- tabs ---------- */
+const tabs=[...document.querySelectorAll('[role="tab"]')];
+function showTab(id){tabs.forEach(t=>{const on=t.id===id;t.setAttribute("aria-selected",on);$(t.getAttribute("aria-controls")).hidden=!on;});try{localStorage.setItem("eta-tab",id);}catch(e){}}
+tabs.forEach(t=>t.addEventListener("click",()=>showTab(t.id)));
+try{const s=localStorage.getItem("eta-tab");if(s&&$(s))showTab(s);}catch(e){}
+
+/* ---------- wiring ---------- */
+const held=[];let heldT=0;
+const COMBOS=[["5","7","8"],["5","7","9"],["6","9"],["7","8"]];
+document.querySelectorAll(".eta .k").forEach(b=>b.addEventListener("click",()=>press(b.dataset.k)));
+function press(k){
+  const b=document.querySelector(`.eta [data-k="${k}"]`);if(b){b.classList.add("down");setTimeout(()=>b.classList.remove("down"),120);}
+  const now=performance.now();if(now-heldT>750)held.length=0;heldT=now;
+  if(!held.includes(k))held.push(k);
+  for(const c of COMBOS){if(c.every(x=>held.includes(x))&&held.length===c.length){
+    const cs=c.join(",");
+    // only fire a combination if the keys make sense together in this state
+    if(cs==="5,7,8"&&!st.pw&&!ui.pw||cs==="5,7,9"&&st.pw&&st.page===0&&st.mode!=="PARM"&&!ui.pw||cs==="6,9"&&st.page===1&&st.mode==="AUTO"&&!ui.spEdit||cs==="7,8"&&ui.spEdit){held.length=0;combo(cs);drawLCD();return;}
+  }}
+  key(k);drawLCD();
+}
+document.querySelectorAll("[data-combo]").forEach(b=>b.addEventListener("click",()=>{const ks=b.dataset.combo.split(",");ks.forEach(k=>{const e=document.querySelector(`.eta [data-k="${k}"]`);if(e){e.classList.add("held");setTimeout(()=>e.classList.remove("held"),500);}});combo(b.dataset.combo);drawLCD();}));
+document.addEventListener("keydown",e=>{
+  if(e.target.matches("input,select,textarea"))return;
+  const m={F1:"1",F2:"13",F3:"14",F4:"15",q:"1",w:"13",e:"14",r:"15",c:"10",C:"10",Enter:"11",ArrowRight:"16",ArrowLeft:"17",h:"12",H:"12"};
+  let k=m[e.key];if(!k&&/^[2-9]$/.test(e.key))k=e.key;
+  if(k){e.preventDefault();press(k);}
+});
+document.querySelectorAll("[data-speed]").forEach(b=>b.addEventListener("click",()=>{st.speed=+b.dataset.speed;document.querySelectorAll("[data-speed]").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));}));
+function sync(){$("t58").checked=st.t58;$("t49").checked=st.fuel==="Gas";$("t56").checked=st.t56;$("o2fit").checked=st.o2fit;$("demand").value=st.demand;$("demandV").textContent=st.demand+" %";$("supP").value=st.supP;$("supPV").textContent=st.supP+" %";PDEF.forEach(p=>renderParRow(p.n));}
+function restart(){fresh($("scenario").value);sync();buildInj();syncParSel();parNote();}
+$("resetSim").addEventListener("click",restart);
+$("scenario").addEventListener("change",restart);
+$("t58").addEventListener("change",e=>{st.t58=e.target.checked;log(`Terminal 58 burner ON = ${+st.t58}`);});
+$("t56").addEventListener("change",e=>{st.t56=e.target.checked;log(`Terminal 56 control release = ${+st.t56}`);});
+$("o2fit").addEventListener("change",e=>{st.o2fit=e.target.checked;if(!st.o2fit&&st.mode==="O2EI")st.mode="AUTO";st.disp=0;log(st.o2fit?"O₂ trim fitted: mode O2EI and the O₂ value display are available":"O₂ trim removed");});
+$("t49").addEventListener("change",e=>{const f=e.target.checked?"Gas":"Oil";if(!["AU","ST"].includes(st.seq)){e.target.checked=st.fuel==="Gas";flash(DE()?"Brennstoffwechs.":"Fuel change only",DE()?"nur Brenner aus":"with burner off");log("Fuel change refused: burner running");return;}st.fuel=f;st.cleared=false;log(`Terminal 49: ${f} (curve set ${cset()})`);});
+$("demand").addEventListener("input",e=>{st.demand=+e.target.value;$("demandV").textContent=st.demand+" %";});
+$("supP").addEventListener("input",e=>{st.supP=+e.target.value;$("supPV").textContent=st.supP+" %";});
+
+fresh("done");buildMenu();buildParams();buildHow();sync();buildInj();
+const plant=window.Plant(document.getElementById("plant"),{body:"#e3e6e9",bodyDark:"#8c969f",accent:"#24508f",label:"DREIZLER-TYPE",valveNames:["IG","MG1","MG2"]});
+function plantState(){
+  const V=st.valves,F=st.fuel,c=comb();let smoke=0;if(c){smoke=F==="Oil"?Math.max(0,(c.smoke-0.5)/3):Math.max(0,(c.CO-60)/500);}
+  return {fan:V.fan,ign:V.tr,pilot:st.pilot,flame:st.flame,frac:fuelFrac(F,st.pos[FUELCH[F]]),fuel:F,air:st.pos[0]/999,gasOpen:true,gasSw:st.supP>=75,
+    v:{a:V.ig,b:V.mg1,c:F==="Gas"?V.mg2:V.oil},pump:F==="Oil"&&V.fan&&["ZU","GL","RG","EG"].includes(st.seq),smoke,temp:st.X,
+    purge:["VO","EV","NA"].includes(st.seq),lam:c?c.lam:1.2,phase:`${st.seq} ${TXT_EN[st.seq]||""}`,sub:`${F} · ${st.mode}${st.sub?" · "+st.sub:""}`,cbox:`${st.seq} FR${Math.round(st.fr)}`};
+}
+let lastT=performance.now(),pT=0;
+function loop(now){const dt=Math.min(0.25,(now-lastT)/1000);lastT=now;let s=dt*st.speed;while(s>0){const h=Math.min(0.05,s);step(h);s-=h;}plant.update(plantState(),dt);drawLCD();pT+=dt;if(pT>0.2){pT=0;drawPanel();}requestAnimationFrame(loop);}
+drawLCD();drawPanel();requestAnimationFrame(loop);
+window.__sim={get st(){return st;},get ui(){return ui;},press,combo,goTo:id=>goTo(MENU.find(m=>m.id===id)),screen};
+})();
+</script>
+<style>p>a[href^="#"],li>a[href^="#"]{display:inline-block;padding:7px 3px;min-height:34px;box-sizing:border-box}.nudge,.k{min-height:34px}</style><script>(function(){var f=window.parent!==window;function go(){if(f){document.querySelectorAll("[data-fk-home]").forEach(function(e){e.remove()});return}if(!document.querySelector("[data-fk-home]"))document.body.insertAdjacentHTML("beforeend","<a data-fk-home href=\"../index.html\" aria-label=\"Home\" style=\"position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:99999;width:40px;height:40px;border-radius:50%;background:rgba(22,32,42,.72);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font:20px/1 system-ui;box-shadow:0 2px 8px rgba(0,0,0,.3)\">&#8962;</a>")}if(document.readyState==="complete")go();else window.addEventListener("load",go);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute("href").slice(1));var el=id&&document.getElementById(id);if(el){e.preventDefault();el.scrollIntoView({behavior:"smooth",block:"start"})}},true)})();</script></body></html>

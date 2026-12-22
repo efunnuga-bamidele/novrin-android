@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Electrical Toolkit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>:root{--a1:#b38500;--a2:#7d5c00;--a3:#fbf0cc;--d1:#e6b52e;--d2:#f5cf63;--d3:#3a2f0c}
+/* Field Kit shell: sticky instrument header + tab strip, card grid of calculators. Steel neutrals, one accent per tool. */
+:root{
+  --bg:#eceff2;--surf:#ffffff;--surf2:#f5f7f8;--ink:#141d26;--mut:#56636f;--line:#d2d9df;
+  --acc:var(--a1);--accInk:var(--a2);--accBg:var(--a3);
+  --ok:#256b2a;--okBg:#e1f1e2;--warn:#8a5d00;--warnBg:#fbefcf;--bad:#a8231b;--badBg:#fbe2df;
+  --fD:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --fB:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --fM:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e141a;--surf:#161f28;--surf2:#1c2731;--ink:#e5ebf0;--mut:#93a1ad;--line:#2b3946;
+  --acc:var(--d1);--accInk:var(--d2);--accBg:var(--d3);
+  --ok:#7fd087;--okBg:#183320;--warn:#f0c35a;--warnBg:#3a2e12;--bad:#ff8a80;--badBg:#3d1c1a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e141a;--surf:#161f28;--surf2:#1c2731;--ink:#e5ebf0;--mut:#93a1ad;--line:#2b3946;
+  --acc:var(--d1);--accInk:var(--d2);--accBg:var(--d3);
+  --ok:#7fd087;--okBg:#183320;--warn:#f0c35a;--warnBg:#3a2e12;--bad:#ff8a80;--badBg:#3d1c1a;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--fB);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surf)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surf);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;padding-block:12px 6px;max-width:1240px;margin:0 auto}
+.badge{width:40px;height:40px;border-radius:9px;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 15px/1 var(--fD);letter-spacing:.04em;flex:none}
+.brand h1{margin:0;font:700 24px/1.05 var(--fD);letter-spacing:.01em;text-wrap:balance}
+.brand p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.brand .sp{flex:1}
+.offl{font:600 11px/1 var(--fM);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:6px 9px;white-space:nowrap}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-block:6px 10px;max-width:1240px;margin:0 auto}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:none;font:600 15px/1 var(--fD);letter-spacing:.03em;text-transform:uppercase;padding:9px 13px;border-radius:8px;border:1px solid var(--line);background:var(--surf2);color:var(--mut);cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+nav.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding-block:16px 48px}
+.intro{color:var(--mut);margin:0 0 14px;max-width:70ch;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.grid.wide{grid-template-columns:1fr}
+.card{scroll-margin-top:140px;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;min-width:0}
+.card h2{margin:0 0 2px;font:700 19px/1.15 var(--fD);letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--acc);flex:none}
+.card .note{margin:0 0 10px;color:var(--mut);font-size:13px}
+.ins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-bottom:10px}
+.ins .full{grid-column:1/-1}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld label{font:600 12px/1.2 var(--fB);color:var(--mut);letter-spacing:.02em;text-transform:uppercase}
+.fld .in{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;background:var(--surf2);overflow:hidden}
+.fld .in:focus-within{border-color:var(--acc)}
+.fld input,.fld select,textarea{font:500 16px/1.2 var(--fM);color:var(--ink);background:transparent;border:0;padding:9px 9px;width:100%;min-width:0}
+.fld select{font-family:var(--fB);font-weight:500}
+.fld .u{font:500 12px/1 var(--fM);color:var(--mut);padding:0 9px;display:flex;align-items:center;border-left:1px solid var(--line);white-space:nowrap;background:var(--surf)}
+textarea{border:1px solid var(--line);border-radius:8px;background:var(--surf2);font-family:var(--fB);font-size:15px;resize:vertical}
+.res{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:2px}
+.r{display:flex;align-items:baseline;gap:10px;padding:4px 0}
+.r .k{flex:1;color:var(--mut);font-size:14px;min-width:0}
+.r .v{font:600 18px/1.1 var(--fM);font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.r .v small{font-size:12px;color:var(--mut);font-weight:500;margin-left:4px}
+.r.main .v{font-size:24px;color:var(--accInk)}
+.r.main .k{color:var(--ink);font-weight:600}
+.chip{font:700 11px/1 var(--fM);padding:4px 7px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.chip.ok{background:var(--okBg);color:var(--ok)}.chip.warn{background:var(--warnBg);color:var(--warn)}.chip.bad{background:var(--badBg);color:var(--bad)}.chip.info{background:var(--accBg);color:var(--accInk)}
+.msg{font-size:13px;padding:8px 10px;border-radius:8px;background:var(--surf2);color:var(--mut);margin-top:6px}
+.msg.ok{background:var(--okBg);color:var(--ok)}.msg.warn{background:var(--warnBg);color:var(--warn)}.msg.bad{background:var(--badBg);color:var(--bad)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 12px/1.2 var(--fB);text-transform:uppercase;letter-spacing:.04em;color:var(--mut);background:var(--surf2);position:sticky;top:0}
+td.n{font-family:var(--fM);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr.hit td{background:var(--accBg)}
+.search{width:100%;font:500 16px/1.2 var(--fB);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surf2);color:var(--ink);margin-bottom:6px}
+.btn{font:700 14px/1 var(--fD);letter-spacing:.05em;text-transform:uppercase;padding:11px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accInk);border-color:var(--line)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.sw{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.25);vertical-align:-3px;margin-right:6px}
+.foot{color:var(--mut);font-size:12px;margin-top:22px;border-top:1px solid var(--line);padding-top:12px;max-width:80ch}
+ul.tight{margin:4px 0;padding-left:20px}ul.tight li{margin:2px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv b{font-weight:600}
+@media (max-width:420px){.ins{grid-template-columns:1fr 1fr}.brand h1{font-size:21px}.offl{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head><body><script>
+/* Field Kit helpers */
+const T = (() => {
+  const T = {};
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  T.store = store;
+  T.$ = (s, r = document) => r.querySelector(s);
+  T.el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  T.esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  T.f = (x, dp) => {
+    if (typeof x === "string") return x;
+    if (x == null || !isFinite(x)) return "—";
+    if (dp == null) { const a = Math.abs(x); dp = a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : a === 0 ? 0 : 4; }
+    return x.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  };
+  T.lerp = (tbl, x, xi = 0) => { // tbl rows sorted by col xi; returns interpolated row
+    if (x <= tbl[0][xi]) return tbl[0].slice();
+    for (let i = 1; i < tbl.length; i++) if (x <= tbl[i][xi]) {
+      const a = tbl[i - 1], b = tbl[i], t = (x - a[xi]) / (b[xi] - a[xi]);
+      return a.map((v, j) => v + (b[j] - v) * t);
+    }
+    return tbl[tbl.length - 1].slice();
+  };
+  T.solve = (fn, target, lo, hi) => { let a = lo, b = hi; for (let i = 0; i < 80; i++) { const m = (a + b) / 2; if ((fn(m) - target) * (fn(a) - target) <= 0) b = m; else a = m; } return (a + b) / 2; };
+  T.copy = (text, btn) => {
+    const done = () => { if (btn) { const o = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = o, 1400); } };
+    const fall = () => { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) {} ta.remove(); };
+    try { navigator.clipboard.writeText(text).then(done, fall); } catch (e) { fall(); }
+  };
+
+  let KEY = "fk";
+  T.app = cfg => {
+    KEY = "fk-" + cfg.key;
+    const r = document.documentElement.style;
+    document.body.innerHTML = "";
+    const hd = T.el("header", "top");
+    hd.innerHTML = `<div class="wrap"><div class="brand"><div class="badge">${cfg.badge}</div><div><h1>${cfg.title}</h1><p>${cfg.sub}</p></div><span class="sp"></span><span class="offl">WORKS OFFLINE</span></div><nav class="tabs" role="tablist"></nav></div>`;
+    document.body.appendChild(hd);
+    const main = T.el("main", "wrap"); document.body.appendChild(main);
+    const nav = T.$("nav", hd), secs = {};
+    cfg.tabs.forEach((tb, i) => {
+      const b = T.el("button", null, tb.label); b.setAttribute("role", "tab"); b.dataset.id = tb.id; nav.appendChild(b);
+      const s = T.el("section"); s.hidden = true; s.id = "s-" + tb.id; main.appendChild(s);
+      if (tb.intro) s.appendChild(T.el("p", "intro", tb.intro));
+      const g = T.el("div", "grid" + (tb.wide ? " wide" : "")); s.appendChild(g);
+      secs[tb.id] = { s, g, tb, built: false, b };
+      b.onclick = () => { show(tb.id); try { history.replaceState(null, "", "#" + tb.id); } catch (e) { location.hash = tb.id; } };
+    });
+    const foot = T.el("p", "foot", cfg.foot || "Guide values for field use. Always check against the manufacturer's data, the site's documents and the current standard before you act on a result.");
+    main.appendChild(foot);
+    function show(id) {
+      if (!secs[id]) id = cfg.tabs[0].id;
+      for (const k in secs) { const x = secs[k]; x.s.hidden = k !== id; x.b.setAttribute("aria-selected", k === id); }
+      const x = secs[id]; if (!x.built) { x.built = true; x.tb.build(x.g, x.s); }
+      x.b.scrollIntoView({ block: "nearest", inline: "nearest" });
+      store.set(KEY + "-tab", id);
+      window.dispatchEvent(new CustomEvent("fk-show", { detail: id }));
+    }
+    window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+    show(location.hash.slice(1) || store.get(KEY + "-tab", cfg.tabs[0].id));
+  };
+
+  T.card = (parent, title, html, cls) => {
+    const c = T.el("div", "card" + (cls ? " " + cls : ""));
+    c.innerHTML = `<h2>${title}</h2>` + (html || "");
+    parent.appendChild(c); return c;
+  };
+
+  /* Declarative calculator.
+     ins: {id,l,u,v,opts:[[val,label]],step,type,full}
+     out(v, card) returns rows: [label, value, unit, dp, status, main] | {msg, st} | {html} */
+  T.calc = (parent, cfg) => {
+    const c = T.card(parent, cfg.t, cfg.note ? `<p class="note">${cfg.note}</p>` : "", cfg.cls);
+    const ins = T.el("div", "ins"); c.appendChild(ins);
+    const res = T.el("div", "res"); c.appendChild(res);
+    const saved = store.get(KEY + "-" + cfg.id, {});
+    const els = {};
+    cfg.ins.forEach(p => {
+      const f = T.el("div", "fld" + (p.full ? " full" : ""));
+      const iid = cfg.id + "-" + p.id;
+      f.innerHTML = `<label for="${iid}">${p.l}</label>`;
+      const box = T.el("div", "in");
+      let e;
+      if (p.opts) {
+        e = T.el("select"); p.opts.forEach(o => { const op = T.el("option", null, T.esc(Array.isArray(o) ? o[1] : o)); op.value = Array.isArray(o) ? o[0] : o; e.appendChild(op); });
+      } else { e = T.el("input"); e.type = p.type || "number"; if (!p.type) { e.inputMode = "decimal"; e.step = p.step || "any"; } }
+      e.id = iid;
+      const v0 = saved[p.id] != null ? saved[p.id] : p.v;
+      if (v0 != null) e.value = v0;
+      if (p.opts && e.selectedIndex < 0) e.selectedIndex = 0;
+      box.appendChild(e);
+      if (p.u) box.appendChild(T.el("span", "u", p.u));
+      f.appendChild(box); ins.appendChild(f); els[p.id] = e;
+      e.addEventListener("input", run); e.addEventListener("change", run);
+    });
+    function run() {
+      const v = {}, raw = {};
+      for (const k in els) { const e = els[k]; raw[k] = e.value; v[k] = e.tagName === "SELECT" || e.type === "text" ? e.value : parseFloat(e.value); }
+      store.set(KEY + "-" + cfg.id, raw);
+      let rows; try { rows = cfg.out(v, c, els) || []; } catch (err) { rows = [{ msg: "Check the inputs", st: "warn" }]; }
+      res.innerHTML = rows.map(row => {
+        if (!row) return "";
+        if (row.html) return row.html;
+        if (row.msg) return `<div class="msg ${row.st || ""}">${row.msg}</div>`;
+        const [k, val, u, dp, st, main] = row;
+        const chip = st ? `<span class="chip ${st[0]}">${st[1]}</span>` : "";
+        return `<div class="r${main ? " main" : ""}"><span class="k">${k}</span>${chip}<span class="v">${T.f(val, dp)}${u ? `<small>${u}</small>` : ""}</span></div>`;
+      }).join("");
+    }
+    run(); c.run = run; c.els = els; return c;
+  };
+
+  /* Searchable table: cols [label, cls], rows [[...]] */
+  T.table = (parent, cfg) => {
+    const c = T.card(parent, cfg.t, cfg.note ? `<p class="note">${cfg.note}</p>` : "", cfg.cls);
+    let q = "";
+    if (cfg.search !== false) {
+      const s = T.el("input", "search"); s.type = "search"; s.placeholder = cfg.ph || "Filter…"; s.id = "q-" + cfg.t.replace(/\W+/g, "");
+      s.setAttribute("aria-label", "Filter " + cfg.t);
+      s.oninput = () => { q = s.value.toLowerCase().trim(); draw(); }; c.appendChild(s);
+    }
+    const box = T.el("div", "tbl"); c.appendChild(box);
+    function draw() {
+      const rows = cfg.rows.filter(r => !q || r.join(" ").toLowerCase().includes(q));
+      box.innerHTML = `<table><thead><tr>${cfg.cols.map(x => `<th>${Array.isArray(x) ? x[0] : x}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td class="${Array.isArray(cfg.cols[i]) ? cfg.cols[i][1] : ""}">${v}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${cfg.cols.length}">No match</td></tr>`}</tbody></table>`;
+    }
+    draw(); return c;
+  };
+  return T;
+})();
+
+</script>
+<script>
+/* Electrical Toolkit */
+const CSA = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240];
+const R20 = { 1.5: 12.1, 2.5: 7.41, 4: 4.61, 6: 3.08, 10: 1.83, 16: 1.15, 25: 0.727, 35: 0.524, 50: 0.387, 70: 0.268, 95: 0.193, 120: 0.153, 150: 0.124, 185: 0.0991, 240: 0.0754 }; // Ω/km, BS EN 60228 class 2 max
+const SWA = { // BS 7671 Appendix 4, armoured multicore, reference method C (clipped direct), 30 °C ambient
+  pvc2: [21, 28, 38, 49, 67, 89, 118, 145, 175, 222, 269], pvc3: [18, 25, 33, 42, 58, 77, 102, 125, 151, 192, 231],
+  xl2: [27, 36, 49, 62, 85, 110, 146, 180, 219, 279, 338], xl3: [23, 31, 42, 53, 73, 94, 124, 154, 187, 238, 289]
+};
+const FLC = [[0.37, 1.1], [0.55, 1.5], [0.75, 1.9], [1.1, 2.6], [1.5, 3.5], [2.2, 4.9], [3, 6.5], [4, 8.5], [5.5, 11.5], [7.5, 15.5], [11, 22], [15, 29], [18.5, 35], [22, 42], [30, 57], [37, 69], [45, 84], [55, 100], [75, 135], [90, 160], [110, 195]];
+const pt = (t, R0) => { const A = 3.9083e-3, B = -5.775e-7, C = -4.183e-12; return R0 * (1 + A * t + B * t * t + (t < 0 ? C * (t - 100) * t ** 3 : 0)); };
+const ni = t => 1000 * (1 + 5.485e-3 * t + 6.65e-6 * t * t + 2.805e-11 * t ** 4 - 2e-17 * t ** 6);
+const tcK = t => { // mV, NIST ITS-90, 0..1372 °C (negative range uses simple slope)
+  if (t < 0) return t * 0.0395;
+  const c = [-1.7600413686e-2, 3.8921204975e-2, 1.8558770032e-5, -9.9457592874e-8, 3.1840945719e-10, -5.6072844889e-13, 5.6075059059e-16, -3.2020720003e-19, 9.7151147152e-23, -1.2104721275e-26];
+  let e = 0; c.forEach((k, i) => e += k * t ** i); return e + 0.118597600000 * Math.exp(-1.183432e-4 * (t - 126.9686) ** 2);
+};
+const tcJ = t => { // mV, NIST type J, -210..760 °C
+  const c = [0, 5.0381187815e-2, 3.0475836930e-5, -8.5681065720e-8, 1.3228195295e-10, -1.7052958337e-13, 2.0948090697e-16, -1.2538395336e-19, 1.5631725697e-23];
+  let e = 0; c.forEach((k, i) => e += k * t ** i); return e;
+};
+const COL = [["black", "#000", 0], ["brown", "#7b4a1e", 1], ["red", "#d0251b", 2], ["orange", "#f08a1c", 3], ["yellow", "#f2d21b", 4], ["green", "#2e9b3a", 5], ["blue", "#2463c9", 6], ["violet", "#7d3fb8", 7], ["grey", "#8a8a8a", 8], ["white", "#fff", 9], ["gold", "#c9a227", -1], ["silver", "#c0c0c0", -2]];
+
+T.app({
+  key: "elec", badge: "EL", title: "Electrical Toolkit", sub: "Ohm's law · power · motors · cables · sensors · testing",
+  tabs: [
+    {
+      id: "ohm", label: "Ohm & power", build: g => {
+        T.calc(g, {
+          id: "ohm", t: "Ohm's law", note: "Fill in any two values and leave the others blank.", ins: [
+            { id: "V", l: "Voltage V", u: "V", v: 230 }, { id: "I", l: "Current I", u: "A", v: "" }, { id: "R", l: "Resistance R", u: "Ω", v: 52.9 }, { id: "P", l: "Power P", u: "W", v: "" }
+          ], out: v => {
+            let { V, I, R, P } = v; const k = [V, I, R, P].filter(x => isFinite(x)).length;
+            if (k < 2) return [{ msg: "Enter two values." }];
+            if (isFinite(V) && isFinite(I)) { R = V / I; P = V * I; }
+            else if (isFinite(V) && isFinite(R)) { I = V / R; P = V * V / R; }
+            else if (isFinite(V) && isFinite(P)) { I = P / V; R = V * V / P; }
+            else if (isFinite(I) && isFinite(R)) { V = I * R; P = I * I * R; }
+            else if (isFinite(I) && isFinite(P)) { V = P / I; R = P / (I * I); }
+            else { V = Math.sqrt(P * R); I = Math.sqrt(P / R); }
+            return [["Voltage", V, "V"], ["Current", I, "A", null, null, 1], ["Resistance", R, "Ω"], ["Power", P, "W"]];
+          }
+        });
+        T.calc(g, {
+          id: "pw", t: "AC power (1-phase / 3-phase)", ins: [
+            { id: "ph", l: "Supply", opts: [["3", "3-phase"], ["1", "1-phase"]], v: "3" }, { id: "V", l: "Voltage (line)", u: "V", v: 400 }, { id: "I", l: "Current", u: "A", v: 32 }, { id: "pf", l: "Power factor", u: "cos φ", v: 0.85 }
+          ], out: v => {
+            const k = v.ph === "3" ? Math.sqrt(3) : 1, S = k * v.V * v.I / 1000, P = S * v.pf, Q = S * Math.sin(Math.acos(Math.min(1, v.pf)));
+            return [["Real power", P, "kW", 2, null, 1], ["Apparent power", S, "kVA", 2], ["Reactive power", Q, "kVAr", 2], v.ph === "3" ? ["Phase voltage (star)", v.V / Math.sqrt(3), "V", 0] : null];
+          }
+        });
+        T.calc(g, {
+          id: "pi", t: "Current from power", ins: [
+            { id: "ph", l: "Supply", opts: [["3", "3-phase"], ["1", "1-phase"]], v: "3" }, { id: "V", l: "Voltage", u: "V", v: 400 }, { id: "P", l: "Load", u: "kW", v: 15 }, { id: "pf", l: "Power factor", u: "", v: 0.9 }
+          ], out: v => { const k = v.ph === "3" ? Math.sqrt(3) : 1; return [["Current", v.P * 1000 / (k * v.V * v.pf), "A", 1, null, 1], ["Apparent power", v.P / v.pf, "kVA", 2]]; }
+        });
+        T.calc(g, {
+          id: "pfc", t: "Power factor correction", ins: [
+            { id: "P", l: "Real power", u: "kW", v: 100 }, { id: "p1", l: "PF now", u: "", v: 0.75 }, { id: "p2", l: "Target PF", u: "", v: 0.95 }
+          ], out: v => { const Q = v.P * (Math.tan(Math.acos(v.p1)) - Math.tan(Math.acos(v.p2))); return [["Capacitor bank", Q, "kVAr", 1, null, 1], ["kVA before", v.P / v.p1, "kVA", 1], ["kVA after", v.P / v.p2, "kVA", 1]]; }
+        });
+        T.calc(g, {
+          id: "sd", t: "Star & delta values", ins: [{ id: "V", l: "Line voltage", u: "V", v: 400 }, { id: "I", l: "Line current", u: "A", v: 20 }],
+          out: v => [["Star: phase voltage", v.V / Math.sqrt(3), "V", 0], ["Star: phase current", v.I, "A", 1], ["Delta: phase voltage", v.V, "V", 0], ["Delta: phase current", v.I / Math.sqrt(3), "A", 1]]
+        });
+      }
+    },
+    {
+      id: "motors", label: "Motors", build: g => {
+        T.calc(g, {
+          id: "flc", t: "Motor full-load current", ins: [
+            { id: "P", l: "Rated output", u: "kW", v: 7.5 }, { id: "V", l: "Voltage", u: "V", v: 400 }, { id: "ph", l: "Supply", opts: [["3", "3-phase"], ["1", "1-phase"]], v: "3" }, { id: "pf", l: "Power factor", u: "", v: 0.85 }, { id: "eta", l: "Efficiency", u: "%", v: 89 }
+          ], out: v => {
+            const k = v.ph === "3" ? Math.sqrt(3) : 1, I = v.P * 1000 / (k * v.V * v.pf * v.eta / 100);
+            return [["Full-load current", I, "A", 1, null, 1], ["DOL starting (6–8 ×)", `${T.f(I * 6, 0)}–${T.f(I * 8, 0)}`, "A"], ["Star-delta start (≈ 1/3 DOL)", `${T.f(I * 2, 0)}–${T.f(I * 2.7, 0)}`, "A"], ["Overload setting (≈ FLC)", I, "A", 1], { msg: "Always set the overload from the nameplate current, not a calculated value." }];
+          }
+        });
+        T.calc(g, {
+          id: "rpm", t: "Speed & slip", ins: [{ id: "f", l: "Supply frequency", u: "Hz", v: 50 }, { id: "p", l: "Poles", opts: ["2", "4", "6", "8"], v: "4" }, { id: "n", l: "Nameplate speed", u: "rpm", v: 1460 }],
+          out: v => { const ns = 120 * v.f / v.p; return [["Synchronous speed", ns, "rpm", 0], ["Slip", (ns - v.n) / ns * 100, "%", 2, null, 1]]; }
+        });
+        T.calc(g, {
+          id: "tq", t: "Motor torque", ins: [{ id: "P", l: "Power", u: "kW", v: 7.5 }, { id: "n", l: "Speed", u: "rpm", v: 1460 }],
+          out: v => [["Torque", 9550 * v.P / v.n, "N·m", 1, null, 1]]
+        });
+        T.table(g, { t: "Typical full-load current, 400 V 3-phase 4-pole", cols: [["kW", "n"], ["Amps", "n"], ["kW", "n"], ["Amps", "n"]], rows: FLC.slice(0, 11).map((r, i) => [r[0], r[1], FLC[i + 11] ? FLC[i + 11][0] : "", FLC[i + 11] ? FLC[i + 11][1] : ""]), search: false, note: "Typical values only. Read the nameplate." });
+        T.card(g, "Motor checks that find most faults", `<ul class="tight">
+<li><b>Winding resistance:</b> the three phases should be within about 2–3 % of each other.</li>
+<li><b>Insulation resistance:</b> 500 V test to earth on a 400 V motor. Above 100 MΩ is healthy, under 1 MΩ do not run it.</li>
+<li><b>Running current:</b> phase currents within about 5–10 %. Larger imbalance points to the supply, a winding, or a loose connection.</li>
+<li><b>Voltage imbalance:</b> 1 % voltage imbalance gives about 6–10 % current imbalance and extra heat.</li>
+<li><b>Rotation:</b> check direction on a bump-start before connecting fans and pumps.</li></ul>`);
+      }
+    },
+    {
+      id: "cables", label: "Cables & volt drop", intro: "Voltage drop from conductor resistance at operating temperature (BS EN 60228 resistances), and current ratings for armoured multicore cable clipped direct (BS 7671 Appendix 4, method C). Apply correction factors for grouping, ambient and insulation before you rely on a rating.",
+      build: g => {
+        T.calc(g, {
+          id: "vd", t: "Voltage drop", ins: [
+            { id: "ph", l: "Circuit", opts: [["3", "3-phase"], ["1", "1-phase"]], v: "3" }, { id: "V", l: "Nominal voltage", u: "V", v: 400 },
+            { id: "I", l: "Design current", u: "A", v: 32 }, { id: "L", l: "Cable length (one way)", u: "m", v: 60 },
+            { id: "a", l: "Conductor size", opts: CSA.map(x => [x, x + " mm²"]), v: "6" }, { id: "ins", l: "Insulation", opts: [["70", "PVC 70 °C"], ["90", "XLPE 90 °C"]], v: "70" },
+            { id: "lim", l: "Limit", opts: [["5", "5 % (power)"], ["3", "3 % (lighting)"]], v: "5", full: true }
+          ], out: v => {
+            const k = v.ph === "3" ? Math.sqrt(3) : 2, R = R20[v.a] * (1 + 0.00393 * (parseFloat(v.ins) - 20)) / 1000;
+            const dV = k * v.I * v.L * R, pc = dV / v.V * 100, lim = parseFloat(v.lim);
+            const best = CSA.find(a => k * v.I * v.L * R20[a] * (1 + 0.00393 * (parseFloat(v.ins) - 20)) / 1000 / v.V * 100 <= lim);
+            return [["Voltage drop", dV, "V", 2], ["As a percentage", pc, "%", 2, pc <= lim ? ["ok", "within limit"] : ["bad", "over limit"], 1], ["mV/A/m", k * R * 1000, "", 2], ["Smallest size within limit", best ? best + " mm²" : "> 240 mm²", ""],
+            { msg: "Above 16 mm² reactance adds a few percent. Use the BS 7671 mV/A/m tables for final design." }];
+          }
+        });
+        T.calc(g, {
+          id: "cr", t: "Cable current rating (SWA, clipped direct)", ins: [
+            { id: "ins", l: "Insulation", opts: [["pvc", "PVC 70 °C"], ["xl", "XLPE 90 °C"]], v: "xl" }, { id: "c", l: "Cores", opts: [["2", "2-core (1-phase)"], ["3", "3 or 4-core (3-phase)"]], v: "3" },
+            { id: "I", l: "Design current", u: "A", v: 63 }, { id: "ca", l: "Ambient factor Ca", u: "", v: 1 }, { id: "cg", l: "Grouping factor Cg", u: "", v: 1 }
+          ], out: v => {
+            const tb = SWA[v.ins + v.c], it = v.I / (v.ca * v.cg), i = tb.findIndex(x => x >= it);
+            return [["Tabulated current needed", it, "A", 1], ["Minimum size", i >= 0 ? CSA[i] + " mm²" : "> 95 mm²", "", null, null, 1], i >= 0 ? ["Rating of that size", tb[i], "A", 0] : null, { msg: "Then check voltage drop and earth fault loop impedance. Protective device In must sit between the design current and the corrected cable rating." }];
+          }
+        });
+        T.table(g, { t: "Armoured multicore ratings, method C (A)", search: false, cols: ["Size", ["PVC 2c", "n"], ["PVC 3/4c", "n"], ["XLPE 2c", "n"], ["XLPE 3/4c", "n"], ["R at 20 °C Ω/km", "n"]], rows: CSA.slice(0, 11).map((a, i) => [a + " mm²", SWA.pvc2[i], SWA.pvc3[i], SWA.xl2[i], SWA.xl3[i], R20[a]]), note: "Copper conductors, 30 °C ambient, no grouping. Check against BS 7671 Tables 4D4A / 4E4A." });
+      }
+    },
+    {
+      id: "sensors", label: "Sensors & signals", build: g => {
+        T.calc(g, {
+          id: "ma", t: "4–20 mA scaling", ins: [
+            { id: "ps", l: "Preset", opts: [["", "Custom range (use the two boxes below)"], ["0|25", "Boiler steam pressure, 0–25 bar"], ["0|100", "Boiler water level, 0–100 %"], ["50|7000", "Boiler conductivity, 50–7000 µS/cm"], ["0|16", "Pump suction pressure, 0–16 bar"], ["0|200", "Boiler temperature, 0–200 °C"], ["0|10", "Pressure transmitter, 0–10 bar"], ["0|1000", "Gas pressure, 0–1000 mbar"]], v: "", full: true },
+            { id: "lo", l: "Range low (4 mA)", u: "", v: 0 }, { id: "hi", l: "Range high (20 mA)", u: "", v: 16 }, { id: "ma", l: "Measured current", u: "mA", v: 12 }, { id: "pv", l: "…or process value", u: "", v: "" }
+          ], out: v => {
+            if (v.ps) { const [a, b] = v.ps.split("|").map(parseFloat); v.lo = a; v.hi = b; }
+            const pv = v.lo + (v.ma - 4) / 16 * (v.hi - v.lo), st = v.ma < 3.6 ? ["bad", "sensor fault (low)"] : v.ma > 21 ? ["bad", "sensor fault (high)"] : v.ma < 3.8 || v.ma > 20.5 ? ["warn", "out of range"] : ["ok", "healthy"];
+            const r = [["Process value", pv, "", 3, st, 1], ["Percent of span", (v.ma - 4) / 16 * 100, "%", 1]];
+            if (isFinite(v.pv)) r.push(["Current for that value", 4 + (v.pv - v.lo) / (v.hi - v.lo) * 16, "mA", 3]);
+            r.push({ msg: "NAMUR NE43: below 3.6 mA or above 21 mA means a failed loop or sensor." }); return r;
+          }
+        });
+        T.calc(g, {
+          id: "rtd", t: "RTD: temperature ↔ resistance", ins: [
+            { id: "ty", l: "Sensor", opts: [["100", "Pt100"], ["1000", "Pt1000"], ["ni", "Ni1000 (DIN 43760)"]], v: "100" }, { id: "t", l: "Temperature", u: "°C", v: 80 }, { id: "r", l: "…or measured resistance", u: "Ω", v: "" }
+          ], out: v => {
+            const f = v.ty === "ni" ? ni : t => pt(t, parseFloat(v.ty));
+            const r = [["Resistance at " + T.f(v.t, 1) + " °C", f(v.t), "Ω", 2, null, 1]];
+            if (isFinite(v.r)) r.push(["Temperature for " + T.f(v.r, 2) + " Ω", T.solve(f, v.r, -200, 850), "°C", 1, null, 1]);
+            r.push(["Resistance at 0 °C", f(0), "Ω", 2]);
+            r.push({ msg: "Measure with the sensor disconnected. Open circuit or near 0 Ω means a broken element or shorted lead." }); return r;
+          }
+        });
+        T.calc(g, {
+          id: "tc", t: "Thermocouple mV", note: "A meter reads the difference between the hot end and the cold junction (terminals). Add the cold-junction mV to the reading before converting.", ins: [
+            { id: "ty", l: "Type", opts: [["K", "Type K (green, UK/IEC)"], ["J", "Type J (black, IEC)"]], v: "K" }, { id: "mv", l: "Measured mV", u: "mV", v: 8.0 }, { id: "cj", l: "Terminal temperature", u: "°C", v: 20 }, { id: "t", l: "…or temperature to check", u: "°C", v: "" }
+          ], out: v => {
+            const f = v.ty === "K" ? tcK : tcJ, tot = v.mv + f(v.cj), t = T.solve(f, tot, -50, v.ty === "K" ? 1372 : 760);
+            const r = [["Hot-end temperature", t, "°C", 1, null, 1], ["Cold junction mV", f(v.cj), "mV", 3]];
+            if (isFinite(v.t)) r.push(["Meter should read at " + v.t + " °C", f(v.t) - f(v.cj), "mV", 3]);
+            return r;
+          }
+        });
+        T.calc(g, {
+          id: "ion", t: "Flame ionisation / UV current check", note: "Rough guide figures for Siemens-type controls. Your burner manual has the exact minimum.", ins: [{ id: "ty", l: "Sensor", opts: [["ion", "Ionisation probe"], ["uv", "UV cell (QRA type)"], ["qrb", "Photo cell (oil, QRB type)"]], v: "ion" }, { id: "i", l: "Measured", u: "µA", v: 6 }],
+          out: v => { const m = { ion: [1.5, 5], uv: [70, 200], qrb: [45, 100] }[v.ty]; return [["Signal", v.i, "µA", 1, v.i < m[0] ? ["bad", "too weak"] : v.i < m[1] ? ["warn", "marginal"] : ["ok", "good"], 1], ["Typical minimum", m[0], "µA", 0], { msg: "Weak signal: clean the probe or cell, check the earth/burner head, check probe position and the flame." }]; }
+        });
+      }
+    },
+    {
+      id: "parts", label: "Components", build: g => {
+        const c = T.card(g, "Resistor colour code", `<p class="note">Pick the bands from left to right.</p>`);
+        const ins = T.el("div", "ins"); c.appendChild(ins);
+        const bands = [["b1", "Band 1", COL.slice(0, 10), 1], ["b2", "Band 2", COL.slice(0, 10), 0], ["b3", "Band 3 (5-band only)", [["none", "", "—"]].concat(COL.slice(0, 10)), 0], ["m", "Multiplier", COL, 2], ["tol", "Tolerance", [["brown", "#7b4a1e", "±1 %"], ["red", "#d0251b", "±2 %"], ["gold", "#c9a227", "±5 %"], ["silver", "#c0c0c0", "±10 %"]], 2]];
+        const res = T.el("div", "res");
+        bands.forEach(([id, l, opts, d]) => { ins.insertAdjacentHTML("beforeend", `<div class="fld"><label for="rc-${id}">${l}</label><div class="in"><select id="rc-${id}">${opts.map((o, i) => `<option value="${i}"${i === d ? " selected" : ""}>${o[0] === "none" ? "— none —" : o[0] + (o[2] !== undefined && typeof o[2] === "string" ? " " + o[2] : "")}</option>`).join("")}</select></div></div>`); });
+        c.appendChild(res);
+        const run = () => {
+          const g_ = id => +T.$("#rc-" + id, c).value, d1 = COL[g_("b1")][2], d2 = COL[g_("b2")][2], b3 = g_("b3"), m = COL[g_("m")][2];
+          const digits = b3 === 0 ? d1 * 10 + d2 : d1 * 100 + d2 * 10 + COL[b3 - 1][2], R = digits * 10 ** m;
+          const fmt = R >= 1e6 ? T.f(R / 1e6, 2) + " MΩ" : R >= 1e3 ? T.f(R / 1e3, 2) + " kΩ" : T.f(R, 2) + " Ω";
+          const sw = [COL[g_("b1")], COL[g_("b2")]].concat(b3 ? [COL[b3 - 1]] : []).concat([COL[g_("m")]]).map(x => `<span class="sw" style="background:${x[1]}"></span>`).join("");
+          res.innerHTML = `<div class="r main"><span class="k">${sw}</span><span class="v">${fmt}</span></div><div class="r"><span class="k">Tolerance</span><span class="v">${bands[4][2][g_("tol")][2]}</span></div>`;
+        };
+        c.querySelectorAll("select").forEach(s => s.onchange = run); run();
+        T.calc(g, {
+          id: "cap", t: "Run capacitor check (in circuit)", note: "Measure the voltage across the capacitor and the current through it with a clamp meter while the motor runs.", ins: [
+            { id: "V", l: "Voltage across capacitor", u: "V", v: 340 }, { id: "I", l: "Current through capacitor", u: "A", v: 0.95 }, { id: "f", l: "Frequency", u: "Hz", v: 50 }, { id: "r", l: "Rated value", u: "µF", v: 10 }
+          ], out: v => { const C = v.I / (2 * Math.PI * v.f * v.V) * 1e6, d = (C - v.r) / v.r * 100; return [["Actual capacitance", C, "µF", 2, Math.abs(d) <= 6 ? ["ok", "good"] : Math.abs(d) <= 10 ? ["warn", "weak"] : ["bad", "replace"], 1], ["Difference from rated", d, "%", 1]]; }
+        });
+        T.calc(g, {
+          id: "ser", t: "Resistors in series / parallel", ins: [{ id: "a", l: "R1", u: "Ω", v: 1000 }, { id: "b", l: "R2", u: "Ω", v: 2200 }, { id: "c", l: "R3 (optional)", u: "Ω", v: "" }],
+          out: v => { const rs = [v.a, v.b, v.c].filter(x => isFinite(x) && x > 0); return [["Series", rs.reduce((s, x) => s + x, 0), "Ω"], ["Parallel", 1 / rs.reduce((s, x) => s + 1 / x, 0), "Ω", null, null, 1]]; }
+        });
+      }
+    },
+    {
+      id: "testing", label: "Test reference", build: g => {
+        T.table(g, { t: "Insulation resistance minimums (BS 7671 Table 6.1)", search: false, cols: ["Circuit voltage", ["Test voltage", "n"], ["Minimum", "n"]], rows: [["SELV / PELV", "250 V d.c.", "0.5 MΩ"], ["Up to 500 V (incl. 230/400 V)", "500 V d.c.", "1.0 MΩ"], ["Above 500 V", "1000 V d.c.", "1.0 MΩ"]], note: "Disconnect electronics (burner controls, VSDs, sensors) before a 500 V test." });
+        T.table(g, { t: "Cable core colours (UK)", search: false, cols: ["Conductor", "Current (since 2004)", "Old (pre-2004)"], rows: [["Line L1", `<span class="sw" style="background:#7b4a1e"></span>Brown`, `<span class="sw" style="background:#d0251b"></span>Red`], ["Line L2", `<span class="sw" style="background:#111"></span>Black`, `<span class="sw" style="background:#f2d21b"></span>Yellow`], ["Line L3", `<span class="sw" style="background:#8a8a8a"></span>Grey`, `<span class="sw" style="background:#2463c9"></span>Blue`], ["Neutral", `<span class="sw" style="background:#2463c9"></span>Blue`, `<span class="sw" style="background:#111"></span>Black`], ["Protective earth", `<span class="sw" style="background:linear-gradient(90deg,#2e9b3a 50%,#f2d21b 50%)"></span>Green/yellow`, `<span class="sw" style="background:linear-gradient(90deg,#2e9b3a 50%,#f2d21b 50%)"></span>Green/yellow`], ["Control 24 V d.c. (common)", "Dark blue (+) / dark blue-white (−)", "—"]], note: "Old blue was L3, new blue is neutral. Never assume on older installs: test." });
+        T.table(g, { t: "IP rating code", search: false, cols: ["Digit", "First (solids)", "Second (water)"], rows: [["0", "No protection", "No protection"], ["1", "> 50 mm (hand)", "Dripping water"], ["2", "> 12.5 mm (finger)", "Drips when tilted 15°"], ["3", "> 2.5 mm (tools)", "Spraying water"], ["4", "> 1 mm (wires)", "Splashing water"], ["5", "Dust protected", "Water jets"], ["6", "Dust tight", "Powerful jets"], ["7", "—", "Immersion to 1 m"], ["8", "—", "Continuous immersion"]] });
+        T.card(g, "Safe isolation (GS38 sequence)", `<ul class="tight"><li>Identify the circuit and get permission.</li><li>Prove your tester on a known live source or proving unit.</li><li>Isolate, lock off, tag, keep the key.</li><li>Test all combinations: L1-L2, L2-L3, L1-L3, each L-N, each L-E, N-E.</li><li>Prove the tester again on the known source.</li><li>Only then start work. Watch for back-feeds, capacitors and generators.</li></ul>`);
+        T.table(g, { t: "RCD trip times (BS EN 61008 / 61009)", search: false, cols: ["Test", "General type", "Type S (time-delay)"], rows: [["½ × IΔn", "Must not trip", "Must not trip"], ["1 × IΔn", "≤ 300 ms", "130–500 ms"], ["5 × IΔn", "≤ 40 ms", "50–150 ms"]] });
+      }
+    }
+  ]
+});
+
+</script>
+<style>p>a[href^="#"],li>a[href^="#"]{display:inline-block;padding:7px 3px;min-height:34px;box-sizing:border-box}.nudge,.k{min-height:34px}</style><script>(function(){var f=window.parent!==window;function go(){if(f){document.querySelectorAll("[data-fk-home]").forEach(function(e){e.remove()});return}if(!document.querySelector("[data-fk-home]"))document.body.insertAdjacentHTML("beforeend","<a data-fk-home href=\"../index.html\" aria-label=\"Home\" style=\"position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:99999;width:40px;height:40px;border-radius:50%;background:rgba(22,32,42,.72);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font:20px/1 system-ui;box-shadow:0 2px 8px rgba(0,0,0,.3)\">&#8962;</a>")}if(document.readyState==="complete")go();else window.addEventListener("load",go);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute("href").slice(1));var el=id&&document.getElementById(id);if(el){e.preventDefault();el.scrollIntoView({behavior:"smooth",block:"start"})}},true)})();</script></body></html>

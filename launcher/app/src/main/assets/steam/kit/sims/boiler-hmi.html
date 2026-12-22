@@ -1,0 +1,1349 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Boiler HMI Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+:root{
+  --bg:#e7eaee;--panel:#f8f9fb;--ink:#17202a;--muted:#5a6672;--line:#ccd4db;--accent:#1f6fb8;
+  --ok:#23824f;--ok-bg:#dff1e6;--warn:#a66f00;--warn-bg:#fbefd0;--crit:#b8322a;--crit-bg:#f8e0dd;--info:#2463a6;--info-bg:#e1ecf8;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151a;--panel:#182028;--ink:#e3e9ee;--muted:#93a2af;--line:#2c3742;--accent:#6aa8e8;
+  --ok:#5cc58b;--ok-bg:#163526;--warn:#e6b443;--warn-bg:#3a2d0c;--crit:#f07b70;--crit-bg:#3d1916;--info:#7ab3ef;--info-bg:#132b45;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10151a;--panel:#182028;--ink:#e3e9ee;--muted:#93a2af;--line:#2c3742;--accent:#6aa8e8;
+  --ok:#5cc58b;--ok-bg:#163526;--warn:#e6b443;--warn-bg:#3a2d0c;--crit:#f07b70;--crit-bg:#3d1916;--info:#7ab3ef;--info-bg:#132b45;color-scheme:dark}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.45 var(--f-body);padding:14px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px));overflow-x:hidden}
+*{box-sizing:border-box}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header.top{max-width:1500px;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+header.top h1{margin:0;font-size:1.22rem;text-wrap:balance}
+header.top h1 small{display:block;font-size:.78rem;font-weight:500;color:var(--muted)}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;padding:6px 10px;cursor:pointer;font-size:.85rem;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:.85rem;font-weight:600}
+.btn:hover{border-color:var(--muted)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.bad{border-color:var(--crit);color:var(--crit)}
+.app{max-width:1500px;margin:0 auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:1180px){.app{grid-template-columns:minmax(0,1fr) 400px}}
+.left,.right{min-width:0;display:grid;gap:14px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.card h2{font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:700}
+.card h3{font-size:.9rem;margin:10px 0 6px}
+
+/* ---------------- cabinet door with the HMI ---------------- */
+.door{background:linear-gradient(180deg,#d9dcdf,#cdd1d4);border-radius:12px;padding:14px 14px 18px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.door .lbl{display:block;width:fit-content;margin:0 auto 10px;background:#fbfbfb;color:#111;border:1px solid #d0d0d0;padding:5px 26px;font:800 14px/1 Arial,Helvetica,sans-serif;letter-spacing:.08em}
+.bezel{position:relative;margin:0 auto;max-width:1060px;background:linear-gradient(180deg,#2a2d31,#1b1d20);border-radius:12px;padding:2.6% 2.6% 4.2%;box-shadow:0 10px 26px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+.bezel .led{position:absolute;left:4%;bottom:1.6%;width:7px;height:7px;border-radius:50%;background:#3cff6a;box-shadow:0 0 6px #3cff6a}
+.scrwrap{position:relative;width:100%;aspect-ratio:1000/750;overflow:hidden;border-radius:3px;background:#03091b}
+.door:fullscreen{display:flex;flex-direction:column;justify-content:center;align-items:center;background:#1a1c1f;border-radius:0;padding:8px}
+.door:fullscreen .lbl,.door:fullscreen .doorrow{display:none}
+.door:fullscreen .bezel{width:min(100vw - 16px,(100vh - 16px) * 1.30);max-width:none}
+.door:-webkit-full-screen .bezel{width:min(100vw - 16px,(100vh - 16px) * 1.30);max-width:none}
+.doorrow{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center;margin-top:12px}
+.pb{display:flex;flex-direction:column;align-items:center;gap:4px;font:700 11px/1.1 Arial,sans-serif;color:#2a2f35;text-align:center;letter-spacing:.04em}
+.pb button{width:52px;height:52px;border-radius:50%;border:5px solid #9aa1a8;background:radial-gradient(circle at 40% 35%,#ff8a7a,#c8231a 60%,#8f150f);cursor:pointer;box-shadow:0 3px 0 #6c7177}
+.pb button.lit{box-shadow:0 0 16px 4px rgba(255,60,40,.85),0 3px 0 #6c7177;background:radial-gradient(circle at 40% 35%,#ffd0c8,#ff3b2b 55%,#c8231a)}
+.pb button:active{transform:translateY(2px)}
+.pb .lamp{width:30px;height:30px;border-radius:50%;border:4px solid #9aa1a8;background:#5b4a1d}
+.pb .lamp.on{background:#ffb81c;box-shadow:0 0 12px #ffb81c}
+
+/* ---------------- the HMI screen (1000 x 750 logical px, scaled) ---------------- */
+.hmi{position:absolute;left:0;top:0;width:1000px;height:750px;transform-origin:0 0;color:#fff;font-family:Arial,Helvetica,sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden;
+  background-color:#0b32a6;
+  background-image:linear-gradient(45deg,rgba(0,10,60,.22) 25%,transparent 25%,transparent 75%,rgba(0,10,60,.22) 75%),linear-gradient(45deg,rgba(0,10,60,.22) 25%,transparent 25%,transparent 75%,rgba(0,10,60,.22) 75%),radial-gradient(ellipse at 50% 45%,#1f64e6 0%,#0d38b0 55%,#061f6e 100%);
+  background-size:12px 12px,12px 12px,100% 100%;background-position:0 0,6px 6px,0 0}
+.hmi *{box-sizing:border-box}
+.hmi .bar{position:absolute;left:0;right:0;top:0;height:112px;background:linear-gradient(180deg,#02050e,#060d22)}
+.hmi .nav{position:absolute;left:10px;top:8px;display:flex;gap:2px}
+.hmi .nav button{width:76px;height:96px;border:0;background:transparent;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:6px;gap:4px;position:relative}
+.hmi .nav svg{width:56px;height:56px;filter:drop-shadow(0 0 5px #1d59ff)}
+.hmi .nav span{font-size:13px;letter-spacing:-.2px;text-shadow:0 0 3px #000}
+.hmi .nav button.on::after{content:"";position:absolute;left:14px;right:14px;bottom:4px;height:3px;background:#2e74ff;box-shadow:0 0 6px #2e74ff}
+.hmi .nav button.dim svg{opacity:.45}
+.hmi .sep{position:absolute;left:708px;top:14px;height:80px;border-left:3px dotted #2e74ff}
+.hmi .stat{position:absolute;left:722px;top:12px;right:8px;height:92px}
+.hmi .stat .ic{position:absolute;top:6px;display:flex;gap:6px}
+.hmi .stat svg{width:40px;height:40px}
+.hmi .stat .cnt{position:absolute;left:174px;top:4px;color:#ffd21f;font:700 13px Arial}
+.hmi .stat .clk{position:absolute;right:4px;top:4px;text-align:right;font:700 17px/1.25 Arial;color:#e8eefc}
+.hmi .stat .st{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 14px Arial;letter-spacing:1px;color:#fff;text-transform:uppercase}
+.hmi .ttl{position:absolute;left:28px;top:118px;font:700 40px/1 Arial;color:#e7ebf3;text-shadow:0 2px 2px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center}
+.hmi .ttl .q{width:32px;height:32px;border-radius:50%;background:#fff;color:#1f5ee8;font:700 24px/32px Arial;text-align:center;box-shadow:0 0 0 3px #1f5ee8 inset;cursor:pointer}
+.hmi .body{position:absolute;left:18px;right:18px;top:170px;height:440px}
+.hmi .dots{position:absolute;left:0;right:0;top:618px;display:flex;justify-content:center;gap:10px}
+.hmi .dots i{width:46px;height:18px;border-radius:10px;border:3px solid #e3e9f5;display:block;cursor:pointer}
+.hmi .dots i.on{background:#e3e9f5}
+.hmi .tiles{position:absolute;left:0;right:0;top:642px;height:108px;display:flex;align-items:center;justify-content:center;gap:14px}
+.hmi .arrow{width:46px;height:80px;border:0;background:transparent;cursor:pointer;padding:0}
+.hmi .arrow svg{width:100%;height:100%}
+.hmi .tile{width:118px;height:104px;position:relative;cursor:pointer;border:0;background:transparent;color:#fff;padding:0}
+.hmi .tile .fr{position:absolute;left:4px;right:4px;top:0;height:78px;border:3px solid #9de52e;box-shadow:inset 0 0 0 2px #284a10,0 0 6px rgba(157,229,46,.5);background:linear-gradient(180deg,#1f63d9,#0f3ea8);overflow:hidden}
+.hmi .tile.alm .fr{border-color:#ff3b2b;box-shadow:inset 0 0 0 2px #5a0c06,0 0 10px rgba(255,59,43,.8);animation:hblink 1s steps(1) infinite}
+.hmi .tile.grey .fr{border-color:#c7ccd6;box-shadow:inset 0 0 0 2px #3c4250}
+.hmi .tile.sel .fr{outline:3px solid #fff;outline-offset:2px}
+@keyframes hblink{50%{border-color:#ffd21f}}
+.hmi .tile .cn{position:absolute;left:4px;top:0;width:0;height:0;border-top:26px solid #c4d42a;border-right:26px solid transparent;z-index:2}
+.hmi .tile .cn b{position:absolute;left:2px;top:-25px;font:700 12px Arial;color:#152200}
+.hmi .tile .lb{position:absolute;left:-8px;right:-8px;bottom:0;text-align:center;font:700 15px/1 Arial;text-shadow:0 1px 2px #000;white-space:nowrap}
+.hmi .tile svg{width:100%;height:100%}
+.hmi .tile .tv{position:absolute;left:0;right:0;bottom:4px;text-align:center;font:700 15px Arial;text-shadow:0 1px 2px #000}
+/* panels */
+.hmi .pnl{position:absolute;border:3px solid #c9d6ea;border-radius:8px;box-shadow:0 0 0 1px #0a2370 inset,0 0 10px rgba(0,0,0,.3)}
+.hmi .stabs{position:absolute;left:0;top:0;width:200px}
+.hmi .stabs button{display:block;width:200px;height:72px;margin-bottom:6px;border:3px solid #c9d6ea;border-right:0;border-radius:14px 0 0 14px;background:transparent;color:#2f8cff;font:700 19px Arial;cursor:pointer;text-shadow:0 0 4px rgba(0,0,0,.4)}
+.hmi .stabs button.on{color:#fff;background:linear-gradient(90deg,rgba(0,0,0,.25),transparent)}
+.hmi .main{position:absolute;left:198px;right:0;top:0;bottom:0;border:3px solid #c9d6ea;border-radius:0 6px 6px 6px}
+.hmi .side{position:absolute;right:0;top:0;bottom:0;width:250px;border-left:3px solid #c9d6ea;padding:14px 12px;text-align:center}
+.hmi .tog{width:200px;height:44px;margin:0 auto 12px;border-radius:24px;border:3px solid #6fa0ff;background:linear-gradient(90deg,#1e4fc7 60%,#3b6bd8);display:flex;align-items:center;gap:8px;padding:0 10px;cursor:pointer;color:#fff;font:700 26px Arial;box-shadow:0 0 8px rgba(80,140,255,.6)}
+.hmi .tog i{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid #1d4ed0;display:block}
+.hmi .tog.man{background:linear-gradient(90deg,#3b6bd8,#c46a10 40%);border-color:#ffb24d}
+.hmi .tog.man i{order:-1}
+.hmi .sp{font:700 21px Arial;margin:6px 0}
+.hmi .box{display:inline-block;min-width:170px;border:3px solid #e8ecf3;padding:6px 10px;font:700 30px Arial;background:rgba(0,0,0,.12);cursor:pointer}
+.hmi .box.ro{cursor:default}
+.hmi .small{font:700 17px/1.35 Arial;color:#eef3ff}
+.hmi .grn{color:#56e05e}.hmi .red{color:#ff3b2b}.hmi .org{color:#ff9a1f}.hmi .yel{color:#ffd21f}.hmi .gry{color:#9aa6bd}
+.hmi .bigbtn{display:inline-block;padding:8px 26px;border:3px solid #e8ecf3;border-radius:6px;font:700 22px Arial;color:#fff;cursor:pointer;background:linear-gradient(180deg,#9be22c,#5aa012);text-shadow:0 1px 1px #000}
+.hmi .bigbtn.stop{background:linear-gradient(180deg,#ff6a5a,#c51f12)}
+.hmi .bigbtn.grey{background:linear-gradient(180deg,#8a95a8,#56607a)}
+.hmi .bigbtn.blue{background:linear-gradient(180deg,#4a86ff,#1d4ed0)}
+.hmi table.pt{width:100%;border-collapse:collapse;font:700 18px Arial}
+.hmi table.pt th{text-align:left;font:700 20px Arial;padding:6px 8px;border-bottom:3px solid #c9d6ea}
+.hmi table.pt td{padding:9px 8px;vertical-align:top}
+.hmi table.pt td.k{width:104px;text-align:right;white-space:nowrap}
+.hmi table.pt td.v{width:110px;text-align:center}
+.hmi table.pt td.v span{display:inline-block;min-width:88px;border:3px solid transparent;padding:2px 6px}
+.hmi table.pt td.v span.ed{border-color:#e8ecf3;cursor:pointer;background:rgba(0,0,0,.12)}
+.hmi table.pt td.c{font:700 16px/1.3 Arial}
+.hmi .scroll{position:absolute;right:6px;top:6px;bottom:6px;width:44px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.hmi .scroll button{width:44px;height:40px;border:0;background:transparent;cursor:pointer;padding:0}
+.hmi .scroll .pg{font:700 13px Arial;color:#cfe0ff;text-align:center;line-height:1.35}
+.hmi .scroll .pg b{font-size:19px;color:#fff}
+.hmi table.al{width:100%;border-collapse:collapse;font:700 15px Arial}
+.hmi table.al th{background:rgba(0,0,0,.35);text-align:left;padding:6px 8px;font-size:15px}
+.hmi table.al td{padding:6px 8px;border-bottom:1px solid rgba(201,214,234,.35)}
+.hmi table.al tr.act td{color:#ff5b4b}
+.hmi table.al tr.act.un td{animation:tblink 1s steps(1) infinite}
+.hmi table.al tr.ack td{color:#ffb24d}
+.hmi table.al tr.clr td{color:#c3cbe0}
+.hmi table.al tr.pre td{color:#ffd21f}
+.hmi table.al tr.sel td{background:rgba(255,255,255,.12)}
+@keyframes tblink{50%{color:#fff}}
+.hmi .foot{position:absolute;left:0;right:0;bottom:0;height:62px;display:flex;gap:12px;justify-content:center;align-items:center;border-top:3px solid #c9d6ea}
+.hmi .msg{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);min-width:420px;max-width:640px;padding:18px 22px;background:#0a1c55;border:3px solid #ffd21f;border-radius:8px;font:700 19px/1.4 Arial;text-align:center;z-index:30;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.hmi .kp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:360px;background:#0b1f5c;border:3px solid #c9d6ea;border-radius:10px;padding:14px;z-index:40;box-shadow:0 10px 40px rgba(0,0,0,.7)}
+.hmi .kp .t{font:700 18px Arial;margin-bottom:8px;text-align:center}
+.hmi .kp .d{background:#e9f0ff;color:#0a1c55;font:700 30px Arial;text-align:right;padding:6px 10px;border-radius:4px;margin-bottom:6px;min-height:46px}
+.hmi .kp .r{font:700 13px Arial;color:#b8c8ee;text-align:center;margin-bottom:8px}
+.hmi .kp .g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.hmi .kp .g button{height:52px;border:2px solid #c9d6ea;border-radius:6px;background:linear-gradient(180deg,#2c62d8,#173f9e);color:#fff;font:700 24px Arial;cursor:pointer}
+.hmi .kp .g button.ok{background:linear-gradient(180deg,#9be22c,#5aa012)}
+.hmi .kp .g button.no{background:linear-gradient(180deg,#ff6a5a,#c51f12)}
+.hmi .otg{display:inline-block;width:74px;height:30px;border-radius:16px;border:3px solid #c9d6ea;background:linear-gradient(90deg,#27408f,#6f8fdc);position:relative;cursor:pointer;flex:none;vertical-align:middle}
+.hmi .otg::before{content:"O";position:absolute;left:9px;top:3px;font:700 16px Arial;color:#fff}
+.hmi .otg::after{content:"";position:absolute;top:5px;left:28px;width:12px;height:12px;border-radius:50%;background:#1d4ed0;border:2px solid #9db7ff}
+.hmi .otg.on{background:linear-gradient(90deg,#2c8a2a,#7fdc6f)}.hmi .otg.on::before{content:"I"}.hmi .otg.on::after{left:48px;background:#fff}
+.hmi .rd{display:inline-block;width:24px;height:24px;border-radius:50%;border:3px solid #e8ecf3;margin-right:22px;position:relative;flex:none}
+.hmi .rd.on::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#9db7ff}
+.hmi svg text{font-family:Arial,Helvetica,sans-serif;font-weight:700}
+.hmi .ovl{position:absolute;inset:0;pointer-events:none;z-index:50}
+.hit-ring{position:absolute;border:5px solid #ffd21f;border-radius:10px;box-shadow:0 0 0 4px rgba(0,0,0,.45),0 0 22px 6px rgba(255,210,31,.85);animation:ring 1.1s ease-in-out infinite;pointer-events:none}
+@keyframes ring{50%{box-shadow:0 0 0 4px rgba(0,0,0,.45),0 0 4px 1px rgba(255,210,31,.4);transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.hit-ring,.hmi .tile.alm .fr,.hmi table.al tr.act.un td{animation:none}}
+
+/* ---------------- trainer side ---------------- */
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tabs button{border:1px solid transparent;border-bottom:0;background:transparent;padding:8px 12px;border-radius:8px 8px 0 0;cursor:pointer;font-weight:600;font-size:.88rem;color:var(--muted);margin-bottom:-1px}
+.tabs button[aria-selected="true"]{background:var(--panel);border-color:var(--line);color:var(--ink)}
+.pane[hidden]{display:none}
+.proc{display:grid;gap:6px}
+.proc button{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 11px;cursor:pointer}
+.proc button b{display:block;font-size:.92rem}
+.proc button span{display:block;font-size:.8rem;color:var(--muted)}
+.proc button:hover{border-color:var(--accent)}
+.steps{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:.88rem}
+.steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--line);font:600 .78rem var(--f-mono)}
+.steps li.done{color:var(--muted)}
+.steps li.done::before{content:"✓";background:var(--ok-bg);color:var(--ok)}
+.steps li.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:var(--info-bg)}
+.steps li.cur::before{background:var(--accent);color:#fff}
+.steps li small{display:block;color:var(--muted);margin-top:2px}
+.gbar{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.why{font-size:.84rem;padding:8px 10px;border-radius:8px;background:var(--info-bg);color:var(--info);margin:8px 0 0}
+.tg{display:flex;align-items:center;gap:10px;font-size:.88rem;padding:6px 8px;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+.tg input{width:18px;height:18px;flex:none;accent-color:var(--crit)}
+.tg small{margin-left:auto;color:var(--muted);font:500 .72rem var(--f-mono)}
+.tg.ok input{accent-color:var(--ok)}
+.terms{display:grid;gap:6px}
+label.row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:.88rem;margin:8px 0}
+label.row input[type=range]{grid-column:1 / -1;width:100%;accent-color:var(--accent)}
+label.row b{font:600 .85rem var(--f-mono)}
+.outs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.out{display:flex;gap:8px;align-items:center;font-size:.8rem;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.out i{width:14px;height:14px;border-radius:50%;background:var(--line);flex:none}
+.out.on i{background:#ff3b2b;box-shadow:0 0 8px #ff3b2b}
+.out.on.or i{background:#ffa21f;box-shadow:0 0 8px #ffa21f}
+.out small{display:block;color:var(--muted);font:500 .7rem var(--f-mono)}
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.m{border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.m .l{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.m .v{font:600 1.1rem/1.2 var(--f-mono)}
+.log{font:500 .76rem/1.5 var(--f-mono);max-height:220px;overflow:auto;margin:0;padding:0;list-style:none}
+.log li{display:flex;gap:8px;border-bottom:1px dashed var(--line);padding:3px 0}
+.log li span:first-child{color:var(--muted);flex:none}
+.note{font-size:.82rem;color:var(--muted);margin:8px 0 0}
+.foot{max-width:1500px;margin:16px auto 0;font-size:.78rem;color:var(--muted)}
+</style></head><body>
+<header class="top">
+  <h1>Boiler HMI Simulator <small>Training replica of the LOOS steam boiler touch screen (I.B.C. cabinet) with a live boiler, real alarm codes and step-by-step guides for remote support</small></h1>
+  <div class="ctrls">
+    <div class="seg" role="group" aria-label="Simulation speed"><button data-speed="1" aria-pressed="true">×1</button><button data-speed="5" aria-pressed="false">×5</button><button data-speed="20" aria-pressed="false">×20</button></div>
+    <select class="btn" id="prof" aria-label="Boiler"><option value="a">Boiler 1 · 9.5 bar (Water supply)</option><option value="b">Boiler 2 · 16 bar (Feed water)</option></select>
+    <select class="btn" id="scn" aria-label="Starting situation">
+      <option value="run">Boiler running (normal)</option>
+      <option value="cold">Boiler stopped, warm</option>
+      <option value="heat">Cold start: heating process</option>
+      <option value="feediso">Shutdown: feed water isolated</option>
+      <option value="v24">Fault: 24 V DC lost (many 0 mA alarms)</option>
+    </select>
+    <button class="btn" id="restart">Restart sim</button>
+    <button class="btn" id="fullBtn">Full screen</button>
+  </div>
+</header>
+<main class="app">
+  <section class="left">
+    <div class="door" aria-label="Cabinet door">
+      <span class="lbl">I.B.C.</span>
+      <div class="bezel"><div class="scrwrap" id="scrwrap"><div class="hmi" id="hmi"></div></div><span class="led"></span></div>
+      <div class="doorrow">
+        <div class="pb"><button id="genReset" aria-label="General reset push button" data-hit="door-reset"></button>GENERAL<br>RESET</div>
+        <div class="pb"><span class="lamp" id="phaseLamp"></span>PHASE<br>FAULT</div>
+      </div>
+    </div>
+  </section>
+  <section class="right">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tb-g" aria-controls="tp-g" aria-selected="true">Guides</button>
+      <button role="tab" id="tb-p" aria-controls="tp-p" aria-selected="false">Plant &amp; faults</button>
+      <button role="tab" id="tb-l" aria-controls="tp-l" aria-selected="false">Readings &amp; log</button>
+    </div>
+    <div class="pane" id="tp-g" role="tabpanel" aria-labelledby="tb-g">
+      <div class="card" id="guideCard">
+        <h2>Step-by-step guides</h2>
+        <div id="guideBody"></div>
+      </div>
+    </div>
+    <div class="pane" id="tp-p" role="tabpanel" aria-labelledby="tb-p" hidden>
+      <div class="card">
+        <h2>Site conditions</h2>
+        <label class="row" for="demand"><span>Steam demand from the site</span><b id="demandV"></b><input type="range" id="demand" min="0" max="16" step="0.5" value="4"></label>
+        <div class="terms">
+          <label class="tg ok"><input type="checkbox" id="feedValve" checked data-hit="plant-feedvalve"> Feed water isolation valve open <small>manual valve</small></label>
+          <label class="tg ok"><input type="checkbox" id="gasValve" checked> Gas supply valve open <small>site</small></label>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Breakers in the cabinet</h2>
+        <div class="terms">
+          <label class="tg ok"><input type="checkbox" id="qpa1" checked data-hit="plant-qpa1"> QPA1 feed pump breaker ON <small>sheet 1A</small></label>
+          <label class="tg ok"><input type="checkbox" id="qpa2" checked> QPA2 booster pump breaker ON <small>sheet 1A</small></label>
+          <label class="tg ok"><input type="checkbox" id="d02" checked data-hit="plant-d02"> D02 24 V DC breaker ON <small>sheet 2</small></label>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Inject a fault</h2>
+        <div class="terms" id="inj"></div>
+        <p class="note">Untick a fault to clear its cause, then reset (Alarms page Reset, or the GENERAL RESET push button on the door).</p>
+      </div>
+      <div class="card">
+        <h2>Outputs to the client (from your drawing)</h2>
+        <div class="outs" id="outs"></div>
+      </div>
+    </div>
+    <div class="pane" id="tp-l" role="tabpanel" aria-labelledby="tb-l" hidden>
+      <div class="card"><h2>Live readings</h2><div class="meters" id="meters"></div></div>
+      <div class="card"><h2>What the boiler is doing</h2><p id="explain" style="margin:0;font-size:.9rem"></p></div>
+      <div class="card"><h2>Simulator log</h2><ul class="log" id="log"></ul></div>
+    </div>
+  </section>
+</main>
+<p class="foot">Training simulator. Screen layout, the two boilers' setpoints, the parameter lists shown in your photos, the analog input scaling and the alarm codes are copied from the real HMI and drawing 16 M153-EL01; other parameter values, timings and the process model are illustrative. On real plant always follow the LOOS manual, the site's procedures and your company's permit rules. Not affiliated with LOOS or the HMI maker. Simulator login codes: Maintenance 1111, Expert 2222 (the real unit uses its own codes).</p>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const f1=v=>(+v).toFixed(1), f2=v=>(+v).toFixed(2), f0=v=>String(Math.round(v));
+
+/* =====================================================================
+   PARAMETERS  (WP1/WPH/WPL/BON1/BOFF1, WL and WC are from the real HMI;
+   the rest are illustrative training values)
+   ===================================================================== */
+const PAR={
+ pressure:{title:"Settings for the normal mode",list:[
+  {k:"WP1",v:9.5,min:9.0,max:10.0,lv:0,u:"Bar",c:"Pressure setpoing in normal operating mode (Bar)",lim:["WPL","WPH"]},
+  {k:"WPH",v:10.0,min:0,max:25,lv:2,u:"Bar",c:"Upper setpoint limit (Bar)"},
+  {k:"WPL",v:9.0,min:0,max:25,lv:2,u:"Bar",c:"Lower setpoint limit (Bar)"},
+  {k:"BON1",v:0.3,min:0.1,max:2,lv:1,u:"Bar",c:"Pressure deviation causing burner firing if WP1 setpoint selected (Bar)"},
+  {k:"BOFF1",v:0.3,min:0.1,max:2,lv:1,u:"Bar",c:"Pressure deviation causing burner shutdown if WP1 setpoint selected (Bar)"},
+  {k:"WP2",v:6.0,min:1,max:16,lv:1,u:"Bar",c:"Pressure setpoint in standby (low load) mode (Bar)"},
+  {k:"BON2",v:0.3,min:0.1,max:2,lv:1,u:"Bar",c:"Pressure deviation causing burner firing if WP2 setpoint selected (Bar)"},
+  {k:"BOFF2",v:0.3,min:0.1,max:2,lv:1,u:"Bar",c:"Pressure deviation causing burner shutdown if WP2 setpoint selected (Bar)"},
+  {k:"PSH",v:14.0,min:5,max:24,lv:2,u:"Bar",c:"High pressure: alarm and burner shutdown (Bar)"},
+  {k:"XP",v:1.5,min:0.2,max:5,lv:2,u:"Bar",c:"Pressure controller proportional band (Bar)"},
+  {k:"TI",v:90,min:5,max:900,lv:2,u:"s",c:"Pressure controller integral time (s)"},
+  {k:"LMIN",v:15,min:10,max:50,lv:2,u:"%",c:"Minimum burner load (%)"},
+  {k:"LMAX",v:100,min:30,max:100,lv:2,u:"%",c:"Maximum burner load (%)"},
+  {k:"HPL",v:10,min:5,max:40,lv:2,u:"%",c:"Heating process load (%)"},
+  {k:"TLL",v:60,min:0,max:600,lv:2,u:"s",c:"Low load maintenance time at the start of the heating process (Sec)"},
+  {k:"CRT",v:1.0,min:0.2,max:5,lv:2,u:"Bar",c:"Control release threshold: deviation below the setpoint that ends the heating process (Bar)"}]},
+ level:{title:"",list:[
+  {k:"WL",lb:"WL1",v:70.0,min:0,max:100,lv:0,dp:1,u:"%",c:"Water level setpoint (%)",lim:["WLL","WLH"]},
+  {k:"WLH",v:75.0,min:0,max:100,lv:2,dp:1,u:"%",c:"Upper setpoint limit (%)"},
+  {k:"WLL",v:47.0,min:0,max:100,lv:2,dp:1,u:"%",c:"Lower setpoint limit (%)"},
+  {k:"PON",v:5.0,min:0.5,max:30,lv:1,dp:2,u:"%",c:"Water level deviation causing water pumping activation (%)"},
+  {k:"TFDCF",v:120.0,min:0,max:900,lv:1,dp:1,u:"s",c:"Water pumping deactivation time delay triggered by the control valve close limit switch (Sec)"},
+  {k:"LSL",v:30.0,min:10,max:50,lv:2,dp:1,u:"%",c:"Low water level pre-alarm threshold (%)"},
+  {k:"LSLL",v:18.0,min:5,max:40,lv:2,dp:1,u:"%",c:"Very low water level: boiler shutdown threshold (%)"},
+  {k:"LSH",v:88.0,min:60,max:95,lv:2,dp:1,u:"%",c:"High water level: feed water pump stopped (%)"},
+  {k:"LSHH",v:95.0,min:80,max:99,lv:2,dp:1,u:"%",c:"Very high water level alarm threshold (%)"},
+  {k:"XPL",v:20,min:2,max:100,lv:2,u:"%",c:"Level controller proportional band (%)"},
+  {k:"TIL",v:60,min:5,max:900,lv:2,u:"s",c:"Level controller integral time (Sec)"},
+  {k:"SLD",v:0,min:0,max:1,lv:1,tog:1,u:"",c:"Enable/Disable sliding level setpoint during pressure rise"},
+  {k:"WLS",v:40.0,min:30,max:80,lv:1,dp:1,u:"%",c:"Start level of the sliding setpoint (%)"}]},
+ supply:{title:"",list:[
+  {k:"ANTBB",v:1,min:0,max:1,lv:1,tog:1,u:"",c:"Enable/Disable feed water suction pressure control"},
+  {k:"PXH",v:0.02,min:0.01,max:3,lv:1,dp:2,u:"Bar",c:"Pump start threshold in static operation (Bar)",lim:["PXHL","PXHH"]},
+  {k:"PXHH",v:3.00,min:0,max:16,lv:2,dp:2,u:"Bar",c:"Upper limit of PXH. (Bar)"},
+  {k:"PXHL",v:0.01,min:0,max:16,lv:2,dp:2,u:"Bar",c:"Lower limit of PXH (Bar)"},
+  {k:"NBRT",v:3,min:1,max:10,lv:1,dp:0,u:"",c:"Max. number of attempt for starting the feed pump"},
+  {k:"TNBRT",v:15,min:1,max:120,lv:1,dp:0,u:"s",c:"Time delay between attempts of pump start (Sec)."},
+  {k:"PMIN",v:30,min:10,max:60,lv:2,u:"%",c:"Minimum pump speed when running (%)"},
+  {k:"PMAX",v:100,min:50,max:100,lv:2,u:"%",c:"Maximum pump speed (%)"}]},
+ cond:{title:"",list:[
+  {k:"WC",v:4000,min:0,max:10000,lv:0,dp:0,u:"µS",c:"Conductivity setpoint (µS)",lim:["WCL","WCH"]},
+  {k:"WCH",v:10000,min:0,max:10000,lv:2,dp:0,u:"µS",c:"Upper setpoint limit (µS)"},
+  {k:"WCL",v:0,min:0,max:10000,lv:2,dp:0,u:"µS",c:"Lower setpoint limit (µS)"},
+  {k:"CSO",v:0,lv:9,dp:1,u:"µS",c:"Opening threshold (µS)"},
+  {k:"KCSO",v:1.20,min:1.01,max:2,lv:1,dp:2,u:"",c:"Coefficient of the opening threshold (%)"},
+  {k:"CSF",v:0,lv:9,dp:1,u:"µS",c:"Closing threshold (µS)"},
+  {k:"KCSF",v:0.90,min:0.5,max:0.99,lv:1,dp:2,u:"",c:"Coefficient of the closing threshold (%)"},
+  {k:"CSH",v:5500,min:1000,max:9000,lv:2,dp:0,u:"µS",c:"High conductivity pre-alarm threshold (µS)"},
+  {k:"CSHH",v:6500,min:1000,max:9500,lv:2,dp:0,u:"µS",c:"Very high conductivity: boiler shutdown threshold (µS)"},
+  {k:"TPM",v:10,min:1,max:120,lv:1,dp:0,u:"s",c:"Minimum purge valve opening time (Sec)"}]},
+ quality:{title:"Water quality monitoring",list:[
+  {k:"TQ",v:30,min:0,max:600,lv:1,u:"s",c:"Delay before the water quality pre-alarm (s)"}]},
+ fuel:{title:"Fuel settings",list:[
+  {k:"PGL",v:150,min:20,max:500,lv:2,u:"mbar",c:"Low gas pressure alarm at regulator outlet (mbar)"},
+  {k:"PGN",v:300,min:50,max:900,lv:2,u:"mbar",c:"Nominal gas pressure after the regulator (mbar)"}]},
+ burner:{title:"Burner settings",list:[
+  {k:"TVO",v:30,min:10,max:120,lv:2,u:"s",c:"Pre-purge time set on the ETAMATIC (s), shown for information"},
+  {k:"TNA",v:15,min:0,max:120,lv:2,u:"s",c:"Post-purge time (s)"}]},
+ lowload:{title:"Low load (keep warm) maintenance",list:[
+  {k:"LLE",v:1,min:0,max:1,lv:1,u:"",c:"Low load maintenance enabled in standby (1 = yes)"},
+  {k:"PSLDUM",v:0.3,min:0,max:2,lv:2,u:"Bar",c:"Low suction pressure: pump protection (Bar)"}]}
+};
+const PDEF={};Object.values(PAR).forEach(g=>g.list.forEach(p=>{PDEF[p.k]=p;}));
+let PV={};
+/* two real units photographed: 1 = 9.5 bar (screen 1), 2 = 16 bar with sliding level setpoint (screen 2) */
+const PROF={a:{name:"Boiler 1 · 9.5 bar",pm:16,pshh:14.5,feed:"Water supply",pv:{}},
+            b:{name:"Boiler 2 · 16 bar",pm:25,pshh:19.5,feed:"Feed water",pv:{WP1:16,WPH:17,WPL:10,BOFF1:0.2,PSH:18.5,WP2:10,WC:3700,WL:60,SLD:1,ANTBB:0,CSH:5200,CSHH:6200}}};
+const PM=()=>PROF[s.prof].pm;
+const P=k=>k==="CSO"?PV.WC*PV.KCSO:k==="CSF"?PV.WC*PV.KCSF:PV[k];
+
+/* =====================================================================
+   ALARMS  (codes with * are made up for the simulator; the rest are the
+   codes decoded from your HMI photos)
+   ===================================================================== */
+const AL={
+ CS1002:{t:"Safety STM - Fault: Low water level safety 1",sev:"F",g:"boiler",x:"Hard-wired low water limiter (Gestra NRS 1-50, electrode 1) has tripped. Electrode dry, or the limiter has lost its supply."},
+ CS1003:{t:"Safety STM - Fault: Low water level safety 2",sev:"F",g:"boiler",x:"Electrode 2 of the NRS 1-50. Same checks as safety 1."},
+ CS1004:{t:"Safety STM - Fault: High steam pressure safety",sev:"F",g:"boiler",inv:1,x:"Pressure switch PSHH1031 has opened the safety chain (BB1-BB3)."},
+ CS1006:{t:"Safety STM - Fault: Boiler safety 1",sev:"F",g:"boiler",x:"Safety relays KSA/KSB dropped out: the boiler safety chain is open."},
+ CS1012:{t:"Safety STM - Pre-alarm: High steam pressure safety untested for 30 days",sev:"P",g:"boiler",x:"Reminder that the PSHH test is due. Run it from the Safeties page."},
+ RN0219:{t:"Control: boiler water level - LSL",sev:"A",g:"boiler",x:"Level below the low level threshold LSL."},
+ RN0236:{t:"Control: boiler water level - LSLL",sev:"F",g:"boiler",x:"Level below LSLL: boiler shut down by the PLC."},
+ RN0240:{t:"Control: boiler water level - LSHH",sev:"A",g:"boiler",inv:1,x:"Very high water level. Risk of water carry-over into the steam line."},
+ PR0103:{t:"Control: boiler steam pressure - PSH",sev:"A",g:"boiler",inv:1,x:"High pressure threshold reached: burner switched off by the PLC."},
+ RC0221:{t:"Control: boiler conductivity - CSH",sev:"P",g:"boiler",inv:1,x:"High conductivity pre-alarm. Check the TDS purge."},
+ RC0236:{t:"Control: boiler conductivity - CSHH",sev:"F",g:"boiler",inv:1,x:"Very high conductivity: boiler shut down to protect against foaming and carry-over."},
+ LT0101:{t:"Meas. boiler water level - faulty measurement, signal out of range (0 mA)",sev:"F",g:"boiler",x:"No loop current from LT1041 (BA1-BA4). 24 V missing or loop open."},
+ PT0101:{t:"Meas. boiler steam pressure - faulty measurement (0 mA)",sev:"F",g:"boiler",x:"No loop current from PT1031 (BA5/BA6)."},
+ CT0101:{t:"Meas. boiler conductivity - faulty measurement (0 mA)",sev:"A",g:"boiler",x:"No loop current from the conductivity probe CT1051 (BA7-BA10)."},
+ PT1201:{t:"Meas. booster pump suction pressure - signal out of range (0 mA)",sev:"A",g:"boiler",x:"PT1033 (BA11/BA12)."},
+ PT5401:{t:"Meas. booster pump discharge pressure - signal out of range (0 mA)",sev:"A",g:"boiler",x:"PTRP (BA32/BA33)."},
+ TT8201:{t:"Meas. cabinet temperature - signal out of range (0 mA)",sev:"A",g:"boiler",x:"Sensor inside the cabinet: if it is also 0 mA the fault is in the cabinet (24 V)."},
+ TT6301:{t:"Meas. air temp. at fan outlet on burner 1 - signal out of range",sev:"A",g:"burner",x:"TTAC (BA26/BA27)."},
+ CR0701:{t:"Low load maintenance - faulty level measurement",sev:"P",g:"boiler",x:"Keep-warm function blocked because the level measurement is faulty."},
+ CR0201:{t:"Low load maintenance - faulty pressure measurement",sev:"P",g:"boiler",x:"Keep-warm function blocked because the pressure measurement is faulty."},
+ PA0613:{t:"Water supply - Alarm: Feed water pump disjunction",sev:"A",g:"boiler",x:"Motor circuit-breaker QPA1 has tripped (wire 105, I0.1.9)."},
+ PA0611:{t:"Water supply - Alarm: Feed water pump speed controller faulty",sev:"A",g:"boiler",x:"Inverter X1111 reports a fault (often because QPA1 removed its supply)."},
+ PA0612:{t:"Water supply - Alarm: Booster pump disjunction",sev:"A",g:"boiler",x:"Booster pump breaker QPA2 has tripped."},
+ PA0620:{t:"Water supply - Alarm: Feed water pump no flow (level not rising)",sev:"A",g:"boiler",inv:1,x:"Pump running at speed but the level keeps falling. Check isolation valves, strainer and non-return valve."},
+ ZA5405:{t:"Additional information - Fault: Gas pressure regulator faulty",sev:"A",g:"burner",x:"Gas regulator limit switch (RP26/RP27) or low regulator outlet pressure PT1035."},
+ SQ0101:{t:"Water quality monitoring - Pre-alarm: insufficient water quality",sev:"P",g:"boiler",x:"The water treatment contact (VAR7/VAR8) reports a fault."},
+ BU0101:{t:"Burner 1 - Fault: burner safety lockout (ETAMATIC)",sev:"F",g:"burner",inv:1,x:"The ETAMATIC has locked out (flame failure, gas pressure, air pressure...). Read the code on the ETAMATIC display."},
+ GD0101:{t:"Gas detection - Fault: threshold 2 reached in zone 1",sev:"F",g:"boiler",inv:1,x:"The gas detection unit has reached its second threshold: gas supply closed and boiler stopped. Ventilate, find the leak, do not reset until the area is safe."},
+ EL0024:{t:"Electrical - Fault: lack of voltage 24 VDC",sev:"F",g:"boiler",inv:1,x:"Relay M24 has dropped: the 24 V DC supply (AL1 / D02 / REP3) is missing."}
+};
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+let s,ui;
+function fresh(scn){
+  const prof=s?s.prof:(document.getElementById("prof")?document.getElementById("prof").value:"a");
+  PV={};Object.values(PDEF).forEach(p=>PV[p.k]=p.v);Object.assign(PV,PROF[prof].pv);
+  const sp=s?s.speed:1;
+  s={speed:sp,prof,opt:{prog:false,hm:"burner",ts:false,tsm:""},heat:null,vCmd:"stop",vcT:0,t:0,clock0:Date.now(),
+    P:9.0,L:77.9,C:630,Cfeed:165,q:2.6,load:16,flame:true,bst:"RG",bt:0,lockout:false,reached:false,
+    cmdRun:true,mode:"normal",ctrl:"local",
+    pAuto:true,pMan:30,integ:16,
+    lAuto:true,valve:0,lMan:40,li:30,
+    pumpAuto:true,pumpManRun:false,pumpManSpeed:60,pump:{run:false,speed:0},req:false,
+    cAuto:true,purge:false,purgeMan:false,purgeT:0,
+    demand:4,feedValve:true,gasValve:true,qpa1:true,qpa2:true,d02:true,steamValve:true,fuel:"gas",
+    suction:0.6,disch:1.48,lowNoFlowT:0,qualT:0,
+    inj:{},al:[],hist:[],horn:false,latchT:null,
+    login:0,units:"bar",bright:100,hpTest:false,lwTest:false,hpDays:31,
+    cnt:{bh:6123.4,bs:2214,ph:4871.2,bo:4790.6,purges:18432,steam:61873,gas:4.9e6},
+    tr:{t:[],P:[],L:[],load:[],C:[],pump:[],sp:[],lsp:[],wc:[]},trT:0,log:[]};
+  if(scn==="cold"){Object.assign(s,{cmdRun:false,flame:false,bst:"AU",load:0,q:0,P:8.4,L:72,integ:15});}
+  if(scn==="feediso"){Object.assign(s,{feedValve:false,P:9.2,L:10});}
+  if(scn==="v24"){s.d02=false;}
+  {const W=PV.WP1;if(scn==="run"||scn==="v24")s.P=W-0.5;if(scn==="cold")s.P=W-1.1;if(scn==="feediso")s.P=W-0.3;
+   if(scn==="heat")Object.assign(s,{P:3.4,L:77.1,C:1746,load:10,q:1.6,integ:15,heat:{st:2,t:60}});}
+  setTiles();
+  ui={setab:"hmi",aiPg:0,confirm:null,cur:{},page:"main",tilePg:0,sub:"dash",optab:"start",parOff:{},alSel:-1,alOff:0,hiOff:0,cuPens:{P:1,L:1,load:1,C:0,pump:0},cuWin:600,msg:null,kp:null,lastTile:"pressure",alSeen:false,help:null,
+      guide:null,gstep:0,built:"",dirty:true};
+  addHist("SYS","Simulator started"+(scn==="run"?" – boiler running in normal mode":""));
+  if(s.hpDays>=30)raise("CS1012",true);
+  if(scn==="feediso"){raise("RN0219");raise("RN0236");raise("CS1002");raise("CS1003");raise("CS1006");raise("BU0101");s.cmdRun=false;s.flame=false;s.bst="AU";s.load=0;s.q=0;s.latchT=s.t-147;ackAll(true);}
+  syncPlant();
+}
+function clockStr(off){const d=new Date(s.clock0+(s.t+(off||0))*1000);const z=n=>String(n).padStart(2,"0");return {t:`${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`,d:`${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()}`};}
+function addHist(code,text,kind){const c=clockStr();s.hist.unshift({d:c.d,t:c.t,code,text,kind:kind||"ev"});if(s.hist.length>300)s.hist.pop();log(`${code} ${text}`);}
+function log(m){const c=clockStr();s.log.unshift([c.t,m]);if(s.log.length>120)s.log.pop();}
+
+/* ---------- alarm instances ---------- */
+function inst(code){return s.al.find(a=>a.code===code);}
+function raise(code,silent){
+  let a=inst(code);
+  if(a&&a.active)return;
+  if(!a){const c=clockStr();a={code,d:c.d,t:c.t,active:true,acked:false,latched:AL[code].sev==="F"};s.al.unshift(a);}
+  else{a.active=true;a.acked=false;}
+  addHist(code,AL[code].t,"al");
+  if(!silent&&AL[code].sev!=="P")s.horn=true;
+  if(AL[code].sev==="F"){if(s.latchT==null)s.latchT=s.t;}
+}
+function clear(code){const a=inst(code);if(!a||!a.active)return;if(a.latched)return;a.active=false;addHist(code,"Cleared: "+AL[code].t,"clr");tidy();}
+function tidy(){s.al=s.al.filter(a=>a.active||!a.acked);}
+function ackAll(silent){s.al.forEach(a=>a.acked=true);s.horn=false;tidy();if(!silent)addHist("OP","Alarms acknowledged");}
+function latchedF(){return s.al.filter(a=>a.latched&&a.active);}
+function anyTrip(){return latchedF().length>0;}
+function burnerFault(){return s.al.some(a=>a.active&&AL[a.code].g==="burner"&&AL[a.code].sev==="F");}
+function boilerFault(){return s.al.some(a=>a.active&&AL[a.code].g==="boiler"&&AL[a.code].sev==="F");}
+function doReset(src){
+  const still=[];
+  if(s.lockout&&!s.inj.flame&&s.gasValve&&!s.inj.gasreg){s.lockout=false;s.bst="AU";}
+  latchedF().forEach(a=>{if(cond[a.code]&&cond[a.code]())still.push(a.code);else{a.latched=false;a.active=false;addHist(a.code,"Reset: "+AL[a.code].t,"clr");}});
+  ackAll(true);tidy();
+  if(!anyTrip())s.latchT=null;
+  addHist("OP",`Reset (${src})`);
+  if(still.length){showMsg(`Reset refused – the cause is still present:<br>${still.map(c=>`<span class="yel">${c}</span> ${AL[c].t}`).join("<br>")}`);}
+  else showMsg("Reset done. Faults cleared."+(s.cmdRun?"":"<br>Go to Operation → Start/Stop and press START."),2200);
+}
+
+/* conditions for each alarm (true = fault present) */
+const v24=()=>!s.d02||s.inj.v24;
+const cond={
+  CS1002:()=>v24()||s.L<12||s.inj.nrs,
+  CS1003:()=>v24()||s.L<12||s.inj.nrs,
+  CS1004:()=>s.P>=PROF[s.prof].pshh,
+  CS1006:()=>cond.CS1002()||cond.CS1004(),
+  CS1012:()=>s.hpDays>=30,
+  RN0219:()=>!ltBad()&&s.L<P("LSL"),
+  RN0236:()=>!ltBad()&&s.L<P("LSLL")&&!s.lwTest,
+  RN0240:()=>!ltBad()&&s.L>P("LSHH"),
+  PR0103:()=>!ptBad()&&s.P>=P("PSH")&&!s.hpTest,
+  RC0221:()=>!ctBad()&&s.C>P("CSH"),
+  RC0236:()=>!ctBad()&&s.C>P("CSHH"),
+  LT0101:()=>ltBad(),PT0101:()=>ptBad(),CT0101:()=>ctBad(),
+  PT1201:()=>v24(),PT5401:()=>v24(),TT8201:()=>v24(),TT6301:()=>v24(),
+  CR0701:()=>ltBad(),CR0201:()=>ptBad(),
+  PA0613:()=>!s.qpa1,PA0611:()=>!s.qpa1||v24(),PA0612:()=>!s.qpa2,
+  PA0620:()=>s.lowNoFlowT>40,
+  ZA5405:()=>s.inj.gasreg||!s.gasValve,
+  SQ0101:()=>s.qualT>P("TQ"),
+  BU0101:()=>s.lockout,
+  GD0101:()=>!!s.inj.gasdet,
+  EL0024:()=>v24()
+};
+function ltBad(){return v24()||s.inj.lt;}
+function ptBad(){return v24()||s.inj.pt;}
+function ctBad(){return v24()||s.inj.ct;}
+function evalAlarms(){
+  for(const k in cond){const on=cond[k]();const a=inst(k);
+    if(on&&!(a&&a.active))raise(k);
+    else if(!on&&a&&a.active&&!a.latched)clear(k);}
+}
+
+/* =====================================================================
+   PROCESS MODEL
+   ===================================================================== */
+function sp(){return s.mode==="standby"?P("WP2"):P("WP1");}
+function bon(){return s.mode==="standby"?P("BON2"):P("BON1");}
+function boff(){return s.mode==="standby"?P("BOFF2"):P("BOFF1");}
+function levelSp(){s.sliding=P("SLD")===1&&!ptBad()&&s.P<sp()-0.5;if(s.sliding)return P("WLS")+(P("WL")-P("WLS"))*clamp((s.P-sp()/2)/(sp()/2-0.5),0,1);return P("WL");}
+function Tsat(){return 100*Math.pow(Math.max(0,s.P)+1,0.25)-(s.flame?0:8)-Math.max(0,60-s.P*30);}
+function step(dt){
+  s.t+=dt;
+  const trip=anyTrip();
+  /* safety chain & trips stop the burner and drop the start command */
+  if(trip&&s.cmdRun){s.cmdRun=false;addHist("SYS","Boiler shutdown on fault");}
+  /* ---- burner (simplified ETAMATIC sequence) ---- */
+  const gasOK=s.gasValve&&!s.inj.gasreg;
+  if(!ptBad()){
+    if(!s.reached&&s.P>=sp()+boff())s.reached=true;
+    else if(s.reached&&s.P<=sp()-bon())s.reached=false;
+  }
+  if(s.hpTest)s.reached=false;
+  const want=s.cmdRun&&!trip&&!s.lockout&&!s.reached&&!(s.P>=P("PSH")&&!s.hpTest);
+  s.bt+=dt;
+  const go=st=>{s.bst=st;s.bt=0;};
+  switch(s.bst){
+    case "AU":s.flame=false;s.load=0;s.heat=null;if(want){go("VO");s.cnt.bs++;addHist("BRN","Burner start: pre-purge");}break;
+    case "VO":s.load=0;if(!want){go("AU");break;}if(s.bt>=P("TVO"))go("ZU");break;
+    case "ZU":s.load=P("LMIN");
+      if(s.bt>=3&&!s.flame){if(s.inj.flame||!gasOK){fault("ign");break;}s.flame=true;}
+      if(s.bt>=8)go("GL");break;
+    case "GL":s.load=P("LMIN");if(!want){go("NA");s.flame=false;break;}if(s.bt>=10){go("RG");s.integ=P("LMIN");
+        if(s.P<0.8*sp()&&!s.hpTest){s.heat={st:1,t:0};addHist("BRN","Heating process started (boiler cold): pressure controller disabled");}else addHist("BRN","Burner in modulation");}break;
+    case "RG":{
+      if(!want){go("NA");s.flame=false;addHist("BRN",s.reached?"Pressure reached: burner off (BOFF)":"Burner stop");break;}
+      if(s.inj.flame||!gasOK){fault("run");break;}
+      let L;
+      if(s.hpTest)L=100;
+      else if(s.heat){const h=s.heat;h.t+=dt;
+        if(h.st===1){L=P("HPL");if(h.t>=P("TLL"))h.st=2;}
+        else if(h.st===2){L=P("HPL");if(s.P>=sp()/2){h.st=3;addHist("BRN","50 % of the pressure setpoint reached");}}
+        else{L=Math.min(40,P("HPL")+ (s.P-sp()/2)/(sp()/2)*60);if(s.P>=sp()-P("CRT")){s.heat=null;s.integ=P("LMIN");addHist("BRN","Control release threshold reached: pressure controller enabled");}}
+        if(s.heat&&s.P>=sp()-P("CRT")){s.heat=null;s.integ=P("LMIN");}}
+      else if(!s.pAuto)L=s.pMan;
+      else{const e=sp()-s.P;const pp=e/P("XP")*100;s.integ=clamp(s.integ+pp*dt/P("TI"),P("LMIN"),P("LMAX"));L=clamp(pp+s.integ,P("LMIN"),P("LMAX"));}
+      s.load+=clamp(L-s.load,-4*dt,4*dt);break;}
+    case "NA":s.flame=false;s.load=0;if(s.bt>=P("TNA"))go("AU");break;
+    case "ST":s.flame=false;s.load=0;break;
+  }
+  if(s.lockout&&s.bst!=="ST"){s.bst="ST";s.flame=false;}
+  /* heat, steam, pressure */
+  const target=s.flame?s.load/100*16:0;
+  s.q+=(target-s.q)*Math.min(1,dt/(target<s.q?5:10));
+  const out=s.steamValve&&!s.heat?s.demand*clamp(s.P/2.5,0,1):0;
+  s.steamOut=out;
+  s.P=clamp(s.P+(s.q-out-0.08)*0.006*dt,0,PM()-0.5);
+  /* feed water: level controller + pump */
+  const lsp=levelSp();s.lsp=lsp;
+  const Lmeas=ltBad()?0:s.L;
+  if(s.lAuto){
+    const e=lsp-Lmeas;const pp=e/P("XPL")*100;
+    if(ltBad()){s.req=false;s.valve=0;}
+    else{s.li=clamp(s.li+pp*dt/P("TIL"),0,60);s.valve=clamp(pp+s.li,0,100);
+      s.vcT=s.valve<=1?s.vcT+dt:0;
+      if(!s.req&&Lmeas<lsp-P("PON")){s.req=true;s.vcT=0;addHist("LVL","Water supply request: level below WL1 − PON");}
+      else if(s.req&&s.vcT>=P("TFDCF")){s.req=false;addHist("LVL","Control valve closed for TFDCF: water pumping stopped");}}
+  }else{
+    if(s.vCmd==="open")s.lMan=clamp(s.lMan+8*dt,0,100);else if(s.vCmd==="close")s.lMan=clamp(s.lMan-8*dt,0,100);
+    s.valve=s.lMan;s.vcT=s.valve<=1?s.vcT+dt:0;
+    if(!s.req&&s.valve>2){s.req=true;s.vcT=0;}else if(s.req&&s.vcT>=P("TFDCF"))s.req=false;}
+  if(s.lwTest){s.req=false;s.valve=0;}
+  const boost=s.qpa2&&!v24();
+  s.suction=boost?(s.pump.run?0.62:0.60):(s.pump.run?0.18:0.45);
+  const canRun=s.qpa1&&!v24()&&Lmeas<P("LSH")&&s.suction>=P("PSLDUM")-0.05;
+  let run,spd;
+  if(s.pumpAuto){run=s.req&&canRun;spd=run?clamp(P("PMIN")+(P("PMAX")-P("PMIN"))*s.valve/100,P("PMIN"),P("PMAX")):0;}
+  else{run=s.pumpManRun&&canRun;spd=run?s.pumpManSpeed:0;}
+  if(!s.pumpAuto&&s.pumpManRun&&!canRun){s.pumpManRun=false;}
+  s.pump.run=run;s.pump.speed+=clamp(spd-s.pump.speed,-25*dt,25*dt);if(!run&&s.pump.speed<0.5)s.pump.speed=0;
+  const open=s.pumpAuto?s.valve:100;
+  const flow=run&&s.feedValve?s.pump.speed/100*22*clamp(open/100,0,1):0;
+  s.feed=flow;
+  s.disch=run?(s.feedValve?s.P+0.9+s.pump.speed*0.025:s.P+3.2):1.48;
+  /* purge / TDS */
+  if(s.cAuto){
+    if(!s.purge&&!ctBad()&&s.C>P("CSO")){s.purge=true;s.purgeT=0;s.cnt.purges++;addHist("TDS","Purge valve open");}
+    else if(s.purge&&(ctBad()||s.C<P("CSF"))&&s.purgeT>=P("TPM")){s.purge=false;addHist("TDS","Purge valve closed");}
+  }else s.purge=s.purgeMan;
+  if(s.purge)s.purgeT+=dt;
+  const purgeFlow=s.purge?1.6:0;
+  s.L=clamp(s.L+(flow-out-purgeFlow)*0.018*dt,0,100);
+  s.C=clamp(s.C+(out*s.Cfeed-purgeFlow*s.C*0.9)/800*dt,50,9000);
+  /* no-flow supervision */
+  if(run&&s.pump.speed>60&&flow<0.5)s.lowNoFlowT+=dt;else s.lowNoFlowT=Math.max(0,s.lowNoFlowT-dt*2);
+  /* water quality */
+  if(s.inj.quality)s.qualT+=dt;else s.qualT=0;
+  /* counters */
+  if(s.flame){s.cnt.bh+=dt/3600;s.cnt.gas+=s.load/100*1100*dt/3600;}
+  if(s.pump.run)s.cnt.ph+=dt/3600;if(s.pump.run&&s.qpa2)s.cnt.bo+=dt/3600;
+  s.cnt.steam+=out*dt/3600;
+  /* safety tests */
+  if(s.hpTest&&(cond.CS1004())){s.hpTest=false;s.hpDays=0;addHist("TEST","High pressure safety test: PSHH1031 tripped at "+f1(s.P)+" bar – test OK");showMsg("High steam pressure safety tripped at "+f1(s.P)+" bar.<br>Test OK. Let the pressure fall, then Reset and START.",4000);}
+  if(s.lwTest&&cond.CS1002()){s.lwTest=false;addHist("TEST","Low water test: limiter tripped at "+f1(s.L)+" % – test OK");showMsg("Low water limiter tripped at "+f1(s.L)+" %.<br>Test OK. Feed water pump released again: let the level recover, then Reset and START.",4000);}
+  evalAlarms();
+  /* trend every 2 s */
+  s.trT+=dt;if(s.trT>=2){s.trT=0;const T=s.tr;T.t.push(s.t);T.P.push(ptBad()?0:s.P);T.L.push(Lmeas);T.load.push(s.load);T.C.push(ctBad()?0:s.C);T.pump.push(s.pump.speed);T.sp.push(sp());T.lsp.push(lsp);T.wc.push(P("WC"));if(T.t.length>1800)Object.values(T).forEach(a=>a.shift());}
+}
+function fault(where){
+  s.lockout=true;s.flame=false;s.load=0;s.bst="ST";s.cnt.bs+=0;
+  addHist("BRN",where==="ign"?"No flame at ignition – ETAMATIC lockout":"Flame lost in operation – ETAMATIC lockout");
+}
+
+/* =====================================================================
+   UI HELPERS
+   ===================================================================== */
+const hmi=$("hmi");
+function scale(){const w=$("scrwrap").clientWidth;hmi.style.transform=`scale(${w/1000})`;placeRing();}
+new ResizeObserver(scale).observe($("scrwrap"));
+function showMsg(html,ms){ui.msg={html,until:ms?performance.now()+ms:0};drawOverlays();}
+const ICON={
+ main:'<svg viewBox="0 0 60 60"><circle cx="30" cy="26" r="17" fill="none" stroke="#2f6dff" stroke-width="7"/><path d="M18,38 L12,52 L48,52 L42,38" fill="none" stroke="#2f6dff" stroke-width="6" stroke-linejoin="round"/></svg>',
+ op:'<svg viewBox="0 0 60 60"><path d="M19,15 A19,19 0 1 0 41,15" fill="none" stroke="#2f6dff" stroke-width="7" stroke-linecap="round"/><line x1="30" y1="6" x2="30" y2="30" stroke="#2f6dff" stroke-width="7" stroke-linecap="round"/></svg>',
+ al:'<svg viewBox="0 0 60 60"><path d="M30,8 L54,50 L6,50 Z" fill="none" stroke="#2f6dff" stroke-width="7" stroke-linejoin="round"/></svg>',
+ hi:'<svg viewBox="0 0 60 60"><rect x="15" y="6" width="30" height="46" rx="3" fill="none" stroke="#2f6dff" stroke-width="7"/></svg>',
+ cu:'<svg viewBox="0 0 60 60" fill="#2f6dff"><rect x="8" y="30" width="5" height="22"/><rect x="16" y="20" width="5" height="32"/><rect x="24" y="12" width="5" height="40"/><rect x="32" y="22" width="5" height="30"/><rect x="40" y="16" width="5" height="36"/><rect x="48" y="28" width="5" height="24"/></svg>',
+ co:'<svg viewBox="0 0 60 60"><line x1="12" y1="12" x2="46" y2="46" stroke="#2f6dff" stroke-width="7" stroke-linecap="round"/><g stroke="#2f6dff" stroke-width="5" stroke-linecap="round"><line x1="24" y1="6" x2="28" y2="10"/><line x1="34" y1="8" x2="36" y2="14"/><line x1="44" y1="14" x2="42" y2="18"/><line x1="50" y1="24" x2="46" y2="26"/><line x1="10" y1="40" x2="14" y2="42"/><line x1="8" y1="52" x2="12" y2="50"/></g></svg>',
+ sa:'<svg viewBox="0 0 60 60"><path d="M30,6 L50,14 L48,34 C46,44 38,50 30,54 C22,50 14,44 12,34 L10,14 Z" fill="none" stroke="#2f6dff" stroke-width="7" stroke-linejoin="round"/></svg>',
+ se:'<svg viewBox="0 0 60 60"><g fill="#2f6dff"><circle cx="30" cy="30" r="16"/>'+[0,45,90,135,180,225,270,315].map(a=>`<rect x="26" y="4" width="8" height="12" rx="1" transform="rotate(${a} 30 30)"/>`).join("")+'</g><circle cx="30" cy="30" r="7" fill="#060d22"/></svg>',
+ lo:'<svg viewBox="0 0 60 60"><circle cx="30" cy="18" r="11" fill="none" stroke="#2f6dff" stroke-width="7"/><path d="M10,54 C10,38 18,32 30,32 C42,32 50,38 50,54" fill="none" stroke="#2f6dff" stroke-width="7" stroke-linecap="round"/></svg>'
+};
+const NAV=[["main","Main view"],["op","Operation"],["al","Alarms"],["hi","History"],["cu","Curves"],["co","Counters"],["sa","Safeties"],["se","Settings"],["lo","Login"]];
+let TILES=[];
+function setTiles(){TILES=[
+ [["pressure","Pressure"],["level","Water level"],["supply",PROF[s.prof].feed],["cond","Conductivity"],["quality","Water quality"],["fuel","Fuel"]],
+ [["options","Options"],["gasdet","Gas detection"],["fwlevel","FW level"],["fwtemp","FW temp."],[null,""],[null,""]],
+ [["burner","Burner"],["booster","Booster pump"],["steamv","Steam valve"],["lowload","Heat maint."],["cabinet","Cabinet"],[null,""]]];}
+const TITLE={main:"Main view",op:"Operation",al:"Alarms",hi:"History",cu:"Curves",co:"Counters",sa:"Safeties",se:"Settings",lo:"Login",
+ pressure:"Pressure",level:"Water level",supply:"Water supply",cond:"Conductivity",quality:"Water quality",fuel:"Fuel",burner:"Burner",booster:"Booster pump",steamv:"Steam valve",gasdet:"Gas detection",lowload:"Low load",cabinet:"Cabinet",options:"Options",fwlevel:"FW level",fwtemp:"FW temp."};
+const ttl=p=>p==="supply"?(s.prof==="b"?"Water":"Water supply"):TITLE[p];
+const HELP={
+ main:"A blue flame with “Control limit” means the pressure has reached WP + BOFF: the burner has stopped normally and restarts below WP − BON. Overview of the boiler: feed WATER (pump discharge pressure) comes in top left, GAS fuel bottom left, STEAM leaves bottom right (boiler pressure), FLUE GAS top right. The ring is green when the boiler is started, orange when stopped. Inside: burner load %, water level and conductivity. Tap a tile at the bottom for its page; the arrows and dots show more tiles.",
+ op:"Start/Stop the burner, choose the operating mode (normal WP1 or standby/low load WP2) and where the boiler is controlled from (local HMI, remote terminals or network).",
+ al:"Active alarms. Red = fault (boiler or burner stopped), orange = acknowledged, yellow = pre-alarm. Acknowledge stops the horn. Reset clears latched faults once the cause has gone.",
+ hi:"Every alarm, reset and operator action with date and time. Use it to see what happened first.",
+ cu:"Trends of pressure, level, burner load, conductivity and pump speed.",
+ co:"Operating hours, starts and totals. Useful for service reports.",
+ sa:"State of each safety device and the periodic tests: low water limiter (evaporation test) and high steam pressure switch.",
+ se:"HMI options, system, network and the Analog inputs page. Analog inputs shows the live 4-20 mA signal of every transmitter with its scaling: the quickest way to tell a dead loop (0.00 mA) from a real low reading.",
+ lo:"Log in to change parameters or run tests. Operator level can start, stop, acknowledge and reset.",
+ pressure:"Pressure control. The burner fires when the pressure falls below WP − BON and stops above WP + BOFF. Between them the PLC modulates the burner load. PSH stops the burner; the hard-wired PSHH switch trips the safety chain.",
+ level:"Water level control with the feed water regulating valve and the feed pump. The pump is requested when the level falls PON % below the setpoint WL1, and stops TFDCF seconds after the control valve has closed. In MAN you drive the valve with OPEN / STOP / CLOSE. WL = setpoint, LSH stops the pump, LSL/LSLL are low level alarm/trip, LSHH very high.",
+ supply:"The feed water pump starts when there is no high water level (LSH) AND the level controller requests water. Its speed controller is DISABLED (tile letter D) when the pump is stopped.",
+ cond:"Conductivity (TDS) control. The purge valve opens above the opening threshold CSO (= WC × KCSO) and closes below the closing threshold CSF. CSH = pre-alarm, CSHH = boiler shutdown.",
+ quality:"Contact from the water treatment plant. A fault gives the pre-alarm SQ0101 after the delay TQ. The boiler keeps running.",
+ fuel:"Fuel selection and gas supply state. Fuel can only be changed with the burner stopped.",
+ burner:"State of the burner management (ETAMATIC): AU off, VO pre-purge, ZU ignition, GL base load, RG modulating, NA post-purge, ST lockout.",
+ booster:"The booster pump feeds the feed water pump suction.",
+ steamv:"Main steam valve 17XV33A with open/closed limit switches.",
+ gasdet:"Gas detection per zone. S1 and S2 are the two thresholds of each zone; S3, S4, VIG1, VIG2, PSL, PSH, AU and AL are the common inputs of the detection unit. A lit dot means that input is active.",
+ options:"Options fitted on this boiler. D = disabled.",fwlevel:"Feed water tank level. Disabled on this boiler.",fwtemp:"Feed water temperature.",
+ lowload:"Low load maintenance keeps the boiler warm at WP2 in standby.",
+ cabinet:"Cabinet supplies and temperature.",
+ se2:""
+};
+
+/* ---------- bindings: elements with data-b="key" are refreshed every frame ---------- */
+const B={};
+function bind(){hmi.querySelectorAll("[data-b]").forEach(el=>{const f=B[el.dataset.b];if(!f)return;const r=f(el);if(typeof r==="string"&&el.textContent!==r)el.textContent=r;});}
+const dispP=()=>ptBad()?"0.0":f1(s.P), dispL=()=>ltBad()?"0.0":f1(s.L), dispC=()=>ctBad()?"0":f0(s.C);
+B.P=()=>dispP()+" Bar";B.P2=()=>(ptBad()?"0.00":f2(s.P))+" Bar";B.Pt=()=>dispP()+" Bars";B.L=()=>dispL()+" %";B.C=()=>dispC()+" µS";B.load=()=>f0(s.load)+" %";
+B.disch=()=>uP(v24()?0:s.disch);B.suct=()=>uP(v24()?0:s.suction);B.pspd=()=>f2(s.pump.speed)+" %";B.pspd1=()=>f1(s.pump.speed)+" %";
+B.wsp=()=>f1(sp())+" Bars";B.wl=()=>f1(s.lsp)+" %";B.wc=()=>f0(P("WC"))+" µS";B.lmloc=()=>f0(s.load)+" %";B.valve=()=>f0(s.valve)+" %";
+B.clk=()=>clockStr().t;B.date=()=>clockStr().d;
+B.stat=()=>statText();
+B.cnt=el=>{const n=s.al.filter(a=>!(a.acked&&!a.active)).length;el.style.display=n?"":"none";return String(n);};
+B.pow=el=>{el.setAttribute("stroke",anyTrip()?"#ff6a1f":s.cmdRun?"#3ccf2a":"#ff6a1f");};
+B.powf=el=>{el.setAttribute("fill",anyTrip()?"#ff6a1f":s.cmdRun?"#3ccf2a":"#ff6a1f");};
+B.am=el=>{el.textContent=(s.pAuto&&s.lAuto&&s.pumpAuto&&s.cAuto)?"A":"M";};
+B.ring=el=>{el.setAttribute("stroke",anyTrip()?"#ff6a1f":s.cmdRun?"#3ccf2a":"#ff6a1f");};
+B.flame=el=>{el.style.display=s.flame?"":"none";};
+B.water=el=>{const L=ltBad()?0:s.L;const y=el.dataset.cy-(-el.dataset.r)-L/100*2*el.dataset.r;el.setAttribute("y",y);};
+B.flowW=el=>{el.classList.toggle("flow",s.feed>0.2);};B.flowG=el=>{el.classList.toggle("flow",s.flame);};B.flowS=el=>{el.classList.toggle("flow",s.steamOut>0.2);};B.flowF=el=>{el.classList.toggle("flow",s.flame);};
+B.arrow=el=>{const mn=+el.dataset.min,mx=+el.dataset.max,h=+el.dataset.h,y0=+el.dataset.y;const v={P:ptBad()?0:s.P,L:ltBad()?0:s.L,C:ctBad()?0:s.C}[el.dataset.k];const y=y0+h-clamp((v-mn)/(mx-mn),0,1)*h;el.setAttribute("transform",`translate(0,${y})`);};
+B.arrowT=el=>{const k=el.dataset.k;return k==="P"?dispP()+"b":k==="L"?dispL()+"%":dispC()+"µS";};
+B.spmark=el=>{const mn=+el.dataset.min,mx=+el.dataset.max,h=+el.dataset.h,y0=+el.dataset.y;const v=el.dataset.k==="P"?sp():el.dataset.k==="L"?s.lsp:P("WC");el.setAttribute("transform",`translate(0,${y0+h-clamp((v-mn)/(mx-mn),0,1)*h})`);};
+B.tog=el=>{const k=el.dataset.k;const auto=s[k];el.classList.toggle("man",!auto);el.querySelector("span").textContent=auto?"AUTO":"MAN";};
+B.req=el=>{el.className=s.req?"grn":"red";};B.nolsh=el=>{el.className=(!ltBad()&&s.L<P("LSH"))?"grn":"red";};
+B.pdis=el=>{el.textContent=s.pump.run?"ENABLED":"DISABLED";};
+B.pdisx=el=>{el.textContent=s.pump.run?"The speed controller keeps the level at the setpoint while the pump runs":"The speed controller is disabled if the water pump is stopped";};
+B.pumpRot=el=>{el.classList.toggle("spin",s.pump.speed>1);};
+B.purgeV=el=>{el.setAttribute("fill",s.purge?"#56e05e":"#c9d6ea");};
+B.feedV=el=>{el.setAttribute("fill",s.valve>2&&s.req?"#56e05e":"#c9d6ea");};
+B.purgeT=()=>s.purge?"PURGE OPEN":"PURGE";
+B.opState=()=>opState();B.opTime=()=>s.latchT!=null?`Time            ${Math.round(s.t-s.latchT)} sec`:"";
+B.opBoil=el=>{el.style.display=boilerFault()?"":"none";};B.opBurn=el=>{el.style.display=(burnerFault()||s.lockout)?"":"none";};
+B.startBtn=el=>{const run=s.cmdRun;el.textContent=run?"STOP":"START";el.className="bigbtn"+(run?" stop":"");el.dataset.hit="op-"+(run?"stop":"start");};
+B.opReset=el=>{el.style.display=anyTrip()||s.lockout?"":"none";};
+B.bst=()=>({AU:"AU  Burner off",VO:"VO  Pre-purge",ZU:"ZU  Ignition",GL:"GL  Base load",RG:"RG  Modulating",NA:"NA  Post-purge",ST:"ST  Lockout"})[s.bst];
+B.qual=el=>{const bad=s.inj.quality;el.textContent=bad?"WATER QUALITY FAULT":"WATER QUALITY OK";el.className=bad?"red":"grn";};
+B.gas=()=>(s.gasValve&&!s.inj.gasreg?f0(P("PGN")-3+Math.sin(s.t/7)*4):s.gasValve?"62":"0")+" mbar";
+B.gasst=el=>{const ok=s.gasValve&&!s.inj.gasreg;el.textContent=ok?"Regulator OK":"Regulator fault / no gas";el.className=ok?"grn":"red";};
+B.boost=el=>{el.textContent=s.qpa2&&!v24()?(s.pump.run?"RUNNING":"READY"):"TRIPPED";el.className=s.qpa2&&!v24()?"grn":"red";};
+B.stv=el=>{el.textContent=s.steamValve?"OPEN":"CLOSED";el.className=s.steamValve?"grn":"org";};
+B.v24=el=>{el.textContent=v24()?"MISSING":"OK  24.1 V";el.className=v24()?"red":"grn";};
+B.fwt=()=>v24()?"0.0 °C":f1(84.5+Math.sin(s.t/40)*1.2)+" °C";
+B.gd=el=>{const k=el.dataset.k,on=s.inj.gasdet&&["S11","S21","AL"].includes(k);el.style.background=on?(k==="S11"?"#ffa21f":"#ff3b2b"):"#5f78b8";el.style.boxShadow=on?"0 0 10px #ff3b2b":"";};
+B.cabT=()=>v24()?"0.0 °C":f1(27+Math.sin(s.t/50))+" °C";
+B.llst=el=>{const on=s.mode==="standby";el.textContent=on?(ltBad()||ptBad()?"BLOCKED (measurement fault)":"ACTIVE – keeping warm at WP2"):"Not active (normal mode)";el.className=on?(ltBad()||ptBad()?"red":"grn"):"gry";};
+B.mode=el=>{el.textContent=s.mode==="standby"?"STANDBY (LOW LOAD) MODE":"NORMAL MODE";};
+B.ctrl=el=>{el.textContent={local:"LOCAL",remote:"REMOTE (terminals)",network:"NETWORK"}[s.ctrl];};
+B.login=el=>{el.textContent=["OPERATOR","MAINTENANCE","EXPERT"][s.login];};
+B.lwbtn=el=>{el.textContent=s.lwTest?"STOP TEST":"START TEST";el.className="bigbtn "+(s.lwTest?"stop":"blue");};
+B.hpbtn=el=>{el.textContent=s.hpTest?"STOP TEST":"START TEST";el.className="bigbtn "+(s.hpTest?"stop":"blue");};
+B.hpdays=()=>s.hpDays>=30?`Last test ${Math.round(s.hpDays)} days ago – TEST DUE`:`Last test ${Math.round(s.hpDays)} days ago`;
+B.saLW=el=>{const t=cond.CS1002();el.textContent=t?"TRIPPED":"OK";el.className=t?"red":"grn";};
+B.saHP=el=>{const t=cond.CS1004();el.textContent=t?"TRIPPED":"OK";el.className=t?"red":"grn";};
+B.saKS=el=>{const t=cond.CS1006();el.textContent=t?"OPEN – boiler blocked":"CLOSED";el.className=t?"red":"grn";};
+B.saBR=el=>{el.textContent=s.lockout?"LOCKOUT":"OK";el.className=s.lockout?"red":"grn";};
+B.saGP=el=>{const ok=s.gasValve&&!s.inj.gasreg;el.textContent=ok?"OK":"LOW";el.className=ok?"grn":"red";};
+B.cnt_bh=()=>f1(s.cnt.bh)+" h";B.cnt_bs=()=>String(s.cnt.bs);B.cnt_ph=()=>f1(s.cnt.ph)+" h";B.cnt_bo=()=>f1(s.cnt.bo)+" h";B.cnt_pu=()=>String(s.cnt.purges);B.cnt_st=()=>f0(s.cnt.steam)+" t";B.cnt_gas=()=>f0(s.cnt.gas)+" Nm³";
+B.pman=()=>f0(s.pMan)+" %";B.pumpman=()=>f0(s.pumpManSpeed)+" %";B.lman=()=>f0(s.lMan)+" %";
+B.pumpRun=el=>{el.textContent=s.pumpManRun?"STOP PUMP":"START PUMP";el.className="bigbtn "+(s.pumpManRun?"stop":"");el.dataset.hit=s.pumpManRun?"man-stop":"man-start";};
+B.purgeBtn=el=>{el.textContent=s.purgeMan?"CLOSE PURGE":"OPEN PURGE";el.className="bigbtn "+(s.purgeMan?"stop":"");el.dataset.hit="man-purge";};
+function uP(v){return s.units==="bar"?f2(v)+" Bar":f1(v*10.2)+" mCE";}
+function statText(){if(anyTrip())return "BOILER SHUTDOWN";if(s.lwTest)return "LOW WATER TEST RUNNING";if(s.hpTest)return "HIGH PRESSURE TEST RUNNING";if(!s.cmdRun)return "BOILER STOPPED";return s.mode==="standby"?"STARTED IN HEAT MAINTENANCE MODE":"STARTED IN NORMAL MODE";}
+function opState(){
+  if(anyTrip())return "State : Local reset latched";
+  if(s.lockout)return "State : Burner lockout";
+  if(!s.cmdRun)return "State : Stopped";
+  if(s.reached&&["AU","NA"].includes(s.bst))return "State : Control limit";
+  return "State : "+({AU:"Start request",VO:"Pre-purge",ZU:"Ignition",GL:"Base load",RG:"Running",NA:"Post-purge",ST:"Lockout"})[s.bst];
+}
+
+/* ---------- SVG pieces ---------- */
+const FLAME='<path d="M0,64 C-40,56 -50,20 -34,-12 C-30,6 -20,10 -16,4 C-22,-26 -6,-48 4,-70 C8,-48 22,-36 24,-14 C30,-24 30,-36 26,-46 C46,-24 52,14 40,40 C32,56 18,64 0,64 Z" fill="#f08a1c" stroke="#b5420c" stroke-width="3"/><path d="M0,58 C-24,54 -30,26 -18,4 C-14,18 -6,20 -4,12 C-8,-12 4,-28 10,-42 C14,-24 24,-12 22,8 C28,0 30,-6 30,-14 C40,6 38,34 26,48 C18,56 10,58 0,58 Z" fill="#ffd23a"/>';
+const FLAMEB=FLAME.replace('#f08a1c','#2f7ff0').replace('#b5420c','#9cc8ff').replace('#ffd23a','#4f9bff');
+const climit=()=>s.cmdRun&&!anyTrip()&&s.reached&&!s.flame;
+B.climit=el=>{el.style.display=climit()?'':'none';};B.nclimit=el=>{el.style.display=climit()?'none':'';};
+function circle(cx,cy,r,inner){return `<defs><clipPath id="cc${cx}"><circle cx="${cx}" cy="${cy}" r="${r-8}"/></clipPath></defs>
+ <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#e8edf6" stroke-width="10" stroke-dasharray="${r*2.2} ${r*0.35}" transform="rotate(-60 ${cx} ${cy})"/>
+ <g clip-path="url(#cc${cx})">${inner}</g>`;}
+function waterRect(cx,cy,r){return `<rect data-b="water" data-cy="${cy}" data-r="${r}" x="${cx-r}" y="${cy}" width="${2*r}" height="${2*r}" fill="#25a8f0" opacity=".85"/><path d="M${cx-r},0" />`;}
+function vbar(x,y,h,mn,mx,zones,marks,k){
+  const Y=v=>y+h-clamp((v-mn)/(mx-mn),0,1)*h;
+  let g=zones.map(([a,b,c])=>`<rect x="${x}" y="${Y(b)}" width="22" height="${Y(a)-Y(b)}" fill="${c}"/>`).join("");
+  g+=`<rect x="${x}" y="${y}" width="22" height="${h}" fill="none" stroke="rgba(0,0,0,.35)"/>`;
+  marks.forEach(([lb,v,ln])=>{const yy=Y(v);g+=ln!==false?`<line x1="${x-2}" x2="${x+24}" y1="${yy}" y2="${yy}" stroke="#fff" stroke-width="4"/>`:"";g+=`<text x="${x-8}" y="${yy+6}" text-anchor="end" font-size="17" fill="#fff">${lb}</text>`;});
+  g+=`<g data-b="spmark" data-k="${k}" data-min="${mn}" data-max="${mx}" data-h="${h}" data-y="${y}"><g transform="translate(${x+34},0)"><circle r="17" fill="#d8e4f2" stroke="#fff" stroke-width="2"/><path d="M-14,-8 L12,0 L-14,8 Z" fill="#9fdc2a"/><path d="M-30,-10 L-16,-4 M-30,10 L-16,4 M-32,0 L-16,0" stroke="#d8e4f2" stroke-width="5"/></g></g>`;
+  g+=`<g data-b="arrow" data-k="${k}" data-min="${mn}" data-max="${mx}" data-h="${h}" data-y="${y}"><line x1="${x-10}" x2="${x+22}" y1="0" y2="0" stroke="#ff2a1a" stroke-width="3"/><path d="M${x+22},0 L${x+44},-12 L${x+44},12 Z" fill="#ff2a1a"/><text x="${x+60}" y="6" font-size="17" fill="#fff" data-b="arrowT" data-k="${k}"></text></g>`;
+  return g;
+}
+const sel=(page)=>ui.page===page;
+
+/* =====================================================================
+   PAGE RENDERERS
+   ===================================================================== */
+function header(){
+  return `<div class="bar"></div><div class="nav">${NAV.map(([id,lb])=>`<button data-act="nav" data-p="${id}" data-hit="nav-${id}" class="${ui.page===id||(id==="main"&&isTile(ui.page))?"on":""} ${id==="cu"?"":""}">${ICON[id]}<span>${lb}</span></button>`).join("")}</div>
+  <div class="sep"></div>
+  <div class="stat"><div class="ic">
+   <svg viewBox="0 0 44 44"><path d="M14,11 A14,14 0 1 0 30,11" fill="none" data-b="pow" stroke="#3ccf2a" stroke-width="5" stroke-linecap="round"/><line x1="22" y1="4" x2="22" y2="20" data-b="pow" stroke="#3ccf2a" stroke-width="5" stroke-linecap="round"/></svg>
+   <svg viewBox="0 0 44 44"><rect x="4" y="8" width="36" height="22" rx="2" fill="none" stroke="#3ccf2a" stroke-width="4"/><path d="M14,38 L30,38 M22,30 L22,38" stroke="#3ccf2a" stroke-width="4"/></svg>
+   <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="17" fill="none" stroke="#3ccf2a" stroke-width="4" stroke-dasharray="80 10"/><text x="22" y="29" text-anchor="middle" font-size="20" fill="#3ccf2a" data-b="am">A</text></svg>
+   <svg viewBox="0 0 44 44" data-act="nav" data-p="al" style="cursor:pointer"><path d="M22,4 L41,38 L3,38 Z" fill="none" stroke="#ffd21f" stroke-width="4" stroke-linejoin="round"/><line x1="22" y1="15" x2="22" y2="27" stroke="#ffd21f" stroke-width="4"/><circle cx="22" cy="32" r="2.4" fill="#ffd21f"/></svg>
+  </div><span class="cnt" data-b="cnt"></span><div class="clk"><div data-b="clk"></div><div data-b="date"></div></div><div class="st" data-b="stat"></div></div>
+  <div class="ttl"><span>${ttl(ui.page)}</span><span class="q" data-act="help" data-hit="help">?</span></div>`;
+}
+function isTile(p){return TILES.flat().some(t=>t[0]===p);}
+function tilesBar(){
+  const pg=TILES[ui.tilePg];
+  return `<div class="dots">${TILES.map((_,i)=>`<i class="${i===ui.tilePg?"on":""}" data-act="tpg" data-i="${i}" data-hit="dots-${i}"></i>`).join("")}</div>
+  <div class="tiles"><button class="arrow" data-act="tpgd" data-d="-1" aria-label="Previous tiles" data-hit="arrow-l"><svg viewBox="0 0 40 80"><path d="M34,6 L6,40 L34,74 Z" fill="#cfe3ff" opacity=".85"/></svg></button>
+  ${pg.map(([id,lb])=>tileHTML(id,lb)).join("")}
+  <button class="arrow" data-act="tpgd" data-d="1" aria-label="Next tiles" data-hit="arrow-r"><svg viewBox="0 0 40 80"><path d="M6,6 L34,40 L6,74 Z" fill="#cfe3ff" opacity=".85"/></svg></button></div>`;
+}
+function tileHTML(id,lb){
+  if(!id)return `<span class="tile grey" style="cursor:default"><div class="fr" style="background:rgba(8,26,90,.55);box-shadow:none;border-color:#7f97cf"></div></span>`;
+  const corner={pressure:"tc_p",level:"tc_l",supply:"tc_s",cond:"tc_c",options:"tc_D",fwlevel:"tc_D",fwtemp:"tc_A"}[id];
+  let art="";
+  switch(id){
+   case "pressure":art=`<svg viewBox="0 0 110 78"><g transform="translate(55,40) scale(.42)">${FLAME}</g><rect x="8" y="56" width="94" height="7" fill="#e8edf6"/><rect x="8" y="56" width="60" height="7" fill="#56e05e"/><rect x="68" y="56" width="20" height="7" fill="#ff9a1f"/><rect x="88" y="56" width="14" height="7" fill="#ff3b2b"/><g data-b="nclimit"><text x="56" y="32" text-anchor="middle" font-size="13" fill="#7a2a00" data-b="load"></text></g><g data-b="climit"><g transform="translate(55,40) scale(.42)">${FLAMEB}</g><text x="55" y="34" text-anchor="middle" font-size="10" fill="#0a2a7a">Position</text><text x="55" y="46" text-anchor="middle" font-size="10" fill="#0a2a7a">limiteur</text></g></svg><div class="tv" data-b="Pt"></div>`;break;
+   case "level":art=`<svg viewBox="0 0 110 78"><rect x="0" y="22" width="110" height="56" fill="#25a8f0"/><path d="M0,24 Q14,16 28,24 T56,24 T84,24 T112,24" fill="none" stroke="#bfe9ff" stroke-width="3"/>${Array.from({length:12},(_,i)=>`<line x1="8" x2="${i%2?14:18}" y1="${16+i*5}" y2="${16+i*5}" stroke="#cfe3ff" stroke-width="2"/>`).join("")}<rect x="92" y="6" width="5" height="64" fill="#ff9a1f"/><rect x="92" y="14" width="5" height="48" fill="#56e05e"/></svg><div class="tv" data-b="L" style="bottom:26px"></div>`;break;
+   case "supply":art=`<svg viewBox="0 0 110 78"><rect x="0" y="54" width="110" height="24" fill="#25a8f0"/><path d="M28,58 C30,30 50,12 76,20 M40,58 C46,36 64,26 92,40" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M20,60 C24,52 30,56 34,50 C40,58 48,52 54,58 C60,50 70,56 76,50" fill="none" stroke="#fff" stroke-width="2.5"/></svg><div class="tv" data-b="pspd1"></div>`;break;
+   case "cond":art=`<svg viewBox="0 0 110 78"><rect x="0" y="20" width="110" height="58" fill="#25a8f0"/>${Array.from({length:22},(_,i)=>`<circle cx="${8+(i*37)%100}" cy="${28+(i*13)%34}" r="1.8" fill="#fff"/>`).join("")}<path d="M76,12 L68,32 L76,32 L70,50 L86,26 L78,26 L84,12 Z" fill="#fff"/><rect x="10" y="56" width="90" height="5" fill="#56e05e"/><rect x="70" y="56" width="30" height="5" fill="#ff3b2b"/></svg><div class="tv" data-b="C"></div>`;break;
+   case "quality":art=`<svg viewBox="0 0 110 78"><circle cx="55" cy="38" r="34" fill="#1b5fd0" stroke="#7fc4ff" stroke-width="4"/><circle cx="55" cy="38" r="22" fill="none" stroke="#7fc4ff" stroke-width="3"/><path d="M40,30 L66,30 L66,36 L58,36 L58,44 L48,44 L48,36 L40,36 Z" fill="#cfe3ff"/><path d="M76,54 L90,70" stroke="#cfe3ff" stroke-width="6"/></svg>`;break;
+   case "fuel":art=`<svg viewBox="0 0 110 78"><rect x="38" y="8" width="34" height="62" rx="12" fill="#f5b81c"/><rect x="48" y="2" width="14" height="10" fill="#f5b81c"/><text x="55" y="38" text-anchor="middle" font-size="12" fill="#8a5a00">GAZ</text></svg>`;break;
+   case "burner":art=`<svg viewBox="0 0 110 78"><rect x="14" y="20" width="50" height="40" rx="6" fill="#c9d6ea"/><circle cx="39" cy="40" r="14" fill="#7d8aa3"/><g transform="translate(86,42) scale(.32)">${FLAME}</g></svg><div class="tv" data-b="load"></div>`;break;
+   case "booster":art=`<svg viewBox="0 0 110 78"><circle cx="55" cy="38" r="24" fill="#9aa6bd" stroke="#e8edf6" stroke-width="4"/><path d="M8,38 L31,38 M79,38 L102,38" stroke="#7fc4ff" stroke-width="8"/></svg>`;break;
+   case "steamv":art=`<svg viewBox="0 0 110 78"><path d="M6,46 L104,46" stroke="#e02a1c" stroke-width="12"/><path d="M40,30 L70,62 L70,30 L40,62 Z" fill="#c9d6ea"/><rect x="51" y="10" width="8" height="24" fill="#c9d6ea"/></svg>`;break;
+   case "gasdet":art=`<svg viewBox="0 0 110 78"><g fill="#f08a1c">${[0,45,90,135,180,225,270,315].map(a=>`<rect x="46" y="2" width="18" height="16" rx="3" transform="rotate(${a} 55 39)"/>`).join("")}<circle cx="55" cy="39" r="30"/></g><circle cx="55" cy="39" r="20" fill="#ffd23a"/><circle cx="55" cy="39" r="14" fill="#1d4ed0"/><path d="M55,28 C61,36 62,42 55,49 C48,42 49,36 55,28 Z" fill="#fff"/></svg>`;break;
+   case "lowload":art=`<svg viewBox="0 0 110 78"><g transform="translate(55,44) scale(.3)">${FLAME}</g><text x="55" y="72" text-anchor="middle" font-size="12" fill="#fff">WP2</text></svg>`;break;
+   case "cabinet":art=`<svg viewBox="0 0 110 78"><rect x="30" y="6" width="50" height="66" fill="#c9d6ea"/><rect x="36" y="12" width="38" height="20" fill="#7d8aa3"/><circle cx="48" cy="48" r="4" fill="#56e05e"/><circle cx="62" cy="48" r="4" fill="#56e05e"/></svg>`;break;
+   case "options":art=`<svg viewBox="0 0 110 78">${Array.from({length:48},(_,i)=>`<rect x="${10+(i%8)*11.5}" y="${6+Math.floor(i/8)*11.5}" width="9" height="9" fill="${["#55607c","#3aa6e8","#55607c","#4fd0b0","#55607c","#e86fa8","#f0a070","#55607c","#b060d8"][(i*7+Math.floor(i/8)*3)%9]}"/>`).join("")}</svg>`;break;
+   case "fwlevel":art=`<svg viewBox="0 0 110 78"><rect x="0" y="18" width="110" height="60" fill="#25a8f0"/><path d="M0,20 Q14,12 28,20 T56,20 T84,20 T112,20" fill="none" stroke="#bfe9ff" stroke-width="3"/>${Array.from({length:12},(_,i)=>`<line x1="8" x2="${i%2?14:18}" y1="${14+i*5}" y2="${14+i*5}" stroke="#cfe3ff" stroke-width="2"/>`).join("")}</svg>`;break;
+   case "fwtemp":art=`<svg viewBox="0 0 110 78"><defs><linearGradient id="fwg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e03a4a"/><stop offset=".45" stop-color="#2a6fe0"/><stop offset="1" stop-color="#25a8f0"/></linearGradient></defs><rect x="0" y="12" width="110" height="66" fill="url(#fwg)"/><rect x="51" y="14" width="8" height="44" rx="4" fill="#dfe9f7"/><circle cx="55" cy="62" r="9" fill="#dfe9f7"/></svg>`;break;
+   default:art=`<svg viewBox="0 0 110 78"><text x="55" y="44" text-anchor="middle" font-size="12" fill="#c9d6ea">OPTION</text></svg>`;
+  }
+  const grey=false;
+  return `<button class="tile ${grey?"grey":""} ${ui.page===id?"sel":""}" data-act="tile" data-p="${id}" data-hit="tile-${id}" data-tile="${id}">${corner?`<span class="cn" data-b="${corner}"><b></b></span>`:""}<div class="fr">${art}</div><div class="lb">${lb}</div></button>`;
+}
+B.tc_p=el=>{el.querySelector("b").textContent=(s.heat||!s.flame)?"D":s.pAuto?"A":"M";};
+B.tc_D=el=>{el.querySelector("b").textContent="D";};B.tc_A=el=>{el.querySelector("b").textContent="A";};
+B.tc_l=el=>{el.querySelector("b").textContent=s.lAuto?"A":"M";};
+B.tc_s=el=>{el.querySelector("b").textContent=!s.pumpAuto?"M":s.pump.run?"A":"D";};
+B.tc_c=el=>{el.querySelector("b").textContent=s.cAuto?"A":"M";};
+const TILEALM={pressure:()=>["PT0101","PR0103","CS1004"],level:()=>["LT0101","RN0219","RN0236","RN0240","CS1002","CS1003"],supply:()=>["PA0613","PA0611","PA0612","PA0620"],cond:()=>["CT0101","RC0221","RC0236"],quality:()=>["SQ0101"],fuel:()=>["ZA5405"],burner:()=>["BU0101","TT6301"],cabinet:()=>["EL0024","TT8201"],lowload:()=>["CR0701","CR0201"],gasdet:()=>["GD0101"]};
+function tileAlarms(){hmi.querySelectorAll("[data-tile]").forEach(el=>{const f=TILEALM[el.dataset.tile];const on=f&&f().some(c=>{const a=inst(c);return a&&a.active&&AL[c].sev!=="P";});el.classList.toggle("alm",!!on);});}
+
+function pageMain(){
+  return `<div class="pnl" style="left:0;top:0;width:964px;height:440px"><svg viewBox="0 0 964 440" width="964" height="440">
+  <style>.fl{stroke-dasharray:10 18;opacity:0}.fl.flow{opacity:.9;animation:dash 1.2s linear infinite}@keyframes dash{to{stroke-dashoffset:-60}}</style>
+  <path d="M40,46 L360,46 C420,46 420,110 440,140" fill="none" stroke="#1a6ff0" stroke-width="30"/><path data-b="flowW" class="fl" d="M200,46 L360,46 C420,46 420,110 440,140" fill="none" stroke="#9fd0ff" stroke-width="10"/>
+  <line x1="40" y1="20" x2="40" y2="110" stroke="#fff" stroke-width="3"/><text x="80" y="54" font-size="21" fill="#e8f2ff">WATER</text>${P("ANTBB")===1?`<text x="44" y="94" font-size="25" fill="#fff" data-b="disch"></text>`:""}
+  <path d="M540,140 C560,90 580,46 640,46 L900,46" fill="none" stroke="#6176a6" stroke-width="30"/><path data-b="flowF" class="fl" d="M540,140 C560,90 580,46 640,46 L760,46" fill="none" stroke="#b9c6e6" stroke-width="10"/><text x="870" y="50" text-anchor="end" font-size="22" fill="#fff">FLUE GAS</text><line x1="924" y1="20" x2="924" y2="110" stroke="#fff" stroke-width="3"/>
+  <path d="M40,398 L360,398 C420,398 420,330 440,300" fill="none" stroke="#f0a020" stroke-width="30"/><path data-b="flowG" class="fl" d="M180,398 L360,398 C420,398 420,330 440,300" fill="none" stroke="#ffe08a" stroke-width="10"/><text x="44" y="370" font-size="24" fill="#fff">GAS</text><text x="100" y="406" font-size="20" fill="#fff">FUEL</text><line x1="40" y1="330" x2="40" y2="420" stroke="#fff" stroke-width="3"/>
+  <path d="M540,300 C560,350 580,410 640,410 L924,410" fill="none" stroke="#e02a1c" stroke-width="30"/><path data-b="flowS" class="fl" d="M540,300 C560,350 580,410 640,410 L770,410" fill="none" stroke="#ff9d90" stroke-width="10"/><text x="880" y="418" text-anchor="end" font-size="22" fill="#fff">STEAM</text><text x="920" y="380" text-anchor="end" font-size="26" fill="#fff" data-b="P"></text><line x1="924" y1="330" x2="924" y2="420" stroke="#fff" stroke-width="3"/>
+  <circle cx="490" cy="222" r="158" fill="#0d3fae" stroke-width="16" data-b="ring" stroke="#3ccf2a"/><rect x="482" y="50" width="16" height="50" fill="#0d3fae"/><rect x="484" y="52" width="12" height="44" fill="#3ccf2a" data-b="powf"/>
+  <defs><clipPath id="mc"><circle cx="490" cy="222" r="148"/></clipPath></defs>
+  <g clip-path="url(#mc)"><rect data-b="water" data-cy="222" data-r="148" x="342" y="222" width="296" height="296" fill="#2aa9f0" opacity=".9"/></g>
+  ${Array.from({length:16},(_,i)=>`<line x1="${600-(i%4?0:8)}" x2="620" y1="${118+i*12}" y2="${118+i*12}" stroke="#e8edf6" stroke-width="3"/>`).join("")}
+  <g data-b="flame" transform="translate(490,250) scale(1.45)">${FLAME}</g>
+  <g data-b="climit"><g transform="translate(490,250) scale(1.45)">${FLAMEB}</g><text x="490" y="250" text-anchor="middle" font-size="26" fill="#0a2a7a">Control</text><text x="490" y="282" text-anchor="middle" font-size="26" fill="#0a2a7a">limit</text></g>
+  <text x="490" y="330" text-anchor="middle" font-size="34" fill="#7a1a00" data-b="nclimit"><tspan data-b="load"></tspan></text>
+  <path d="M352,200 L398,200 L420,226" fill="none" stroke="#fff" stroke-width="3"/><text x="250" y="208" font-size="25" fill="#fff" data-b="C"></text><path d="M408,236 L400,256 L408,256 L402,276 L420,248 L412,248 L418,236 Z" fill="#fff"/>
+  <path d="M624,170 L690,232 L790,232" fill="none" stroke="#fff" stroke-width="3"/><text x="700" y="224" font-size="27" fill="#fff" data-b="L"></text>
+  </svg></div>`;
+}
+function stabs(list,cur,act){return `<div class="stabs">${list.map(([id,lb])=>`<button class="${cur===id?"on":""}" data-act="${act}" data-v="${id}" data-hit="${act}-${id}">${lb}</button>`).join("")}</div>`;}
+function sideAuto(k,inner){
+  if(ui.confirm===k)return `<div class="side"><div class="tog" style="justify-content:center"><i></i></div>${inner}<div style="position:absolute;left:14px;right:14px;bottom:12px"><div class="bigbtn stop" style="display:block;border-radius:0;font-size:19px" data-act="autono">ABORT</div><div class="bigbtn" style="display:block;border-radius:0;font-size:19px" data-act="autook" data-k="${k}" data-hit="tog-auto">OK / ENTER</div></div></div>`;
+  return `<div class="side"><div class="tog" data-act="auto" data-k="${k}" data-b="tog" data-hit="tog-auto"><span>AUTO</span><i></i></div>${inner}</div>`;}
+function tilePage(id){
+  const sub=ui.sub;let body="";
+  const has3=["pressure","level","cond"].includes(id)||(id==="supply"&&s.prof==="a");
+  if(PAR[id]&&sub==="par")body=paramTable(id);
+  else if(sub==="cur"&&has3)body=curvePage(id);
+  else body=dash(id);
+  const tabs=has3?[["dash","Dashboard"],["par","Parameters"],["cur","Curves"]]:(PAR[id]||id==="gasdet")?[["dash","Dashboard"],["par","Parameters"]]:[["dash","Dashboard"]];
+  if(id==="gasdet"&&sub==="par")body=`<div style="padding:30px;font:700 20px/1.7 Arial">Gas detection unit settings are made on the detection unit itself (MX32).<div class="small" style="margin-top:10px">Outputs wired to the boiler cabinet on RP20–RP25 (sheet 50 of the drawing).</div></div>`;
+  return stabs(tabs,sub,"sub")+`<div class="main">${body}</div>`;
+}
+const CURCFG={pressure:{t:"Pression",a:["Pressure","P","#ff3b2b",1],b:["Setpoint","sp","#ffb21f",1],ymax:()=>PM()>16?20:12,step:2},
+ level:{t:"Level",a:["Level","L","#ff3b2b",1],b:["Setpoint","lsp","#ffb21f",1],ymax:()=>100,step:10},
+ supply:{t:"Feed water",a:["Pump speed","pump","#ff3b2b",0],ymax:()=>100,step:10},
+ cond:{t:"Conductivity",a:["Conductivity","C","#ff3b2b",0],b:["Setpoint","wc","#ffb21f",0],ymax:()=>7000,step:500}};
+function curState(id){const cf=CURCFG[id];if(!ui.cur[id])ui.cur[id]={ymax:cf.ymax(),ymin:0,win:60,end:null,step:cf.step};return ui.cur[id];}
+function curvePage(id){
+  const cf=CURCFG[id],c=curState(id);const ar=(d,up)=>`<svg data-act="cur" data-d="${d}" viewBox="0 0 44 26" width="50" height="28" style="cursor:pointer;display:block;margin:0 auto"><path d="${up?"M4,22 L22,5 L40,22":"M4,4 L22,21 L40,4"}" fill="none" stroke="#2f8cff" stroke-width="6"/></svg>`;
+  const bt=(d,g)=>`<span data-act="cur" data-d="${d}" style="flex:1;height:36px;border:3px solid #c9d6ea;border-radius:4px;background:#0a1c55;display:grid;place-items:center;cursor:pointer;color:#2f8cff;font-size:20px">${g}</span>`;
+  return `<div style="position:absolute;left:0;right:0;top:6px;text-align:center;font:400 17px 'Courier New',monospace;letter-spacing:2px">${cf.t}</div>
+   <svg viewBox="0 0 40 30" width="34" height="26" style="position:absolute;left:150px;top:6px"><path d="M30,4 L10,15 L30,26" fill="none" stroke="#c9d6ea" stroke-width="4"/></svg><svg viewBox="0 0 40 30" width="34" height="26" style="position:absolute;right:120px;top:6px"><path d="M10,4 L30,15 L10,26" fill="none" stroke="#2f8cff" stroke-width="4"/></svg>
+   <svg viewBox="0 0 44 40" width="40" height="36" style="position:absolute;left:14px;top:34px"><rect x="3" y="8" width="38" height="28" rx="3" fill="#dfe9f7"/><rect x="3" y="8" width="38" height="8" fill="#9aa6bd"/><path d="M12,3 v8 M32,3 v8" stroke="#dfe9f7" stroke-width="4"/><path d="M9,22 h26 M9,29 h26 M22,18 v15" stroke="#0a1c55" stroke-width="2"/></svg>
+   <div style="position:absolute;left:120px;top:38px;width:130px;height:30px;border-radius:4px;background:#9fb4e6;color:#1a2f78;font:400 15px 'Courier New',monospace;display:grid;place-items:center" data-b="curDate"></div>
+   <div style="position:absolute;right:86px;top:34px;font:700 16px/1.25 Arial;text-align:right"><div style="color:${cf.a[2]}">${cf.a[0]} ─── <span data-b="curA"></span></div>${cf.b?`<div style="color:${cf.b[2]}">${cf.b[0]} ─── <span data-b="curB"></span></div>`:""}</div>
+   <canvas id="cv" width="640" height="250" style="position:absolute;left:8px;top:76px;width:640px;height:250px"></canvas>
+   <div style="position:absolute;right:6px;top:60px;width:70px;text-align:center">${ar("ymax+",1)}<div class="box ro" style="min-width:0;width:60px;font-size:17px;padding:2px">${c.ymax}</div>${ar("ymax-",0)}</div>
+   <div style="position:absolute;right:6px;top:252px;width:70px;text-align:center">${ar("ymin+",1)}<div class="box ro" style="min-width:0;width:60px;font-size:17px;padding:2px">${c.ymin}</div>${ar("ymin-",0)}</div>
+   <div style="position:absolute;left:8px;top:332px;background:#dfe9f7;color:#0a1c55;font:400 16px 'Courier New',monospace;padding:2px 6px" data-b="curT0"></div>
+   <div style="position:absolute;left:560px;top:344px;background:#dfe9f7;color:#0a1c55;font:400 16px 'Courier New',monospace;padding:2px 6px" data-b="curT1"></div>
+   <div style="position:absolute;left:230px;top:332px;width:180px;display:flex;gap:26px">${bt("zo","⊖")}${bt("zi","⊕")}</div>
+   <div style="position:absolute;left:8px;right:92px;top:376px;display:flex;gap:22px">${bt("rw","◀◀")}${bt("pause","❚❚")}${bt("play","▶")}${bt("ff","▶▶")}</div>`;
+}
+function drawTileCurve(id){
+  const cv=$("cv");if(!cv||!CURCFG[id])return;const cf=CURCFG[id],c=curState(id),g=cv.getContext("2d"),W=cv.width,H=cv.height;g.clearRect(0,0,W,H);
+  g.strokeStyle="rgba(201,214,234,.7)";g.lineWidth=1;for(let i=0;i<=10;i++){g.beginPath();g.moveTo(W*i/10,0);g.lineTo(W*i/10,H);g.stroke();g.beginPath();g.moveTo(0,H*i/10);g.lineTo(W,H*i/10);g.stroke();}
+  const T=s.tr,t1=c.end==null?s.t:c.end,t0=t1-c.win;
+  [cf.b,cf.a].forEach(pen=>{if(!pen)return;g.strokeStyle=pen[2];g.lineWidth=3;g.beginPath();let first=true;
+    for(let i=0;i<T.t.length;i++){if(T.t[i]<t0||T.t[i]>t1)continue;const x=(T.t[i]-t0)/c.win*W,y=H-(T[pen[1]][i]-c.ymin)/(c.ymax-c.ymin)*H;if(first){g.moveTo(x,y);first=false;}else g.lineTo(x,y);}g.stroke();});
+}
+B.curDate=()=>{const d=clockStr().d.split("/");return `${d[0]}/${d[1]}/${d[2].slice(2)}`;};
+B.curT0=()=>{const c=curState(ui.page);return clockStr((c.end==null?0:c.end-s.t)-c.win).t;};
+B.curT1=()=>{const c=curState(ui.page);return clockStr(c.end==null?0:c.end-s.t).t;};
+const lastOf=k=>{const a=s.tr[k];return a.length?a[a.length-1]:0;};
+B.curA=()=>{const p=CURCFG[ui.page].a;return lastOf(p[1]).toFixed(p[3]);};
+B.curB=()=>{const p=CURCFG[ui.page].b;return p?lastOf(p[1]).toFixed(p[3]):"";};
+function dash(id){
+  const W=516;
+  switch(id){
+   case "pressure":{const mx=PM();
+    return `<svg viewBox="0 0 ${W} 434" width="${W}" height="434" style="position:absolute;left:0;top:0">${vbar(90,20,390,0,mx,[[0,P("PSH"),"#56c032"],[sp()-bon(),sp()+boff(),"#56c032"],[P("PSH")*0.72,P("PSH"),"#f08a1c"],[P("PSH"),mx,"#d8331f"]],[["PSH",P("PSH")],["BOFF",sp()+mx*0.055,false],["WP",sp(),false],["BON",sp()-mx*0.055,false]],"P")}
+     ${circle(330,236,150,`<rect x="180" y="236" width="300" height="160" fill="#2aa9f0" opacity=".9"/>`)}
+     <path d="M330,90 L330,66 C330,52 342,46 356,46 L500,46" fill="none" stroke="#d8331f" stroke-width="26"/><text x="490" y="54" text-anchor="end" font-size="21" fill="#fff">STEAM</text><text x="490" y="96" text-anchor="end" font-size="26" fill="#fff" data-b="P2"></text>
+     <g data-b="flame" transform="translate(330,250) scale(1.35)">${FLAME}</g><text x="330" y="330" text-anchor="middle" font-size="32" fill="#7a1a00" data-b="load"></text></svg>`+
+     (s.heat?`<div class="side"><div style="font:700 26px Arial;margin:8px 0 46px">DISABLED</div><div class="small" style="font-size:20px">The pressure controller is disabled during the heating process.</div></div>`:"")+(s.heat?"":"")+(s.heat?"<!--":"")+sideAuto("pAuto",`<div class="sp">Setpoint : ${s.mode==="standby"?"WP2":"WP1"}</div><div class="box" data-act="edit" data-k="${s.mode==="standby"?"WP2":"WP1"}" data-hit="box-WP1"><span data-b="wsp"></span></div><div style="font-size:18px;margin:4px 0">▼</div>
+     <div style="display:flex;gap:10px;justify-content:center"><div><div class="sp">Local</div><div class="box ro" style="min-width:96px;font-size:26px" ${s.pAuto?"":'data-act="editman" data-k="pMan"'}><span data-b="${s.pAuto?"lmloc":"pman"}"></span></div></div><div><div class="sp gry">Network</div><div class="box ro" style="min-width:96px;font-size:26px">0 %</div></div></div>`)+(s.heat?"-->":"");}
+   case "level":{
+    return `<svg viewBox="0 0 ${W} 434" width="${W}" height="434" style="position:absolute;left:0;top:0">${vbar(80,24,380,0,100,[[0,P("LSL"),"#f08a1c"],[P("LSL"),P("LSH"),"#56c032"],[P("LSH"),P("LSHH"),"#f08a1c"],[P("LSHH"),100,"#d8331f"]],[["LSHH",P("LSHH")],["LSH",P("LSH")],["PON",Math.min(s.lsp+5,P("LSH")-6),false],["WL",Math.min(s.lsp,P("LSH")-11)-1,false],["LSL",Math.min(P("LSL"),s.lsp-9)],["LSLL",Math.min(P("LSLL"),s.lsp-16)]],"L")}
+     ${circle(340,240,148,`<rect data-b="water" data-cy="240" data-r="140" x="190" y="240" width="300" height="300" fill="#2aa9f0" opacity=".9"/>`)}
+     ${Array.from({length:16},(_,i)=>`<line x1="${446-(i%4?0:8)}" x2="466" y1="${150+i*12}" y2="${150+i*12}" stroke="#e8edf6" stroke-width="3"/>`).join("")}
+     <path d="M330,200 L330,70 C330,58 338,52 350,52 L470,52" fill="none" stroke="#9aa6bd" stroke-width="20"/><circle cx="404" cy="52" r="20" fill="#e8edf6" stroke="#0d3fae" stroke-width="3"/><rect x="400" y="36" width="8" height="32" data-b="feedV" fill="#c9d6ea"/><text x="508" y="60" text-anchor="end" font-size="19" fill="#fff">WATER</text>
+     <text x="340" y="250" text-anchor="middle" font-size="28" fill="#e8f6ff" data-b="L"></text>
+     ${s.sliding?`<text x="474" y="376" text-anchor="middle" font-size="17" fill="#fff">Sliding</text><text x="474" y="396" text-anchor="middle" font-size="17" fill="#fff">sepoint</text><text x="470" y="424" text-anchor="middle" font-size="21" fill="#fff" data-b="wl"></text>`:""}</svg>`+
+     sideAuto("lAuto",s.lAuto?(s.sliding?`<div class="small" style="font-size:18px">Water level sliding setpoint is calculated by the controller until the boiler pressure setpoint is reached.</div>`:`<div class="sp">Water level setpoint<br>WL :</div><div class="box" data-act="edit" data-k="WL" data-hit="box-WL"><span data-b="wl"></span></div>`)
+       :`<div class="sp" style="font-size:18px">Water level control valve command :</div><div style="border:3px solid #c9d6ea;margin:10px 8px 0">${[["open","OPEN"],["stop","STOP"],["close","CLOSE"]].map(([v,l])=>`<div data-act="vcmd" data-v="${v}" data-hit="man-v${v}" style="padding:9px;font:700 20px Arial;cursor:pointer;border-bottom:2px solid #c9d6ea;background:${s.vCmd===v?"#1d5cf0":"rgba(0,0,40,.45)"}">${l}</div>`).join("")}</div><div class="small" style="margin-top:10px">Valve opening: <span data-b="valve"></span></div>`);}
+   case "supply":{const press=P("ANTBB")===1;
+    return `<div style="position:absolute;left:0;top:0;width:516px;height:434px">
+     ${press?`<div style="position:absolute;right:20px;top:14px;text-align:center"><div class="small">Display units</div><div style="display:flex;gap:10px;align-items:center;margin-top:4px"><span class="box ${s.units==="bar"?"":"ro"}" style="min-width:0;font-size:20px;padding:2px 8px" data-act="units" data-v="bar">Bar</span><span style="font-size:28px;cursor:pointer" data-act="units" data-v="${s.units==="bar"?"mce":"bar"}">⇔</span><span class="box ${s.units==="mce"?"":"ro"}" style="min-width:0;font-size:20px;padding:2px 8px" data-act="units" data-v="mce">mCE</span></div></div>`:""}
+     <svg viewBox="0 0 516 434" width="516" height="434"><style>.spin{animation:sp 0.8s linear infinite;transform-origin:250px 230px}@keyframes sp{to{transform:rotate(360deg)}}</style>
+     <path d="M${press?60:110},240 L200,240" stroke="#1a6ff0" stroke-width="30"/>${press?`<line x1="60" y1="190" x2="60" y2="262" stroke="#fff" stroke-width="3"/><text x="66" y="210" font-size="20" fill="#fff" data-b="suct"></text>`:""}<text x="${press?72:104}" y="248" font-size="20" fill="#fff">WATER</text>
+     <path d="M300,230 L420,230" stroke="#9aa6bd" stroke-width="22"/><line x1="420" y1="212" x2="420" y2="248" stroke="#fff" stroke-width="5"/>${press?`<text x="330" y="204" font-size="20" fill="#fff" data-b="disch"></text>`:""}
+     <path d="M424,226 C470,232 492,290 496,338 M424,240 C452,252 462,300 464,338" fill="none" stroke="#fff" stroke-width="3"/><path d="M420,346 C430,332 440,344 448,330 C456,348 468,334 476,348 C484,334 494,344 504,336 C500,358 440,366 420,346 Z" fill="none" stroke="#fff" stroke-width="3"/>
+     <circle cx="250" cy="230" r="70" fill="#9aa6bd" stroke="#56c032" stroke-width="6"/><g data-b="pumpRot">${[0,72,144,216,288].map(a=>`<path d="M250,230 C262,200 280,190 300,196" fill="none" stroke="#fff" stroke-width="7" transform="rotate(${a} 250 230)"/>`).join("")}</g><circle cx="250" cy="230" r="12" fill="none" stroke="#fff" stroke-width="4"/>
+     <text x="250" y="140" text-anchor="middle" font-size="22" fill="#fff" data-b="pspd"></text></svg></div>`+
+     sideAuto("pumpAuto",s.pumpAuto?(s.prof==="b"?`<div class="small" style="font-size:19px">In automatic mode, the feed water pump is controlled by the water level controller</div><div style="text-align:left;font:700 15px/1.5 Arial;margin:22px 0 10px"><div data-b="nolsh">- No high water level LSH</div><div data-b="req" style="margin-top:12px">- Water supply request (from level controller)</div></div>`
+       :`<div class="small" style="font-size:18px">The feed water pump is started if :</div><div style="text-align:left;font:700 14px/1.4 Arial;margin:6px 0 10px"><div data-b="nolsh">- No high water level LSH</div><div data-b="req">- Water request from water level controller</div></div><div style="border-top:3px solid #c9d6ea;padding-top:10px"><div style="font:700 24px Arial" data-b="pdis"></div><div class="small" data-b="pdisx"></div></div>`)
+      :`<div class="sp">Speed (manual)</div><div class="box" data-act="editman" data-k="pumpManSpeed" data-hit="man-speed"><span data-b="pumpman"></span></div><div style="margin-top:14px"><span data-act="pumprun" data-b="pumpRun" class="bigbtn"></span></div><div class="small" style="margin-top:10px">Manual mode: the pump runs at this speed. LSH still stops it.</div>`);}
+   case "cond":
+    return `<svg viewBox="0 0 ${W} 434" width="${W}" height="434" style="position:absolute;left:0;top:0">${vbar(110,20,390,0,P("CSHH")*1.25,[[0,P("CSH"),"#56c032"],[P("CSH"),P("CSHH"),"#f08a1c"],[P("CSHH"),P("CSHH")*1.25,"#d8331f"]],[["CSHH",P("CSHH")],["CSH",P("CSH")],["CSO",Math.min(P("CSO"),P("CSH")-420),false],["WC",P("WC"),false],["CSF",P("CSF")-150,false]],"C")}
+     ${circle(350,220,140,`<rect x="200" y="210" width="300" height="200" fill="#2aa9f0"/>`+Array.from({length:40},(_,i)=>`<circle cx="${240+(i*53)%230}" cy="${226+(i*29)%120}" r="5" fill="#fff"/>`).join(""))}
+     <text x="350" y="160" text-anchor="middle" font-size="28" fill="#fff" data-b="C"></text><path d="M372,250 L352,300 L372,300 L356,348 L396,282 L376,282 L392,250 Z" fill="#fff"/>
+     <path d="M470,300 L476,300 C500,300 506,320 506,340 L506,430" fill="none" stroke="#9aa6bd" stroke-width="20"/><circle cx="470" cy="300" r="22" fill="#e8edf6" stroke="#0d3fae" stroke-width="3"/><rect x="466" y="284" width="8" height="32" data-b="purgeV" fill="#c9d6ea"/><text transform="translate(500,330) rotate(90)" font-size="17" fill="#fff" data-b="purgeT"></text></svg>`+
+     sideAuto("cAuto",s.cAuto?`<div class="sp">Setpoint WC :</div><div class="box" data-act="edit" data-k="WC" data-hit="box-WC"><span data-b="wc"></span></div>`:`<div class="small">Manual purge</div><div style="margin-top:12px"><span data-act="purge" data-b="purgeBtn" class="bigbtn"></span></div><div class="small" style="margin-top:12px">Remember to switch back to AUTO.</div>`);
+   case "quality":return `<div style="padding:40px 30px;font:700 22px/1.6 Arial"><div style="font-size:32px" data-b="qual"></div><div class="small" style="margin-top:14px">Contact from the water treatment plant (terminals VAR7 / VAR8, PLC input I0.3.15).<br>Pre-alarm SQ0101 after the delay TQ = ${P("TQ")} s. The boiler is not stopped.</div><div class="small" style="margin-top:14px">Feed water conductivity (estimated): ${s.Cfeed} µS</div></div>`;
+   case "fuel":return `<svg viewBox="0 0 516 434" width="516" height="434" style="position:absolute;left:0;top:0"><circle cx="300" cy="200" r="140" fill="#1c4fd0" stroke="#e8edf6" stroke-width="9"/><g transform="translate(300,236) scale(1.45)">${FLAME}</g>
+     <path d="M40,372 L290,372 C304,372 308,362 308,340" fill="none" stroke="#f5b81c" stroke-width="26"/><text x="48" y="379" font-size="18" fill="#fff">${s.fuel==="gas"?"GAS":"FOD"}</text></svg>
+     <div class="side"><div class="small" style="font-size:19px;margin-top:40px">Fuel selection can only be proceed when the boiler is shutdown</div><div class="small" style="margin-top:26px;font-size:15px">Gas after regulator: <span data-b="gas"></span><br><span data-b="gasst"></span></div>${!s.cmdRun?`<div style="margin-top:14px;display:flex;gap:8px;justify-content:center"><span class="bigbtn ${s.fuel==="gas"?"":"grey"}" style="font-size:17px;padding:6px 14px" data-act="fuel" data-v="gas">GAS</span><span class="bigbtn ${s.fuel==="fod"?"":"grey"}" style="font-size:17px;padding:6px 14px" data-act="fuel" data-v="fod">FOD</span></div>`:""}</div>`;
+   case "burner":return `<div style="padding:30px;font:700 22px/1.7 Arial"><div>ETAMATIC state: <span class="yel" data-b="bst"></span></div><div>Burner load: <span data-b="load"></span></div><div>Flame cell selected: 1 (key switch on the door)</div><div class="small" style="margin-top:12px">A burner lockout (ST) is shown on the ETAMATIC with its fault code. Reset it on the ETAMATIC (key 1) or with GENERAL RESET once the cause is cleared.</div></div>`;
+   case "booster":return `<div style="padding:30px;font:700 22px/1.7 Arial"><div>Booster pump M1121: <span data-b="boost"></span></div><div>Suction pressure (PT1033): <span data-b="suct"></span></div><div>Feed pump discharge: <span data-b="disch"></span></div><div class="small" style="margin-top:12px">Runs together with the feed water pump. Breaker QPA2 (17-25 A).</div></div>`;
+   case "steamv":return `<div style="padding:30px;font:700 22px/1.7 Arial"><div>Main steam valve 17XV33A: <span data-b="stv"></span></div><div class="small">Limit switches 17ZSH33A (open) / 17ZSL33A (closed).</div><div style="margin-top:16px;display:flex;gap:12px"><span class="bigbtn" data-act="stv" data-v="1">OPEN</span><span class="bigbtn stop" data-act="stv" data-v="0">CLOSE</span></div><div class="small" style="margin-top:12px">With the valve closed no steam leaves: the pressure rises to WP + BOFF and the burner stops.</div></div>`;
+   case "gasdet":{const dot=k=>`<span data-b="gd" data-k="${k}" style="display:inline-block;width:20px;height:20px;border-radius:50%;background:#5f78b8;border:2px solid #2a3f86"></span>`;
+    return `<table style="position:absolute;left:10px;top:4px;width:746px;border-collapse:collapse;font:700 17px Arial;text-align:center"><tr><th style="width:90px;text-align:right;padding:3px 8px">Label</th>${[1,2,3,4,5,6].map(z=>`<th>Zone ${z}</th>`).join("")}</tr>
+     ${["S1","S2"].map(r=>`<tr style="border-top:3px solid #c9d6ea"><td style="text-align:right;padding:9px 8px;color:#9db7ff">${r} :</td>${[1,2,3,4,5,6].map(z=>`<td style="border-left:${z>1?"3px solid #c9d6ea":"0"}">${dot(r+z)}</td>`).join("")}</tr>`).join("")}
+     ${["S3","S4","VIG1","VIG2","PSL","PSH","AU","AL"].map(r=>`<tr style="border-top:3px solid #c9d6ea"><td style="text-align:right;padding:9px 8px;color:#9db7ff">${r} :</td><td colspan="6">${dot(r)}</td></tr>`).join("")}</table>`;}
+   case "lowload":return `<div style="padding:30px;font:700 22px/1.7 Arial"><div>Low load maintenance: <span data-b="llst"></span></div><div>Standby setpoint WP2: ${f1(P("WP2"))} Bar</div><div class="small" style="margin-top:12px">Select STANDBY in Operation → Operating mode. The function is blocked if level or pressure measurement is faulty (CR0701 / CR0201).</div></div>`;
+   case "cabinet":return `<div style="padding:30px;font:700 22px/1.7 Arial"><div>24 V DC supply (M24): <span data-b="v24"></span></div><div>230 V AC (M230): <span class="grn">OK</span></div><div>Cabinet temperature (TT1035): <span data-b="cabT"></span></div><div class="small" style="margin-top:12px">AL1 → D02 4 A → REP3 → wire 202 to all terminal strips.</div></div>`;
+   case "options":return `<div style="padding:22px 30px;font:700 20px/1.9 Arial">${[["Gas detection","grn","ENABLED"],["Feed water temperature","grn","ENABLED"],["Feed water tank level","gry","DISABLED"],["Feed water suction pressure control (ANTBB)",P("ANTBB")?"grn":"gry",P("ANTBB")?"ENABLED":"DISABLED"],["Supply / return flow temperature","gry","DISABLED"],["Operating mode programmer",s.opt.prog?"grn":"gry",s.opt.prog?"ENABLED":"DISABLED"]].map(([a,c,t])=>`<div style="display:flex;justify-content:space-between;border-bottom:2px solid rgba(201,214,234,.5)"><span>${a}</span><span class="${c}">${t}</span></div>`).join("")}<div class="small" style="margin-top:10px">Illustrative list: the real Options page was not photographed.</div></div>`;
+   case "fwlevel":return `<div style="padding:60px 30px;font:700 26px/1.6 Arial;text-align:center">DISABLED<div class="small" style="margin-top:14px">The feed water tank level input is disabled on this boiler.</div></div>`;
+   case "fwtemp":return `<div style="padding:50px 30px;font:700 24px/1.7 Arial;text-align:center">Feed water temperature<div style="font-size:44px" data-b="fwt"></div></div>`;
+   default:return `<div style="padding:60px 30px;font:700 24px/1.6 Arial;text-align:center" class="gry">Option not fitted on this boiler.</div>`;
+  }
+}
+function paramTable(id){
+  const g=PAR[id],per=g.title?5:6,off=ui.parOff[id]||0,list=g.list.slice(off,off+per);
+  return (g.title?`<div style="position:absolute;left:14px;right:60px;top:8px;text-align:center;font:700 22px Arial;border-bottom:3px solid #c9d6ea;padding-bottom:8px">${g.title}</div>`:"")+`
+  <div style="position:absolute;left:14px;right:60px;top:${g.title?52:4}px"><table class="pt"><tr><th style="text-align:right">Label</th><th style="text-align:center">Value</th><th>Caption</th></tr>
+  ${list.map(p=>`<tr><td class="k">${p.lb||p.k} :</td><td class="v">${p.tog?`<span class="otg ${P(p.k)?"on":""}" data-act="ptog" data-k="${p.k}" data-hit="par-${p.k}"></span>`:`<span class="${p.lv!==9&&p.lv<=s.login?"ed":""}" data-act="edit" data-k="${p.k}" data-hit="par-${p.k}">${fmtP(p)}</span>`}</td><td class="c">${p.c}</td></tr>`).join("")}</table></div>
+  <div class="scroll"><button data-act="pscroll" data-d="-1" aria-label="Scroll up"><svg viewBox="0 0 44 40"><path d="M4,30 L22,10 L40,30" fill="none" stroke="#cfe3ff" stroke-width="5"/></svg></button>
+  <div class="pg">${g.list.map((_,i)=>i>=off&&i<off+per?`<b>${i+1}</b>`:`${i+1}`).join("<br>")}</div>
+  <button data-act="pscroll" data-d="1" aria-label="Scroll down"><svg viewBox="0 0 44 40"><path d="M4,10 L22,30 L40,10" fill="none" stroke="#2f8cff" stroke-width="6"/></svg></button></div>`;
+}
+function fmtP(p){const v=P(p.k);if(p.dp!=null)return v.toFixed(p.dp);return p.u==="µS"||p.u==="s"||p.u==="%"&&Number.isInteger(p.v)?String(Math.round(v)):(p.u===""?String(v):f1(v));}
+
+const rd=(on,lb,act,v,hit,ind)=>`<div data-act="${act}" data-v="${v}" ${hit?`data-hit="${hit}"`:""} style="cursor:pointer;padding-left:${ind||0}px;height:35px;display:flex;align-items:center"><span class="rd ${on?"on":""}"></span>${lb}</div>`;
+const elbow=`<svg viewBox="0 0 30 30" width="30" height="26" style="position:absolute"><path d="M4,0 V20 H28" fill="none" stroke="#e8ecf3" stroke-width="3"/></svg>`;
+function pageOp(){
+  let body="";
+  if(ui.optab==="start"&&s.cmdRun&&!anyTrip()&&!s.lockout){
+    body=`<svg viewBox="0 0 520 434" width="520" height="434" style="position:absolute;left:0;top:0">
+      <rect x="62" y="24" width="24" height="384" fill="#56c032"/><line x1="58" x2="92" y1="24" y2="24" stroke="#e8edf6" stroke-width="5"/><text x="52" y="30" text-anchor="end" font-size="16" fill="#fff">WP</text><line x1="58" x2="92" y1="216" y2="216" stroke="#e8edf6" stroke-width="4"/><text x="54" y="222" text-anchor="end" font-size="16" fill="#fff">WP/2</text>
+      <g data-b="arrow" data-k="P" data-min="0" data-max="${sp()}" data-h="384" data-y="24"><line x1="52" x2="92" y1="0" y2="0" stroke="#ff2a1a" stroke-width="3"/><path d="M92,0 L114,-12 L114,12 Z" fill="#ff2a1a"/><text x="120" y="7" font-size="19" fill="#fff" data-b="arrowT" data-k="P"></text></g>
+      <circle cx="320" cy="226" r="158" fill="none" stroke-width="15" data-b="ring" stroke="#3ccf2a"/><rect x="311" y="40" width="18" height="76" fill="#0d3fae"/><rect x="314" y="44" width="12" height="66" fill="#3ccf2a" data-b="powf"/>
+      <text x="320" y="262" text-anchor="middle" font-size="23" fill="#fff" data-b="opProc"></text>
+      <g data-b="flame" transform="translate(320,330) scale(.62)">${FLAME}</g><text x="320" y="352" text-anchor="middle" font-size="20" fill="#7a1a00" data-b="load"></text></svg>
+     <div style="position:absolute;left:245px;top:124px;width:150px;text-align:center"><span data-act="startstop" data-b="startBtn" class="bigbtn stop" style="display:block;font-size:19px;padding:4px 0"></span></div>
+     <div style="position:absolute;left:226px;top:166px;width:188px;display:flex;gap:12px">${[1,2,3].map(n=>`<span data-act="info" data-m="Buttons 1, 2 and 3 select the burner stage / program step on multi-stage units. They have no function in this simulator." style="flex:1;text-align:center;border:3px solid #e8ecf3;background:linear-gradient(180deg,#dfe6f3,#aeb9cf);color:#0a1c55;font:700 16px Arial;cursor:pointer">${n}</span>`).join("")}</div>
+     <span style="position:absolute;left:16px;bottom:14px;width:34px;height:34px;border-radius:50%;background:#2f6dff;display:grid;place-items:center;font-size:22px">⚙</span>
+     <div class="side" style="width:236px;text-align:left;font:700 15px/1.35 Arial;padding-top:18px"><div data-b="h1">Flame signal</div><div data-b="h2" style="margin-top:16px">Low load</div><div data-b="h3" style="margin-top:14px"></div><div data-b="h4" style="margin-top:14px"></div><div data-b="h5" style="margin-top:12px">Control release threshold reached</div>
+       <div style="position:absolute;left:10px;right:10px;bottom:12px"><span class="bigbtn" data-act="force" data-hit="op-force" style="display:block;text-align:center;font-size:17px;padding:8px 0;background:linear-gradient(180deg,#f2c230,#b98a08);color:#fff">FORCE PROGRAM</span></div></div>`;
+  }else if(ui.optab==="start"){
+    body=`<svg viewBox="0 0 520 434" width="520" height="434" style="position:absolute;left:0;top:0"><circle cx="270" cy="210" r="150" fill="none" stroke-width="16" data-b="ring" stroke="#ff6a1f"/><rect x="262" y="30" width="16" height="70" fill="#0d3fae"/><rect x="264" y="40" width="12" height="54" fill="#3ccf2a" data-b="powf"/><text x="270" y="198" text-anchor="middle" font-size="22" fill="#fff">Burner</text></svg>
+     <div style="position:absolute;left:170px;top:206px;width:200px;text-align:center"><span data-act="startstop" data-b="startBtn" class="bigbtn" style="min-width:190px"></span></div>
+     <div style="position:absolute;left:90px;bottom:10px;width:360px;text-align:center" data-b="opReset"><span class="bigbtn blue" data-act="reset" data-hit="op-reset">RESET</span></div>
+     <span style="position:absolute;left:16px;bottom:14px;width:34px;height:34px;border-radius:50%;background:#2f6dff;display:grid;place-items:center;font-size:22px">⚙</span>
+     <div class="side" style="width:236px;text-align:left;font:700 16px/1.5 Arial;color:#56e05e"><div data-b="opState"></div><div data-b="opTime" style="white-space:pre"></div><div style="height:20px"></div><div data-b="opBoil" style="color:#fff">Boiler fault</div><div data-b="opBurn" style="color:#fff;margin-top:14px">Burner fault</div></div>`;
+  }else if(ui.optab==="mode"){const o=s.opt,hm=s.mode==="standby";
+    body=`<div style="position:absolute;left:24px;right:24px;top:2px;font:700 18px Arial">
+      <div style="height:34px;display:flex;align-items:center;justify-content:space-between">Enable operating mode programmer<span class="otg ${o.prog?"on":""}" data-act="otg" data-k="prog"></span></div>
+      <div style="height:34px;display:flex;align-items:center;justify-content:space-between;padding-left:44px;position:relative;border-bottom:2px solid #c9d6ea;cursor:pointer" data-act="info" data-m="The programmer switches the operating mode automatically by day and time (for example heat maintenance at night). Its configuration pages are not part of this simulator.">${elbow.replace('style="position:absolute"','style="position:absolute;left:6px;top:0"')}Configure operating mode programmer<svg viewBox="0 0 20 30" width="18" height="26"><path d="M3,3 L16,15 L3,27" fill="none" stroke="#2f8cff" stroke-width="4"/></svg></div>
+      ${rd(!hm,"Normal mode","mode","normal","mode-normal")}${rd(hm,"Heat maintenance","mode","standby","mode-standby")}
+      <div style="position:relative">${elbow.replace('style="position:absolute"','style="position:absolute;left:12px;top:0"')}${[["burner","By the burner"],["fluid","By the fluid"],["ucoil","By the uncontrolled heating coil"],["ccoil","By the controlled heating coil"]].map(([v,l])=>rd(o.hm===v,`<span style="color:${hm?"#fff":"#b9c8ee"}">${l}</span>`,"hm",v,"",58)).join("")}</div>
+      <div style="height:34px;display:flex;align-items:center;justify-content:space-between;border-top:2px solid #c9d6ea">Temperated stop<span class="otg ${o.ts?"on":""}" data-act="otg" data-k="ts"></span></div>
+      <div style="position:relative">${elbow.replace('style="position:absolute"','style="position:absolute;left:12px;top:0"')}${[["fluid","By the fluid"],["ucoil","By the uncontrolled heating coil"],["ccoil","By the controlled heating coil"]].map(([v,l])=>rd(o.tsm===v,`<span style="color:${o.ts?"#fff":"#b9c8ee"}">${l}</span>`,"tsm",v,"",58)).join("")}</div></div>`;
+  }else{
+    body=`<div style="padding:44px 26px;font:700 21px Arial"><div>Local/Remote control selection</div><div style="position:relative;margin-top:8px">${elbow.replace('style="position:absolute"','style="position:absolute;left:14px;top:0"')}
+      <div style="height:20px"></div>${rd(s.ctrl==="local","Local control","ctrl","local","ctrl-local",84)}<div style="height:24px"></div>${rd(s.ctrl==="remote","Remote control","ctrl","remote","ctrl-remote",84)}</div></div>`;
+  }
+  return stabs([["start","Start/Stop"],["mode","Operating mode"],["lr","Local/Remote"]],ui.optab,"optab")+`<div class="main">${body}</div>`;
+}
+B.opProc=()=>s.heat?"Heating process":({AU:s.reached?"Control limit":"Start request",VO:"Pre-purge",ZU:"Ignition",GL:"Base load",RG:s.mode==="standby"?"Heat maintenance":"Normal operation",NA:"Post-purge",ST:"Lockout"})[s.bst];
+const hcl=(el,ok)=>{el.style.color=ok?"#56e05e":"#ff3b2b";};
+B.h1=el=>hcl(el,s.flame);
+B.h2=el=>hcl(el,s.flame&&(s.heat?true:s.load<=P("LMIN")+1||s.bst==="GL"||s.bst==="ZU"));
+B.h3=el=>{const left=s.heat&&s.heat.st===1?Math.max(0,Math.ceil(P("TLL")-s.heat.t)):s.heat?0:f0(P("TLL"));hcl(el,!s.heat||s.heat.st>1);return `Low load maintenance time left ${s.heat&&s.heat.st===1?left:f0(P("TLL"))} sec ( ${s.heat&&s.heat.st===1?Math.floor(s.heat.t):0} )`;};
+B.h4=el=>{hcl(el,!s.heat?s.flame&&s.P>=sp()/2:s.heat.st>2);return `50% of the pressure setpoint reached. Heating process load at ${f0(P("HPL"))} %`;};
+B.h5=el=>hcl(el,s.flame&&!s.heat&&s.bst==="RG");
+function pageAlarms(){
+  const rows=s.al.slice(ui.alOff,ui.alOff+9);
+  return `<div class="pnl" style="left:0;top:0;width:964px;height:440px"><div style="position:absolute;left:8px;right:8px;top:8px;height:360px;overflow:hidden"><table class="al"><tr><th style="width:110px">Date</th><th style="width:90px">Time</th><th style="width:90px">Code</th><th>Message</th><th style="width:110px">State</th></tr>
+  ${rows.length?rows.map((a,i)=>{const sev=AL[a.code].sev;const cls=a.active?(sev==="P"?"pre":(a.acked?"ack":"act un")):"clr";return `<tr class="${cls} ${ui.alSel===ui.alOff+i?"sel":""}" data-act="alsel" data-i="${ui.alOff+i}"><td>${a.d}</td><td>${a.t}</td><td>${a.code}</td><td>${AL[a.code].t}</td><td>${a.active?(a.latched?"Active ▲":"Active"):"Cleared"}${a.acked?" ✓":""}</td></tr>`;}).join(""):`<tr><td colspan="5" style="text-align:center;padding:40px;color:#c3cbe0">No active alarm</td></tr>`}</table></div>
+  <div class="foot"><span class="bigbtn grey" data-act="alscroll" data-d="-1">▲</span><span class="bigbtn grey" data-act="alscroll" data-d="1">▼</span><span class="bigbtn blue" data-act="ack" data-hit="al-ack">ACKNOWLEDGE</span><span class="bigbtn" data-act="reset" data-hit="al-reset">RESET</span><span class="bigbtn grey" data-act="horn" data-hit="al-horn">🔇 HORN</span></div></div>`;
+}
+function pageHist(){
+  const rows=s.hist.slice(ui.hiOff,ui.hiOff+11);
+  return `<div class="pnl" style="left:0;top:0;width:964px;height:440px"><div style="position:absolute;left:8px;right:8px;top:8px;height:360px;overflow:hidden"><table class="al"><tr><th style="width:110px">Date</th><th style="width:90px">Time</th><th style="width:90px">Code</th><th>Event</th></tr>
+  ${rows.map(h=>`<tr class="${h.kind==="al"?"act":h.kind==="clr"?"clr":""}"><td>${h.d}</td><td>${h.t}</td><td>${h.code}</td><td>${h.text}</td></tr>`).join("")}</table></div>
+  <div class="foot"><span class="bigbtn grey" data-act="hiscroll" data-d="-1">▲ NEWER</span><span class="bigbtn grey" data-act="hiscroll" data-d="1">▼ OLDER</span></div></div>`;
+}
+const PENS=[["P","Pressure (Bar)","#ff5b4b",0,25],["L","Level (%)","#3fc2ff",0,100],["load","Burner load (%)","#ffb21f",0,100],["C","Conductivity (µS)","#e2e8f5",0,8000],["pump","Pump speed (%)","#7cf06a",0,100]];
+function pageCurves(){
+  return `<div class="pnl" style="left:0;top:0;width:964px;height:440px"><canvas id="cv" width="760" height="420" style="position:absolute;left:8px;top:8px;width:760px;height:420px"></canvas>
+  <div style="position:absolute;right:10px;top:10px;width:180px;display:grid;gap:8px">${PENS.map(([k,lb,c])=>`<span class="bigbtn ${ui.cuPens[k]?"":"grey"}" style="font-size:15px;padding:6px 8px;border-color:${c}" data-act="pen" data-k="${k}">${lb}</span>`).join("")}
+  <div style="display:flex;gap:6px">${[[300,"5 min"],[900,"15 min"],[3600,"1 h"]].map(([w,l])=>`<span class="bigbtn ${ui.cuWin===w?"blue":"grey"}" style="font-size:14px;padding:5px 7px" data-act="win" data-v="${w}">${l}</span>`).join("")}</div></div></div>`;
+}
+function drawCurves(pens,win){
+  const cv=$("cv");if(!cv)return;const g=cv.getContext("2d");const W=cv.width,H=cv.height;g.clearRect(0,0,W,H);
+  g.fillStyle="rgba(0,0,0,.25)";g.fillRect(0,0,W,H);g.strokeStyle="rgba(201,214,234,.25)";g.lineWidth=1;
+  for(let i=1;i<5;i++){g.beginPath();g.moveTo(0,H*i/5);g.lineTo(W,H*i/5);g.stroke();}
+  for(let i=1;i<6;i++){g.beginPath();g.moveTo(W*i/6,0);g.lineTo(W*i/6,H);g.stroke();}
+  const T=s.tr,t1=s.t,t0=t1-win;
+  PENS.forEach(([k,lb,c,mn,mx])=>{if(!pens[k])return;g.strokeStyle=c;g.lineWidth=2.5;g.beginPath();let first=true;
+    for(let i=0;i<T.t.length;i++){if(T.t[i]<t0)continue;const x=(T.t[i]-t0)/win*W,y=H-(T[k][i]-mn)/(mx-mn)*H;if(first){g.moveTo(x,y);first=false;}else g.lineTo(x,y);}g.stroke();});
+  g.fillStyle="#cfe3ff";g.font="bold 13px Arial";g.fillText(`last ${win>=3600?win/3600+" h":win/60+" min"}`,8,16);
+}
+function pageCounters(){
+  const rows=[["Burner 1 operating hours","cnt_bh"],["Burner 1 starts","cnt_bs"],["Feed water pump hours","cnt_ph"],["Booster pump hours","cnt_bo"],["TDS purge operations","cnt_pu"],["Steam produced (estimate)","cnt_st"],["Gas used (estimate)","cnt_gas"]];
+  return `<div class="pnl" style="left:0;top:0;width:964px;height:440px;padding:20px 30px"><table class="pt">${rows.map(([l,k])=>`<tr><td style="width:520px">${l}</td><td class="yel" data-b="${k}"></td></tr>`).join("")}</table><div class="small" style="margin-top:12px">Counters can only be reset with the Expert login.</div></div>`;
+}
+function pageSafeties(){
+  return `<div class="pnl" style="left:0;top:0;width:964px;height:440px;padding:14px 22px"><table class="pt" style="font-size:17px">
+   <tr><th>Safety device</th><th>State</th><th>Test</th></tr>
+   <tr><td>Low water limiter NRS 1-50 (electrodes 1 and 2)</td><td data-b="saLW"></td><td><span data-act="lwtest" data-b="lwbtn" data-hit="sa-lwtest" class="bigbtn blue" style="font-size:16px;padding:5px 12px"></span></td></tr>
+   <tr><td>High steam pressure switch PSHH1031<br><span class="small" data-b="hpdays"></span></td><td data-b="saHP"></td><td><span data-act="hptest" data-b="hpbtn" data-hit="sa-hptest" class="bigbtn blue" style="font-size:16px;padding:5px 12px"></span></td></tr>
+   <tr><td>Boiler safety chain (KSA / KSB)</td><td data-b="saKS"></td><td></td></tr>
+   <tr><td>Burner safety (ETAMATIC)</td><td data-b="saBR"></td><td></td></tr>
+   <tr><td>Gas pressure (min switch / regulator)</td><td data-b="saGP"></td><td></td></tr></table>
+   <div class="small" style="margin-top:8px">Tests need the Maintenance login. Low water test: the feed water pump is held off and the level falls by evaporation until the limiter trips. High pressure test: the burner is forced to high fire until PSHH1031 trips.</div></div>`;
+}
+const AI=[["Boiler conductivity (µS/cm)",()=>ctBad()?null:s.C,50,()=>7000],["Boiler water level (%)",()=>ltBad()?null:s.L,0,()=>100],["Boiler steam pressure (Bar)",()=>ptBad()?null:s.P,0,()=>PM()],
+ ["Booster pump suction pressure (Bar)",()=>v24()?null:(P("ANTBB")?s.suction:0.12),0,()=>16],["Supply flow temperature (°C)"],["Return flow temperature (°C)"],
+ ["Top boiler temperature (°C)",()=>v24()?null:Tsat(),0,()=>200],["Bottom boiler temperature (°C)",()=>v24()?null:Tsat()-13.4,0,()=>200]];
+B.aim=el=>{const a=AI[+el.dataset.i],v=a[1]();el.style.color=v==null?"#ff3b2b":"";return v==null?"0.00":(4+16*clamp((v-a[2])/(a[3]()-a[2]),0,1)).toFixed(2);};
+B.aiv=el=>{const a=AI[+el.dataset.i],v=a[1]();el.style.color=v==null?"#ff3b2b":"";return v==null?"0.00":v.toFixed(2);};
+function pageSettings(){
+  const row=(lb,right)=>`<div style="height:62px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #c9d6ea;font:700 21px Arial;padding:0 10px">${lb}${right}</div>`;
+  const chev=m=>`<svg data-act="info" data-m="${m}" viewBox="0 0 20 30" width="22" height="32" style="cursor:pointer"><path d="M3,3 L16,15 L3,27" fill="none" stroke="#2f8cff" stroke-width="4"/></svg>`;
+  let body="";
+  if(ui.setab==="hmi")body=`<div style="padding:0 20px">${row("Quick start Menu",`<span class="otg ${s.opt.qs?"on":""}" data-act="otg" data-k="qs"></span>`)}${row("Interface Sleep mode",`<span class="otg ${s.opt.sleep?"on":""}" data-act="otg" data-k="sleep"></span>`)}${row("Customization of messages labelling",chev("Lets the commissioning engineer rename the alarm and message texts. Not part of this simulator."))}${row("Icons",chev("Chooses which tiles appear at the bottom of the screen. Not part of this simulator."))}${row("Alarm signal (sound/flashing light)",chev("Sets which alarms drive the horn (output KL, terminal BB24) and the warning light (GYR, BB25)."))}${row("Means for acknowledge events",chev("Sets how alarms are acknowledged: on the screen, by the GENERAL RESET push button or by the remote reset contact (RP14/RP15)."))}</div>`;
+  else if(ui.setab==="sys")body=`<div style="padding:16px 30px;font:700 20px/2.1 Arial"><div>Date and time: <span data-b="date"></span> <span data-b="clk"></span></div><div>Language: <span class="bigbtn" style="font-size:16px;padding:3px 12px">ENGLISH</span> <span class="bigbtn grey" style="font-size:16px;padding:3px 12px" data-act="lang">FRANÇAIS</span></div><div>Screen brightness: <span class="bigbtn grey" style="font-size:16px;padding:3px 12px" data-act="bright" data-d="-10">−</span> <span class="yel">${s.bright} %</span> <span class="bigbtn grey" style="font-size:16px;padding:3px 12px" data-act="bright" data-d="10">+</span></div><div class="small">Logged in as: <span data-b="login"></span>. Illustrative page: the real System page was not photographed.</div></div>`;
+  else if(ui.setab==="net")body=`<div style="padding:16px 30px;font:700 20px/2.1 Arial"><div>Remote access router: eWON Flexy 192.168.0.5</div><div>PLC: Modicon M340 (Ethernet)</div><div class="small">Illustrative page: the real Network page was not photographed.</div></div>`;
+  else{const per=3,list=AI.map((a,i)=>[a,i]).slice(ui.aiPg*per,ui.aiPg*per+per);
+    body=`<div style="position:absolute;left:10px;right:76px;top:2px">${list.map(([a,i])=>`<div style="height:144px;border-bottom:2px solid #c9d6ea;position:relative"><div style="font:700 24px Arial;color:#2f8cff;padding-top:6px">${a[0]}</div>${a[1]?`<div style="position:absolute;left:14px;top:50px;font:700 19px Arial">Signal (mA) :</div><div style="position:absolute;left:210px;top:52px;font:400 18px 'Courier New',monospace" data-b="aim" data-i="${i}"></div>
+      <div style="position:absolute;left:14px;top:96px;font:700 19px Arial">Scl. min :</div><div style="position:absolute;left:210px;top:98px;font:400 18px 'Courier New',monospace">${a[2].toFixed(1)}</div><div style="position:absolute;left:300px;top:96px;font:700 19px Arial">Scl. max :</div><div style="position:absolute;left:420px;top:98px;font:400 18px 'Courier New',monospace">${a[3]().toFixed(1)}</div>
+      <div style="position:absolute;right:44px;top:50px;font:700 19px Arial;text-align:right">Measure :<div style="font-size:27px;margin-top:6px" data-b="aiv" data-i="${i}"></div></div>`:`<div style="position:absolute;left:14px;top:70px;font:700 22px Arial">Analog input disabled</div>`}
+      <svg viewBox="0 0 20 30" width="22" height="32" style="position:absolute;right:6px;top:62px"><path d="M3,3 L16,15 L3,27" fill="none" stroke="#2f8cff" stroke-width="4"/></svg></div>`).join("")}</div>
+     <div style="position:absolute;right:8px;top:150px;width:60px;text-align:center"><svg data-act="aipg" data-d="-1" data-hit="ai-up" viewBox="0 0 44 26" width="50" height="30" style="cursor:pointer"><path d="M4,22 L22,5 L40,22" fill="none" stroke="${ui.aiPg?"#2f8cff":"#c9d6ea"}" stroke-width="6"/></svg><div class="box ro" style="min-width:0;width:40px;font-size:17px;padding:2px;margin:4px 0">${ui.aiPg+1}</div><div style="border-top:3px solid #c9d6ea;font:700 16px Arial;padding-top:4px">3</div><svg data-act="aipg" data-d="1" data-hit="ai-down" viewBox="0 0 44 26" width="50" height="30" style="cursor:pointer"><path d="M4,4 L22,21 L40,4" fill="none" stroke="${ui.aiPg<2?"#2f8cff":"#c9d6ea"}" stroke-width="6"/></svg></div>`;}
+  return stabs([["hmi","HMI"],["sys","System"],["net","Network"],["ai","Analog inputs"]],ui.setab,"setab")+`<div class="main">${body}</div>`;
+}
+function pageLogin(){
+  return `<div class="pnl" style="left:0;top:0;width:964px;height:440px;padding:26px 34px;font:700 22px/1.7 Arial">
+   <div>Current user level: <span class="yel" data-b="login"></span></div>
+   <div style="display:flex;gap:14px;margin-top:20px;flex-wrap:wrap"><span class="bigbtn grey" data-act="login" data-v="0" data-hit="lo-op">OPERATOR</span><span class="bigbtn blue" data-act="login" data-v="1" data-hit="lo-maint">MAINTENANCE</span><span class="bigbtn blue" data-act="login" data-v="2" data-hit="lo-exp">EXPERT</span><span class="bigbtn stop" data-act="login" data-v="-1" data-hit="lo-out">LOG OUT</span></div>
+   <div class="small" style="margin-top:20px">Operator: start/stop, acknowledge, reset, WP1/WL/WC setpoints.<br>Maintenance: parameters, AUTO/MAN, safety tests.<br>Expert: limits and controller tuning.<br>Simulator codes: Maintenance 1111 · Expert 2222.</div></div>`;
+}
+
+function build(){
+  let body="";
+  const p=ui.page;
+  if(p==="main")body=pageMain();else if(p==="op")body=pageOp();else if(p==="al")body=pageAlarms();else if(p==="hi")body=pageHist();else if(p==="cu")body=pageCurves();
+  else if(p==="co")body=pageCounters();else if(p==="sa")body=pageSafeties();else if(p==="se")body=pageSettings();else if(p==="lo")body=pageLogin();else body=tilePage(p);
+  hmi.innerHTML=header()+`<div class="body">${body}</div>`+tilesBar()+`<div id="ovl"></div><div class="ovl" id="ringLayer"></div>`;
+  hmi.style.filter=s.bright<100?`brightness(${s.bright/100})`:"";
+  ui.dirty=false;ui.listSig="";
+  bind();tileAlarms();drawOverlays();
+}
+function drawOverlays(){
+  const o=$("ovl");if(!o)return;let h="";
+  if(ui.msg&&(!ui.msg.until||performance.now()<ui.msg.until))h+=`<div class="msg" data-act="msgok">${ui.msg.html}<div style="margin-top:12px"><span class="bigbtn blue" data-act="msgok">OK</span></div></div>`;
+  else ui.msg=null;
+  if(ui.kp){const k=ui.kp;h+=`<div class="kp"><div class="t">${k.title}</div><div class="d">${k.mask?"•".repeat(k.val.length):k.val||"&nbsp;"}</div><div class="r">${k.range||""}</div><div class="g">${["7","8","9","4","5","6","1","2","3",".","0","⌫"].map(x=>`<button data-act="kp" data-v="${x}">${x}</button>`).join("")}<button class="no" data-act="kp" data-v="esc">ESC</button><button data-act="kp" data-v="-">±</button><button class="ok" data-act="kp" data-v="ok" data-hit="kp-ok">OK</button></div></div>`;}
+  if(o.innerHTML!==h)o.innerHTML=h;
+}
+
+/* ---------- actions ---------- */
+function need(lv,what){if(s.login>=lv)return true;showMsg(`Access level ${["Operator","Maintenance","Expert"][lv]} needed${what?" to "+what:""}.<br>Tap <span class="yel">Login</span> first.`,2600);return false;}
+function openKP(title,range,cb,mask){ui.kp={title,range,val:"",cb,mask};drawOverlays();}
+hmi.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]");if(!el)return;
+  const a=el.dataset.act,v=el.dataset.v;
+  switch(a){
+   case "nav":ui.confirm=null;ui.page=el.dataset.p;ui.sub="dash";ui.alOff=0;ui.hiOff=0;if(ui.page==="al")ui.alSeen=true;break;
+   case "tile":ui.confirm=null;ui.page=el.dataset.p;ui.sub="dash";ui.lastTile=ui.page;break;
+   case "tpg":ui.tilePg=+el.dataset.i;break;
+   case "tpgd":ui.tilePg=(ui.tilePg+(+el.dataset.d)+TILES.length)%TILES.length;break;
+   case "sub":ui.sub=v;break;
+   case "optab":ui.optab=v;break;
+   case "help":showMsg(HELP[ui.page]||"");return;
+   case "msgok":ui.msg=null;drawOverlays();return;
+   case "pscroll":{const g=PAR[ui.page];const o=(ui.parOff[ui.page]||0)+(+el.dataset.d);ui.parOff[ui.page]=clamp(o,0,Math.max(0,g.list.length-(g.title?5:6)));break;}
+   case "edit":{const p=PDEF[el.dataset.k];if(p.lv===9){showMsg(`${p.k} is calculated by the controller (WC × ${p.k==="CSO"?"KCSO":"KCSF"}). Change the coefficient or WC instead.`,3000);return;}if(p.lv>s.login){need(Math.max(1,p.lv),"change "+p.k);return;}
+     const lo=p.lim?P(p.lim[0]):p.min,hi=p.lim?P(p.lim[1]):p.max;
+     openKP(`${p.k} – ${p.c}`,`min ${lo}   max ${hi}`,val=>{const n=parseFloat(val);if(!isFinite(n)||n<lo||n>hi){showMsg(`Value out of range (${lo} to ${hi})`,2000);return;}const old=P(p.k);PV[p.k]=n;addHist("PAR",`${p.k} changed ${old} → ${n}`);ui.dirty=true;});return;}
+   case "editman":{const k=el.dataset.k;openKP({pMan:"Burner load in manual (%)",pumpManSpeed:"Pump speed in manual (%)",lMan:"Valve opening in manual (%)"}[k],"min 0   max 100",val=>{const n=parseFloat(val);if(!isFinite(n)||n<0||n>100){showMsg("Value out of range (0 to 100)",2000);return;}s[k]=n;addHist("OP",`${k} set to ${n} %`);});return;}
+   case "auto":{if(!need(1,"switch between AUTO and MAN"))return;ui.confirm=el.dataset.k;break;}
+   case "autono":ui.confirm=null;break;
+   case "vcmd":s.vCmd=v;addHist("OP","Level control valve command "+v.toUpperCase());break;
+   case "otg":{const k=el.dataset.k;if(!need(1,"change this setting"))return;s.opt[k]=!s.opt[k];break;}
+   case "hm":s.opt.hm=v;break;
+   case "tsm":s.opt.tsm=v;break;
+   case "setab":ui.setab=v;break;
+   case "aipg":ui.aiPg=clamp(ui.aiPg+(+el.dataset.d),0,2);break;
+   case "info":showMsg(el.dataset.m,3200);return;
+   case "force":if(!need(1,"force the program"))return;if(s.heat){s.heat=null;s.integ=s.load;addHist("OP","FORCE PROGRAM: heating process skipped");}break;
+   case "ptog":{const p=PDEF[el.dataset.k];if(p.lv>s.login){need(Math.max(1,p.lv),"change "+p.k);return;}PV[p.k]=PV[p.k]?0:1;addHist("PAR",`${p.k} ${PV[p.k]?"enabled":"disabled"}`);break;}
+   case "cur":{const c=curState(ui.page),d=el.dataset.d;
+     if(d==="ymax+")c.ymax+=c.step;else if(d==="ymax-")c.ymax=Math.max(c.ymin+c.step,c.ymax-c.step);else if(d==="ymin+")c.ymin=Math.min(c.ymax-c.step,c.ymin+c.step);else if(d==="ymin-")c.ymin=Math.max(0,c.ymin-c.step);
+     else if(d==="zo")c.win=Math.min(3600,c.win*2);else if(d==="zi")c.win=Math.max(30,c.win/2);
+     else if(d==="rw"){c.end=(c.end==null?s.t:c.end)-c.win/2;}else if(d==="ff"){if(c.end!=null){c.end+=c.win/2;if(c.end>=s.t)c.end=null;}}
+     else if(d==="pause"){if(c.end==null)c.end=s.t;}else if(d==="play")c.end=null;break;}
+   case "autook":{const k=el.dataset.k;ui.confirm=null;s[k]=!s[k];if(k==="lAuto"&&!s[k])s.vCmd="stop";if(k==="pumpAuto"&&!s[k]){s.pumpManRun=s.pump.run;s.pumpManSpeed=Math.round(s.pump.speed)||60;}if(k==="pAuto"&&!s[k])s.pMan=Math.round(s.load)||30;if(k==="lAuto"&&!s[k])s.lMan=Math.round(s.valve);if(k==="cAuto"&&!s[k])s.purgeMan=s.purge;
+     addHist("OP",`${{pAuto:"Pressure",lAuto:"Water level",pumpAuto:"Feed water pump",cAuto:"Conductivity"}[k]} control ${s[k]?"AUTO":"MANUAL"}`);break;}
+   case "pumprun":s.pumpManRun=!s.pumpManRun;addHist("OP",`Feed pump ${s.pumpManRun?"started":"stopped"} by hand`);return;
+   case "purge":s.purgeMan=!s.purgeMan;if(s.purgeMan)s.cnt.purges++;addHist("OP",`Purge valve ${s.purgeMan?"opened":"closed"} by hand`);return;
+   case "units":s.units=v;break;
+   case "startstop":
+     if(s.cmdRun){s.cmdRun=false;addHist("OP","Burner STOP from HMI");}
+     else{if(s.ctrl!=="local"){showMsg("Remote control is selected.<br>Select Local control in Operation → Local/Remote to start from here.",3000);return;}
+       if(anyTrip()||s.lockout){showMsg("Faults are latched. Press RESET first.",2400);return;}
+       s.cmdRun=true;s.reached=false;addHist("OP","Burner START from HMI");}
+     return;
+   case "reset":doReset("HMI");break;
+   case "ack":ackAll();break;
+   case "horn":s.horn=false;addHist("OP","Horn silenced");break;
+   case "alsel":ui.alSel=+el.dataset.i;break;
+   case "alscroll":ui.alOff=clamp(ui.alOff+(+el.dataset.d)*9,0,Math.max(0,s.al.length-9));break;
+   case "hiscroll":ui.hiOff=clamp(ui.hiOff+(+el.dataset.d)*11,0,Math.max(0,s.hist.length-11));break;
+   case "pen":ui.cuPens[el.dataset.k]=!ui.cuPens[el.dataset.k];break;
+   case "win":ui.cuWin=+v;break;
+   case "mode":s.mode=v;s.reached=false;addHist("OP",`Operating mode ${v.toUpperCase()}`);break;
+   case "ctrl":s.ctrl=v;addHist("OP",`${v==="local"?"Local":"Remote"} control selected`);break;
+   case "fuel":if(s.flame||s.bst!=="AU"&&s.bst!=="ST"){showMsg("Stop the burner before changing fuel.",2200);return;}if(v==="fod"){showMsg("This simulator models gas firing only.<br>On the real boiler FOD selects curve set 1 on the ETAMATIC.",2600);return;}s.fuel=v;break;
+   case "stv":s.steamValve=v==="1";addHist("OP",`Main steam valve ${s.steamValve?"OPEN":"CLOSE"} command`);break;
+   case "lwtest":if(!need(1,"run the low water test"))return;
+     if(s.lwTest){s.lwTest=false;addHist("TEST","Low water test stopped");}else{if(!s.cmdRun||!s.flame){showMsg("Start the boiler first: the test is done with the burner firing.",2600);return;}s.lwTest=true;addHist("TEST","Low water test started: feed water pump held off");showMsg("Low water test running.<br>The feed water pump is held off. Watch the level fall on the Water level page.<br>Stay at the boiler during the test.",3500);}break;
+   case "hptest":if(!need(1,"run the high pressure test"))return;
+     if(s.hpTest){s.hpTest=false;addHist("TEST","High pressure test stopped");}else{if(!s.cmdRun||!s.flame){showMsg("Start the boiler first: the test is done with the burner firing.",2600);return;}s.hpTest=true;s.reached=false;addHist("TEST","High pressure test started: burner forced to high fire, BOFF and PSH bypassed");showMsg("High pressure test running.<br>Burner forced to high fire. Close the steam valve or reduce the demand to make the pressure rise faster.<br>Stay at the boiler during the test.",3500);}break;
+   case "login":{const lv=+v;if(lv<=0){s.login=0;addHist("OP",lv<0?"Logged out":"Operator level");break;}
+     openKP(`Password – ${lv===1?"Maintenance":"Expert"}`,"Simulator codes: 1111 / 2222",val=>{if(val===(lv===1?"1111":"2222")){s.login=lv;addHist("OP",`Login ${lv===1?"Maintenance":"Expert"}`);showMsg(`Logged in: ${lv===1?"MAINTENANCE":"EXPERT"}`,1600);ui.dirty=true;}else showMsg("Wrong password",1800);},true);return;}
+   case "bright":s.bright=clamp(s.bright+(+el.dataset.d),40,100);break;
+   case "lang":showMsg("French screens exist on the real HMI.<br>This simulator is in English only.",2200);return;
+   case "kp":{const k=ui.kp;if(!k)return;if(v==="esc"){ui.kp=null;}else if(v==="ok"){ui.kp=null;k.cb(k.val);ui.dirty=true;}else if(v==="⌫")k.val=k.val.slice(0,-1);else if(v==="-")k.val=k.val.startsWith("-")?k.val.slice(1):"-"+k.val;else if(k.val.length<8)k.val+=v;drawOverlays();if(!ui.kp)ui.dirty=true;guideCheck();return;}
+  }
+  ui.dirty=true;guideCheck();
+});
+$("genReset").addEventListener("click",()=>{doReset("door push button");ui.dirty=true;guideCheck();});
+
+/* =====================================================================
+   GUIDES (for learning and for talking someone through it remotely)
+   ===================================================================== */
+const latched=c=>{const a=inst(c);return a&&a.active;};
+const G=[
+ {id:"start",t:"Start the boiler",d:"From stopped to running, and what each stage means.",scn:"cold",steps:[
+  {t:"Tap <b>Operation</b> in the top bar.",hit:"nav-op",ok:()=>ui.page==="op"},
+  {t:"Make sure the <b>Start/Stop</b> tab is selected (left side).",hit:"optab-start",ok:()=>ui.page==="op"&&ui.optab==="start"},
+  {t:"Press the green <b>START</b> button under “Burner”.",hit:"op-start",ok:()=>s.cmdRun,why:"The status line changes to STARTED IN NORMAL MODE and the ring turns green."},
+  {t:"Wait while the burner goes through pre-purge, ignition and base load. Watch the state on the right (×5 speed helps).",ok:()=>s.bst==="RG",why:"Pre-purge blows air through the furnace (about 30 s), then ignition, then about 10 s at base load before the PLC modulates the load."},
+  {t:"Tap <b>Main view</b> and check: ring green, flame shown, pressure and level normal.",hit:"nav-main",ok:()=>ui.page==="main"}]},
+ {id:"heat",t:"Cold start: the heating process",d:"Why the pressure controller shows DISABLED (your photos at 3.4 bar).",scn:"heat",steps:[
+  {t:"Tap <b>Operation</b>. The ring shows <b>Heating process</b> and the list on the right shows each condition: green = reached, red = not yet.",hit:"nav-op",ok:()=>ui.page==="op"},
+  {t:"Tap the <b>Pressure</b> tile (corner letter D). The side panel says DISABLED: the PLC holds the burner at low load to warm the boiler gently.",hit:"tile-pressure",ok:()=>ui.page==="pressure",why:"Heating a cold boiler at full load stresses the shell and tubes. The burner stays at the heating load until half the setpoint (WP/2), then ramps up."},
+  {t:"Tap <b>Water level</b>: while the pressure rises the level setpoint slides (on boiler 2) so the water can expand without a high level.",hit:"tile-level",ok:()=>ui.page==="level"},
+  {t:"Wait until the control release threshold is reached (use ×20). The Pressure tile letter changes from D to A.",ok:()=>!s.heat,why:"FORCE PROGRAM on the Operation page skips the heating process. Only use it on a boiler that is already warm."},
+  {t:"Tap <b>Pressure</b> again: the AUTO switch and setpoint are back and the burner now modulates.",hit:"tile-pressure",ok:()=>ui.page==="pressure"&&!s.heat}]},
+ {id:"stop",t:"Stop the boiler",d:"Controlled stop with post-purge.",scn:"run",steps:[
+  {t:"Tap <b>Operation</b>.",hit:"nav-op",ok:()=>ui.page==="op"},
+  {t:"Select the <b>Start/Stop</b> tab.",hit:"optab-start",ok:()=>ui.optab==="start"},
+  {t:"Press the red <b>STOP</b> button.",hit:"op-stop",ok:()=>!s.cmdRun},
+  {t:"Wait for post-purge to finish (state Stopped, burner AU).",ok:()=>s.bst==="AU",why:"The fan keeps running for the post-purge time to clear the furnace."}]},
+ {id:"pump",t:"Feed pump tripped: find, fix and reset",d:"Read the alarm codes, fix the cause, reset, restart.",scn:"run",setup:()=>{s.qpa1=false;addHist("SIM","QPA1 tripped (training)");syncPlant();},steps:[
+  {t:"The horn is sounding. Tap <b>Alarms</b>.",hit:"nav-al",ok:()=>ui.page==="al"},
+  {t:"Read the codes: <b>PA0613</b> = feed pump breaker tripped, <b>PA0611</b> = speed controller (inverter) fault. Press <b>ACKNOWLEDGE</b> to silence the horn.",hit:"al-ack",ok:()=>!s.horn&&s.al.every(a=>a.acked)},
+  {t:"Fix the cause: in the cabinet, switch breaker <b>QPA1</b> back on. (Here: Plant &amp; faults tab → QPA1.) Check the motor before resetting a breaker that trips again.",hit:"plant-qpa1",ok:()=>s.qpa1},
+  {t:"Press <b>RESET</b> (or the GENERAL RESET push button on the door) to clear the alarm list.",hit:"al-reset",ok:()=>!inst("PA0613")&&!inst("PA0611")},
+  {t:"Check the Water supply / Feed water tile: the pump restarts when the level controller requests water.",hit:"tile-supply",ok:()=>ui.page==="supply"}]},
+ {id:"feediso",t:"Boiler shutdown: feed water isolated",d:"The case on your photo: low water trip with the feed valve closed.",scn:"feediso",steps:[
+  {t:"Tap <b>Operation</b>. The state shows <b>Local reset latched</b>, Boiler fault and Burner fault.",hit:"nav-op",ok:()=>ui.page==="op"},
+  {t:"Tap <b>Alarms</b> and read the codes: RN0236 (level LSLL), CS1002/CS1003 (low water limiters), CS1006 (boiler safety chain).",hit:"nav-al",ok:()=>ui.page==="al"},
+  {t:"Find why: the water level is low, so check the feed water. Open the <b>Water supply / Feed water</b> tile.",hit:"tile-supply",ok:()=>ui.page==="supply"},
+  {t:"Open the feed water isolation valve (Plant &amp; faults tab) and remove the tag only when it is safe and agreed.",hit:"plant-feedvalve",ok:()=>s.feedValve},
+  {t:"Wait for the level to recover above LSL (Water level tile).",hit:"tile-level",ok:()=>s.L>P("LSL")+2,why:"The pump only runs with the feed valve open; never refill a hot boiler that has been dry-fired – check the furnace first."},
+  {t:"Press <b>GENERAL RESET</b> on the door (or RESET on the Alarms page).",hit:"door-reset",ok:()=>!anyTrip()},
+  {t:"Tap <b>Operation</b> and press <b>START</b>.",hit:"op-start",ok:()=>s.cmdRun}]},
+ {id:"wp1",t:"Change the pressure setpoint WP1",d:"Login, Parameters, keypad.",scn:"run",steps:[
+  {t:"Tap the <b>Pressure</b> tile at the bottom.",hit:"tile-pressure",ok:()=>ui.page==="pressure"},
+  {t:"Tap <b>Parameters</b> on the left.",hit:"sub-par",ok:()=>ui.page==="pressure"&&ui.sub==="par"},
+  {t:"Tap the value box of <b>WP1</b>, type a new value between WPL and WPH and press <b>OK</b>.",hit:"par-WP1",ok:()=>P("WP1")!==(PROF[s.prof].pv.WP1||9.5)},
+  {t:"Tap <b>Dashboard</b>: the setpoint box shows the new WP1 and the WP marker moves.",hit:"sub-dash",ok:()=>ui.sub==="dash"}]},
+ {id:"manual",t:"Run the feed pump by hand",d:"AUTO → MAN and back.",scn:"run",steps:[
+  {t:"Tap <b>Login</b> and choose <b>MAINTENANCE</b>, code 1111, OK.",hit:"nav-lo",ok:()=>s.login>=1},
+  {t:"Tap the <b>Water supply / Feed water</b> tile.",hit:"tile-supply",ok:()=>ui.page==="supply"},
+  {t:"Tap the <b>AUTO</b> switch, then confirm with <b>OK / ENTER</b>: it changes to MAN.",hit:"tog-auto",ok:()=>!s.pumpAuto},
+  {t:"Tap the speed box, enter a speed (e.g. 60) and OK, then press <b>START PUMP</b>.",hit:"man-start",ok:()=>s.pumpManRun},
+  {t:"Watch the level rise on the Water level tile, then come back and press <b>STOP PUMP</b>.",hit:"man-stop",ok:()=>!s.pumpManRun},
+  {t:"Tap the switch again and <b>OK / ENTER</b> to return to <b>AUTO</b>. Never leave the pump in manual.",hit:"tog-auto",ok:()=>s.pumpAuto}]},
+ {id:"tds",t:"Check conductivity and the TDS purge",d:"Read WC, CSO, CSF and test the purge valve.",scn:"run",steps:[
+  {t:"Tap the <b>Conductivity</b> tile.",hit:"tile-cond",ok:()=>ui.page==="cond"},
+  {t:"Tap <b>Parameters</b> and read WC (setpoint), CSO (opening threshold = WC × KCSO) and CSF (closing threshold).",hit:"sub-par",ok:()=>ui.sub==="par"},
+  {t:"Log in as Maintenance (Login → MAINTENANCE → 1111).",hit:"nav-lo",ok:()=>s.login>=1},
+  {t:"Back to <b>Conductivity → Dashboard</b>, tap the switch and <b>OK / ENTER</b> to go to MAN.",hit:"tog-auto",ok:()=>!s.cAuto},
+  {t:"Press <b>OPEN PURGE</b> and check the valve and the conductivity fall, then <b>CLOSE PURGE</b>.",hit:"man-purge",ok:()=>!s.purgeMan&&s.cnt.purges>18432},
+  {t:"Switch back to <b>AUTO</b> (tap the switch, then OK / ENTER).",hit:"tog-auto",ok:()=>s.cAuto}]},
+ {id:"lw",t:"Low water safety test (evaporation test)",d:"Prove the low water limiter trips the boiler.",scn:"run",steps:[
+  {t:"Log in as <b>Maintenance</b> (Login → MAINTENANCE → 1111).",hit:"nav-lo",ok:()=>s.login>=1},
+  {t:"Tap <b>Safeties</b>.",hit:"nav-sa",ok:()=>ui.page==="sa"},
+  {t:"Press <b>START TEST</b> on the low water limiter row. The feed pump is held off.",hit:"sa-lwtest",ok:()=>s.lwTest},
+  {t:"Watch the level fall (Water level tile). To speed it up use ×20 and raise the steam demand on the Plant &amp; faults tab. You should get LSL (RN0219), then LSLL and the limiter trip (CS1002/CS1003, CS1006).",hit:"tile-level",ok:()=>latched("CS1002"),why:"Note the level at which it trips for your report. If it does not trip before the gauge glass is empty, stop the burner by hand."},
+  {t:"Let the level recover above LSL (the pump is released after the trip).",ok:()=>s.L>P("LSL")+2},
+  {t:"Press <b>RESET</b>, then <b>Operation → START</b>.",hit:"nav-op",ok:()=>s.cmdRun}]},
+ {id:"hp",t:"High steam pressure safety test",d:"Clears the CS1012 “untested for 30 days” pre-alarm.",scn:"run",steps:[
+  {t:"Log in as <b>Maintenance</b>.",hit:"nav-lo",ok:()=>s.login>=1},
+  {t:"Tap <b>Safeties</b>. The high pressure switch row says TEST DUE.",hit:"nav-sa",ok:()=>ui.page==="sa"},
+  {t:"Press <b>START TEST</b> on the high pressure row. To speed it up, reduce the steam demand (Plant &amp; faults) or close the steam valve.",hit:"sa-hptest",ok:()=>s.hpTest},
+  {t:"Watch the pressure rise until PSHH1031 trips (CS1004). Note the trip pressure.",hit:"tile-pressure",ok:()=>latched("CS1004"),why:"The switch must trip below the safety valve set pressure. If the pressure approaches the safety valve setting, stop the test."},
+  {t:"Let the pressure fall below WP1, then press <b>RESET</b> and START again.",ok:()=>!anyTrip()&&s.cmdRun}]},
+ {id:"standby",t:"Switch to heat maintenance mode",d:"Keep the boiler warm at the lower setpoint WP2.",scn:"run",steps:[
+  {t:"Tap <b>Operation</b>.",hit:"nav-op",ok:()=>ui.page==="op"},
+  {t:"Select the <b>Operating mode</b> tab.",hit:"optab-mode",ok:()=>ui.optab==="mode"},
+  {t:"Select <b>Heat maintenance</b> (by the burner). The status line changes.",hit:"mode-standby",ok:()=>s.mode==="standby"},
+  {t:"Select <b>Normal mode</b> to return.",hit:"mode-normal",ok:()=>s.mode==="normal"}]},
+ {id:"v24",t:"Many 0 mA alarms at once (24 V lost)",d:"The fault you traced on site.",scn:"v24",steps:[
+  {t:"Tap <b>Alarms</b>: LT0101, PT0101, CT0101, PT1201, TT8201… all at 0 mA, plus CS1002/1003.",hit:"nav-al",ok:()=>ui.page==="al"},
+  {t:"Key clue: even the cabinet temperature sensor (TT8201) reads 0 mA, so the fault is the common 24 V, not the field sensors. Confirm it: tap <b>Settings</b>.",hit:"nav-se",ok:()=>ui.page==="se"},
+  {t:"Tap <b>Analog inputs</b>: every Signal (mA) reads 0.00. A healthy loop never goes below 4 mA.",hit:"setab-ai",ok:()=>ui.page==="se"&&ui.setab==="ai"},
+  {t:"Restore the 24 V DC: breaker D02 (Plant &amp; faults tab). On site it was a broken 202 feed to the terminal strips.",hit:"plant-d02",ok:()=>s.d02},
+  {t:"Press <b>GENERAL RESET</b> and then START.",hit:"door-reset",ok:()=>!anyTrip()}]}
+];
+function guideList(){
+  return `<p class="note" style="margin-top:0">Pick a task. The simulator sets up the situation, highlights the next thing to press on the screen and ticks each step when it is done. Use “Copy as message” to send the same steps to someone on site.</p><div class="proc">${G.map(g=>`<button data-g="${g.id}"><b>${g.t}</b><span>${g.d}</span></button>`).join("")}</div>`;
+}
+function guideView(){
+  const g=G.find(x=>x.id===ui.guide);
+  return `<h3 style="margin-top:0">${g.t}</h3><ol class="steps">${g.steps.map((st,i)=>`<li class="${i<ui.gstep?"done":i===ui.gstep?"cur":""}"><span>${st.t}${i===ui.gstep&&st.why?`<small>${st.why}</small>`:""}</span></li>`).join("")}</ol>
+  ${ui.gstep>=g.steps.length?`<p class="why">All steps done. Well done.</p>`:""}
+  <div class="gbar"><button class="btn" id="gBack">← All guides</button><button class="btn" id="gPrev">Previous step</button><button class="btn" id="gNext">Skip step</button><button class="btn pri" id="gCopy">Copy as message</button><button class="btn" id="gRe">Restart guide</button></div>`;
+}
+function renderGuide(){
+  $("guideBody").innerHTML=ui.guide?guideView():guideList();
+  if(!ui.guide){$("guideBody").querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>startGuide(b.dataset.g)));}
+  else{
+    $("gBack").onclick=()=>{ui.guide=null;renderGuide();placeRing();};
+    $("gPrev").onclick=()=>{ui.gstep=Math.max(0,ui.gstep-1);renderGuide();placeRing();};
+    $("gNext").onclick=()=>{ui.gstep++;renderGuide();placeRing();};
+    $("gRe").onclick=()=>startGuide(ui.guide);
+    $("gCopy").onclick=()=>copyGuide();
+  }
+}
+function startGuide(id){
+  const g=G.find(x=>x.id===id);
+  fresh(g.scn||"run");$("scn").value=g.scn||"run";if(g.setup)g.setup();
+  ui.guide=id;ui.gstep=0;ui.dirty=true;renderGuide();
+  if(window.innerWidth<1180)$("scrwrap").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function guideCheck(){
+  if(!ui.guide)return;const g=G.find(x=>x.id===ui.guide);let moved=false;
+  while(ui.gstep<g.steps.length&&g.steps[ui.gstep].ok()){ui.gstep++;moved=true;}
+  if(moved){renderGuide();}
+  placeRing();
+}
+function placeRing(){
+  const layer=$("ringLayer");
+  const outR=document.getElementById("ringOut");
+  const hide=()=>{if(layer)layer.innerHTML="";if(outR)outR.remove();};
+  if(!ui||!ui.guide){hide();return;}
+  const g=G.find(x=>x.id===ui.guide);const st=g.steps[ui.gstep];
+  if(!st||!st.hit){hide();return;}
+  let el=document.querySelector(`[data-hit="${st.hit}"]`);
+  if(!el&&st.hit.startsWith("tile-"))el=hmi.querySelector('[data-hit="arrow-r"]');
+  if(!el){hide();return;}
+  const key=ui.guide+":"+ui.gstep;
+  if(hmi.contains(el)){
+    if(outR)outR.remove();
+    const sc=$("scrwrap").clientWidth/1000;const r=el.getBoundingClientRect(),h=hmi.getBoundingClientRect();const pad=6;
+    let d=layer.querySelector(".hit-ring");if(!d){d=document.createElement("div");d.className="hit-ring";layer.appendChild(d);}
+    const st2={left:((r.left-h.left)/sc-pad)+"px",top:((r.top-h.top)/sc-pad)+"px",width:(r.width/sc+pad*2)+"px",height:(r.height/sc+pad*2)+"px"};
+    Object.assign(d.style,st2);
+  }else{
+    if(layer)layer.innerHTML="";
+    if(st.hit.startsWith("plant-")&&ui.ringKey!==key)showTab("tb-p");
+    const host=el.closest(".tg")||el.closest(".pb")||el;const r=host.getBoundingClientRect();
+    let d=outR;if(!d){d=document.createElement("div");d.id="ringOut";d.className="hit-ring";d.style.position="absolute";document.body.appendChild(d);}
+    Object.assign(d.style,{left:(r.left+scrollX-6)+"px",top:(r.top+scrollY-6)+"px",width:(r.width+12)+"px",height:(r.height+12)+"px"});
+  }
+  ui.ringKey=key;
+}
+function copyGuide(){
+  const g=G.find(x=>x.id===ui.guide);
+  const txt=`${g.t} – steps on the boiler touch screen:\n`+g.steps.map((st,i)=>`${i+1}) ${st.t.replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/\(Here: [^)]*\)/,"").replace(/\s*\(Plant & faults tab\)/,"")}`).join("\n")+"\nSend me a photo of the screen after each step if anything looks different.";
+  const done=()=>{const b=$("gCopy");b.textContent="Copied ✓";setTimeout(()=>{if($("gCopy"))$("gCopy").textContent="Copy as message";},1600);};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(txt).then(done,()=>fallback());else fallback();
+  function fallback(){const t=document.createElement("textarea");t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand("copy");done();}catch(e){}t.remove();}
+}
+
+/* =====================================================================
+   TRAINER: plant panel, outputs, readings
+   ===================================================================== */
+const INJ=[["flame","Burner flame failure (ETAMATIC lockout)"],["gasreg","Gas pressure regulator fault (ZA5405)"],["quality","Water treatment fault (SQ0101)"],["lt","Level transmitter LT1041 0 mA"],["pt","Pressure transmitter PT1031 0 mA"],["ct","Conductivity probe 0 mA"],["nrs","Low water limiter test button held"],["gasdet","Gas detected in zone 1 (thresholds 1 and 2)"]];
+function buildInj(){$("inj").innerHTML=INJ.map(([k,l])=>`<label class="tg"><input type="checkbox" id="inj-${k}"> ${l}</label>`).join("");INJ.forEach(([k])=>$("inj-"+k).addEventListener("change",e=>{s.inj[k]=e.target.checked;if(k==="flame"&&!e.target.checked){}log(`${e.target.checked?"Injected":"Cleared"}: ${k}`);guideCheck();}));}
+function syncPlant(){["feedValve","gasValve","qpa1","qpa2","d02"].forEach(k=>{$(k).checked=s[k];});$("demand").value=s.demand;$("demandV").textContent=s.demand+" t/h";INJ.forEach(([k])=>{const e=$("inj-"+k);if(e)e.checked=!!s.inj[k];});}
+["feedValve","gasValve","qpa1","qpa2","d02"].forEach(k=>$(k).addEventListener("change",e=>{s[k]=e.target.checked;log(`${k} ${e.target.checked?"ON/OPEN":"OFF/CLOSED"}`);guideCheck();}));
+$("demand").addEventListener("input",e=>{s.demand=+e.target.value;$("demandV").textContent=s.demand+" t/h";});
+function outputs(){
+  const red=anyTrip(),org=s.al.some(a=>a.active&&AL[a.code].sev!=="F");
+  const O=[["Horn","BB24 / BB22 (230 V)",s.horn,""],["Red fault (AS2)","BB23 · RP08–RP09",red,""],["Orange alarm (AS1)","BB21 · RP06–RP07",org,"or"],["Boiler block (KSA)","RP01–RP02",cond.CS1006(),""],["Burner fault (DCE)","RP03–RP05",s.lockout,""],["Warning light (GYR)","BB25 · RP12–RP13",red||org,"or"]];
+  const h=O.map(([a,b,on,c])=>`<div class="out ${on?"on":""} ${c}"><i></i><span>${a}<small>${b}</small></span></div>`).join("");
+  if($("outs").innerHTML!==h)$("outs").innerHTML=h;
+  $("genReset").classList.toggle("lit",red||s.lockout);
+  $("phaseLamp").classList.toggle("on",false);
+}
+function readings(){
+  const c=[["Steam pressure",f2(s.P)+" bar"],["Setpoint",f1(sp())+" bar"],["Water level",f1(s.L)+" %"],["Burner load",f0(s.load)+" %"],["Steam out",f1(s.steamOut||0)+" t/h"],["Feed flow",f1(s.feed||0)+" t/h"],["Pump speed",f0(s.pump.speed)+" %"],["Conductivity",f0(s.C)+" µS"],["Burner",s.bst]];
+  $("meters").innerHTML=c.map(([l,v])=>`<div class="m"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
+  let e="";
+  if(anyTrip())e=`The boiler is shut down on a latched fault (${latchedF().map(a=>a.code).join(", ")}). Fix the cause, reset, then START.`;
+  else if(!s.cmdRun)e="The boiler is stopped. Operation → Start/Stop → START to run it.";
+  else if(s.bst==="VO")e="Pre-purge: the fan clears the furnace before ignition.";
+  else if(s.bst==="ZU"||s.bst==="GL")e="Ignition and base load: the burner lights at minimum load and stabilises.";
+  else if(s.bst==="NA"||s.bst==="AU")e=s.reached?`Pressure reached WP + BOFF (${f1(sp()+boff())} bar): the burner is off and restarts below WP − BON (${f1(sp()-bon())} bar).`:"Post-purge after burner stop.";
+  else e=`Modulating: the PLC sets the burner load to hold ${f1(sp())} bar. Steam out ${f1(s.steamOut)} t/h. `;
+  if(s.pump.run)e+=` The feed pump runs at ${f0(s.pump.speed)} % to bring the level back to WL.`;else if(s.cmdRun)e+=` The feed pump starts when the level falls below WL1 − PON (${f1(s.lsp-P("PON"))} %) and stops ${f0(P("TFDCF"))} s after the control valve has closed.`;
+  if(s.purge)e+=" The TDS purge valve is open.";
+  $("explain").textContent=e;
+  $("log").innerHTML=s.log.slice(0,30).map(([t,m])=>`<li><span>${t}</span><span>${m}</span></li>`).join("");
+}
+const tabs=[...document.querySelectorAll('[role="tab"]')];
+function showTab(id){tabs.forEach(t=>{const on=t.id===id;t.setAttribute("aria-selected",on);$(t.getAttribute("aria-controls")).hidden=!on;});}
+tabs.forEach(t=>t.addEventListener("click",()=>{showTab(t.id);placeRing();}));
+document.querySelectorAll("[data-speed]").forEach(b=>b.addEventListener("click",()=>{s.speed=+b.dataset.speed;document.querySelectorAll("[data-speed]").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));}));
+$("fullBtn").addEventListener("click",()=>{const d=document.querySelector(".door");const fs=document.fullscreenElement||document.webkitFullscreenElement;
+  if(fs){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+  const r=d.requestFullscreen||d.webkitRequestFullscreen;if(r){Promise.resolve(r.call(d)).then(()=>{try{screen.orientation.lock("landscape").catch(()=>{});}catch(e){}}).catch(()=>{});}
+  setTimeout(scale,300);});
+document.addEventListener("fullscreenchange",()=>setTimeout(scale,100));
+$("prof").addEventListener("change",()=>{s.prof=$("prof").value;fresh($("scn").value);ui.guide=null;renderGuide();});
+$("restart").addEventListener("click",()=>{fresh($("scn").value);ui.guide=null;renderGuide();});
+$("scn").addEventListener("change",()=>{fresh($("scn").value);ui.guide=null;renderGuide();});
+window.addEventListener("resize",placeRing);window.addEventListener("scroll",()=>{if(document.getElementById("ringOut"))placeRing();},{passive:true});
+
+/* ---------- main loop ---------- */
+buildInj();fresh("run");renderGuide();
+let last=performance.now(),acc=0,slow=0;
+function loop(now){
+  const dt=Math.min(0.25,(now-last)/1000);last=now;let x=dt*s.speed;while(x>0){const h=Math.min(0.1,x);step(h);x-=h;}
+  {const sg=`${!!s.sliding}|${s.heat?1:0}|${s.cmdRun}|${anyTrip()}|${s.lockout}`;if(sg!==ui.sg){ui.sg=sg;ui.dirty=true;}}
+  if(ui.dirty)build();
+  // lists that change content
+  if(ui.page==="al"||ui.page==="hi"){const sig=ui.page+JSON.stringify(ui.page==="al"?s.al:s.hist.slice(0,12))+ui.alOff+ui.hiOff;if(sig!==ui.listSig){build();ui.listSig=sig;}}
+  bind();acc+=dt;
+  if(acc>0.5){acc=0;tileAlarms();outputs();if(ui.page==="cu")drawCurves(ui.cuPens,ui.cuWin);else if(ui.sub==="cur"&&isTile(ui.page))drawTileCurve(ui.page);guideCheck();if(ui.msg&&ui.msg.until&&performance.now()>ui.msg.until){ui.msg=null;drawOverlays();}}
+  slow+=dt;if(slow>1){slow=0;readings();}
+  requestAnimationFrame(loop);
+}
+scale();requestAnimationFrame(loop);
+window.__hmi={get s(){return s;},get ui(){return ui;},startGuide,G};
+})();
+</script><style>p>a[href^="#"],li>a[href^="#"]{display:inline-block;padding:7px 3px;min-height:34px;box-sizing:border-box}.nudge,.k{min-height:34px}</style><script>(function(){var f=window.parent!==window;function go(){if(f){document.querySelectorAll("[data-fk-home]").forEach(function(e){e.remove()});return}if(!document.querySelector("[data-fk-home]"))document.body.insertAdjacentHTML("beforeend","<a data-fk-home href=\"../index.html\" aria-label=\"Home\" style=\"position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:99999;width:40px;height:40px;border-radius:50%;background:rgba(22,32,42,.72);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font:20px/1 system-ui;box-shadow:0 2px 8px rgba(0,0,0,.3)\">&#8962;</a>")}if(document.readyState==="complete")go();else window.addEventListener("load",go);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute("href").slice(1));var el=id&&document.getElementById(id);if(el){e.preventDefault();el.scrollIntoView({behavior:"smooth",block:"start"})}},true)})();</script></body></html>

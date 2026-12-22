@@ -37,7 +37,16 @@ android {
     }
 
     buildTypes {
+        // A test build sits beside the real launcher: it never replaces it or touches its settings.
+        debug {
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+            manifestPlaceholders["appLabel"] = "Novrin Test"
+            manifestPlaceholders["linkScheme"] = "aevora-test"
+        }
         release {
+            manifestPlaceholders["appLabel"] = "Novrin"
+            manifestPlaceholders["linkScheme"] = "aevora"
             isMinifyEnabled = false
             signingConfig = if (keystorePath != null) signingConfigs.getByName("release")
             else signingConfigs.getByName("debug")
@@ -69,4 +78,10 @@ dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // The scanner brings an old Fragment; 1.3.0+ is needed for registerForActivityResult.
     implementation("androidx.fragment:fragment-ktx:1.8.5")
+    // My Home: the live connection to Home Assistant (WebSocket)
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }

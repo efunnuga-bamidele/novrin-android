@@ -775,8 +775,7 @@ private fun ColumnScope.ToolsSlider(vm: LauncherViewModel, onSplitPicker: () -> 
     TileRows(listOfNotNull(
         Triple("⌖", "Scan QR / barcode") { vm.slider = ""; com.dele.ascend.FieldApps.scan(ctx) },
         com.dele.ascend.FieldApps.find(ctx, "flange")?.let { i -> Triple("🔩", "Flange Torque") { go(i) } },
-        com.dele.ascend.FieldApps.find(ctx, "hub")?.takeIf { it.`package`?.startsWith("org.aevora") == true || it.`package`?.contains("aevora") == true || it.`package`?.contains("novrin") == true }
-            ?.let { i -> Triple("🛰", "Novrin Hub") { go(i) } },
+        ctx.packageManager.getLaunchIntentForPackage(com.dele.ascend.NovrinApps.HUB_AGENT)?.let { i -> Triple("🛰", "Novrin Hub") { go(i) } },
     ))
     SlideSection("Calculators")
     TileRows(ENG_TOOLS.map { t -> Triple(t.icon, t.title) { go(Splitter.toolIntent(ctx, t.id)) } } +

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Field Kit</title>
+<style>
+:root{--bg:#eceff2;--surf:#fff;--ink:#141d26;--mut:#56636f;--line:#d2d9df;--hd:#16202a;--hdink:#e9eef2;--hdmut:#9fb0be;--chip:#243240;--acc:#ff8a3d}
+@media (prefers-color-scheme:dark){:root{--bg:#0e141a;--surf:#161f28;--ink:#e5ebf0;--mut:#93a1ad;--line:#2b3946;--hd:#0a0f14;--chip:#1c2731;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.bar{flex:none;background:var(--hd);color:var(--hdink);display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left))}
+.bar button{font:inherit;color:inherit;cursor:pointer}
+#homeBtn{flex:none;display:flex;align-items:center;gap:8px;background:transparent;border:0;padding:6px 8px;border-radius:9px}
+#homeBtn b{font:700 17px/1 "Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:.02em}
+#homeBtn .grid{width:20px;height:20px;display:grid;grid-template-columns:1fr 1fr;gap:3px}
+#homeBtn .grid i{background:var(--acc);border-radius:2px}
+#homeBtn[aria-pressed="true"]{background:var(--chip)}
+#tabs{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+#tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;display:flex;align-items:center;gap:6px;background:var(--chip);border:1px solid transparent;border-radius:9px;padding:5px 6px 5px 8px;max-width:210px}
+.tab .dot{width:10px;height:10px;border-radius:3px;flex:none}
+.tab .nm{background:none;border:0;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px;font-weight:600;color:var(--hdmut)}
+.tab .x{background:none;border:0;width:22px;height:22px;border-radius:6px;color:var(--hdmut);font-size:16px;line-height:1;padding:0}
+.tab .x:hover{background:#ffffff1a}
+.tab.on{border-color:#ffffff40}.tab.on .nm{color:#fff}
+.tab .slot{font:700 10px/1 system-ui;color:#0b1116;background:var(--acc);border-radius:4px;padding:2px 4px}
+#splitBtn{flex:none;background:var(--chip);border:1px solid transparent;border-radius:9px;padding:6px 10px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+#splitBtn svg{width:18px;height:18px}
+#splitBtn[aria-pressed="true"]{border-color:var(--acc);color:#fff}
+#stage{flex:1;position:relative;min-height:0}
+#frames iframe{position:absolute;border:0;background:var(--bg);display:none}
+#frames iframe.s0,#frames iframe.s1{display:block}
+.ph{position:absolute;display:none;align-items:center;gap:8px;padding:0 10px;height:28px;font-size:12.5px;font-weight:600;color:var(--mut);background:var(--surf);border-bottom:1px solid var(--line);cursor:pointer;z-index:2}
+.ph .d{width:9px;height:9px;border-radius:50%;border:2px solid var(--mut)}
+.ph.f{color:var(--ink)}.ph.f .d{background:var(--acc);border-color:var(--acc)}
+.ph .hint{margin-left:auto;font-weight:500;color:var(--mut)}
+.empty{position:absolute;display:none;place-items:center;text-align:center;color:var(--mut);padding:20px;background:var(--bg)}
+.empty button{margin-top:10px;font:700 14px/1 system-ui;padding:10px 14px;border-radius:9px;border:0;background:var(--acc);color:#0b1116;cursor:pointer}
+#gutter{position:absolute;display:none;background:var(--line);z-index:3}
+#launcher{position:absolute;inset:0;overflow-y:auto;background:var(--bg);z-index:5;padding:4px max(16px,env(safe-area-inset-left)) 40px max(16px,env(safe-area-inset-right))}
+#launcher[hidden]{display:none}
+.lw{max-width:1100px;margin:0 auto}
+.lw h1{font:700 24px/1.15 "Roboto Condensed","Arial Narrow",sans-serif;margin:16px 2px 2px}
+.lw .sub{color:var(--mut);margin:0 2px 4px;font-size:14px}
+.lw h2{font:700 12.5px/1 system-ui;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:22px 2px 10px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.t{position:relative;display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:var(--ink);background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px 12px 12px;min-height:118px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.t:hover{border-color:var(--mut)}.t:active{transform:scale(.985)}
+.t:focus-visible,.bar button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ic{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;color:#fff;font:800 14px/1 "Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:.03em}
+.t b{font-size:15px;line-height:1.2}.t small{color:var(--mut);font-size:12.5px;line-height:1.3}
+.t .open{position:absolute;top:10px;right:10px;font:700 10.5px/1 system-ui;letter-spacing:.05em;text-transform:uppercase;color:#1f6b2a;background:#dff0e1;border-radius:999px;padding:4px 7px}
+@media (prefers-color-scheme:dark){.t .open{background:#183320;color:#7fd087}}
+.tip{margin-top:24px;border-top:1px solid var(--line);padding-top:12px;color:var(--mut);font-size:13px;max-width:75ch}
+.tip b{color:var(--ink)}
+@media (max-width:560px){#splitBtn span{display:none}#homeBtn b{display:none}}
+</style></head><body>
+<div class="bar">
+  <button id="homeBtn" aria-pressed="true" title="All tools"><span class="grid"><i></i><i></i><i></i><i></i></span><b>Field Kit</b></button>
+  <div id="tabs" role="tablist" aria-label="Open tools"></div>
+  <button id="splitBtn" aria-pressed="false" title="Show two tools at once"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg><span>Split</span></button>
+</div>
+<div id="stage">
+  <div id="frames"></div>
+  <div class="ph" id="ph0"><span class="d"></span><span class="n"></span><span class="hint"></span></div>
+  <div class="ph" id="ph1"><span class="d"></span><span class="n"></span><span class="hint"></span></div>
+  <div class="empty" id="em0"><div>No tool in this pane<br><button data-pick="0">Choose a tool</button></div></div>
+  <div class="empty" id="em1"><div>No tool in this pane<br><button data-pick="1">Choose a tool</button></div></div>
+  <div id="gutter"></div>
+  <section id="launcher"><div class="lw">
+    <h1>Field Kit</h1><p class="sub">Steam &amp; burner tools · works offline · open as many as you need</p>
+    <div id="groups"></div>
+    <p class="tip"><b>Working with several tools:</b> each tool you open gets its own tab at the top and keeps its place while you switch. Turn on <b>Split</b> to see two at once (side by side on a wide screen, one above the other on a phone). Tap a pane's title strip to choose which pane the next tool goes into.</p>
+    <p class="tip">Training models and guide values. Always follow the manufacturer's manual and site procedures.</p>
+  </div></section>
+</div>
+<!--DATA-->
+<script>
+const PAGES=[{"id": "abe", "group": "Simulators", "src": "sims/wfm-abe.html", "title": "W-FM ABE Simulator", "short": "ABE sim", "icon": "ABE", "color": "#c8302b", "desc": "Display, menus and burner sequence"}, {"id": "eta", "group": "Simulators", "src": "sims/etamatic.html", "title": "Etamatic S Simulator", "short": "Etamatic sim", "icon": "ETA", "color": "#2370b3", "desc": "Real front panel, all modes, pages and parameters"}, {"id": "hmi", "group": "Simulators", "src": "sims/boiler-hmi.html", "title": "Boiler HMI Simulator", "short": "Boiler HMI", "icon": "HMI", "color": "#0d38b0", "desc": "LOOS touch screen, live boiler, guided tasks"}, {"id": "b3w", "group": "Simulators", "src": "sims/boiler-wfm-3d.html", "title": "Boiler + W-FM Burner 3D", "short": "3D W-FM", "icon": "3D", "color": "#d9731a", "desc": "X-ray, dismantling, faults"}, {"id": "b3e", "group": "Simulators", "src": "sims/boiler-eta-3d.html", "title": "Boiler + Dreizler-type 3D", "short": "3D Etamatic", "icon": "3D", "color": "#4a6fa5", "desc": "X-ray, dismantling, faults"}, {"id": "wg", "group": "Commissioning & fault guides", "src": "docs/wfm-gas.html", "title": "W-FM Gas Commissioning", "short": "W-FM gas", "icon": "GAS", "color": "#c8302b", "desc": "Step by step, colour tagged"}, {"id": "wo", "group": "Commissioning & fault guides", "src": "docs/wfm-oil.html", "title": "W-FM Oil Commissioning", "short": "W-FM oil", "icon": "OIL", "color": "#c8302b", "desc": "Step by step, colour tagged"}, {"id": "wf", "group": "Commissioning & fault guides", "src": "docs/wfm-faults.html", "title": "W-FM Fault Codes", "short": "W-FM faults", "icon": "ERR", "color": "#c8302b", "desc": "Cause and what to check"}, {"id": "eg", "group": "Commissioning & fault guides", "src": "docs/eta-gas.html", "title": "Etamatic Gas Commissioning", "short": "Eta gas", "icon": "GAS", "color": "#2370b3", "desc": "Programming the curve"}, {"id": "eo", "group": "Commissioning & fault guides", "src": "docs/eta-oil.html", "title": "Etamatic Oil Commissioning", "short": "Eta oil", "icon": "OIL", "color": "#2370b3", "desc": "Programming the curve"}, {"id": "ef", "group": "Commissioning & fault guides", "src": "docs/eta-faults.html", "title": "Etamatic Fault Codes", "short": "Eta faults", "icon": "ERR", "color": "#2370b3", "desc": "Cause and what to check"}, {"id": "me", "group": "Job tools", "src": "tools/mechanical.html", "title": "Mechanical Toolkit", "short": "Mechanical", "icon": "ME", "color": "#c8601a", "desc": "Units, torque, threads, pipes, pumps"}, {"id": "el", "group": "Job tools", "src": "tools/electrical.html", "title": "Electrical Toolkit", "short": "Electrical", "icon": "EL", "color": "#b38500", "desc": "Power, motors, cables, sensors"}, {"id": "mi", "group": "Job tools", "src": "tools/materials.html", "title": "Material Identifier", "short": "Materials", "icon": "MI", "color": "#1f7f74", "desc": "Metal ID, colour codes, gaskets"}, {"id": "cb", "group": "Job tools", "src": "tools/combustion.html", "title": "Combustion & Boiler", "short": "Combustion", "icon": "CB", "color": "#c23a26", "desc": "Flue gas, fuel rates, steam"}, {"id": "hv", "group": "Job tools", "src": "tools/hvac.html", "title": "HVAC & Psychrometrics", "short": "HVAC", "icon": "HV", "color": "#2370b3", "desc": "Air, loads, chillers, ducts"}, {"id": "ts", "group": "Job tools", "src": "tools/troubleshooting.html", "title": "Troubleshooting", "short": "Troubleshoot", "icon": "TS", "color": "#6a4cc4", "desc": "Step-by-step fault finding"}, {"id": "sr", "group": "Job tools", "src": "tools/report.html", "title": "Service Report", "short": "Report", "icon": "SR", "color": "#2f7d3a", "desc": "Job sheet to clean report"}, {"id": "wd", "group": "Job tools", "src": "tools/wiring.html", "title": "Boiler Wiring Diagrams", "short": "Wiring", "icon": "WD", "color": "#0b7a96", "desc": "LOOS 16T drawing in English + fault finder"}];
+const MODE="files";
+const GROUPS=["Simulators","Commissioning & fault guides","Job tools"];
+const $=s=>document.querySelector(s);
+const byId=Object.fromEntries(PAGES.map(p=>[p.id,p]));
+let INLINE=null,LIBS=null;
+function inline(id){
+  if(!INLINE){INLINE=JSON.parse(document.getElementById("fk-pages").textContent);LIBS=JSON.parse(document.getElementById("fk-libs").textContent);}
+  let h=INLINE[id];
+  for(const k in LIBS)h=h.split("/*@@"+k+"@@*/").join(LIBS[k]);
+  return h;
+}
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let S=store.get("fk-shell",null)||{open:[],slots:[null,null],focus:0,split:false};
+S.open=S.open.filter(id=>byId[id]);S.slots=S.slots.map(id=>S.open.includes(id)?id:null);
+let showHome=!S.open.length;
+const frames={};
+function frameFor(id){
+  if(frames[id])return frames[id];
+  const f=document.createElement("iframe");
+  f.title=byId[id].title;f.setAttribute("allow","clipboard-write; fullscreen");
+  if(MODE==="inline")f.srcdoc=inline(id);else f.src=byId[id].src;
+  $("#frames").appendChild(f);frames[id]=f;return f;
+}
+function save(){store.set("fk-shell",S)}
+function open(id){
+  if(!S.open.includes(id))S.open.push(id);
+  frameFor(id);
+  place(id,S.focus);
+  goWork();
+}
+function place(id,slot){
+  const other=1-slot;
+  if(S.split&&S.slots[other]===id)S.slots[other]=S.slots[slot];
+  S.slots[slot]=id;
+  if(!S.split)S.slots[1]=S.slots[1]===id?null:S.slots[1];
+  save();render();
+}
+function close(id){
+  S.open=S.open.filter(x=>x!==id);
+  if(frames[id]){frames[id].remove();delete frames[id];}
+  S.slots=S.slots.map(x=>x===id?null:x);
+  for(let s=0;s<2;s++)if(!S.slots[s]&&(s===0||S.split)){const c=S.open.find(x=>!S.slots.includes(x));if(c)S.slots[s]=c;}
+  if(!S.open.length){showHome=true;}
+  save();render();
+}
+function goWork(){if(showHome){showHome=false;try{history.pushState({fk:1},"")}catch(e){}}render()}
+function goHome(){if(!showHome){showHome=true;render()}}
+window.addEventListener("popstate",()=>{if(!showHome){showHome=true;render()}});
+function layout(){
+  const st=$("#stage").getBoundingClientRect(),W=st.width,H=st.height,wide=W>=900;
+  const ids=S.split?[S.slots[0],S.slots[1]]:[S.slots[0]];
+  const PH=S.split?28:0;
+  const rects=S.split?(wide?[[0,0,W/2-1,H],[W/2+1,0,W/2-1,H]]:[[0,0,W,H/2-1],[0,H/2+1,W,H/2-1]]):[[0,0,W,H]];
+  for(const id in frames){const f=frames[id];f.className="";}
+  for(let s=0;s<2;s++){
+    const ph=$("#ph"+s),em=$("#em"+s),r=rects[s];
+    if(!r){ph.style.display="none";em.style.display="none";continue;}
+    const [x,y,w,h]=r;
+    Object.assign(ph.style,{display:S.split?"flex":"none",left:x+"px",top:y+"px",width:w+"px"});
+    ph.className="ph"+(S.focus===s?" f":"");
+    ph.querySelector(".n").textContent=ids[s]?byId[ids[s]].title:"Empty pane";
+    ph.querySelector(".hint").textContent=S.focus===s?"next tool opens here":"tap to choose this pane";
+    const id=ids[s];
+    if(id&&frames[id]){const f=frames[id];f.className="s"+s;Object.assign(f.style,{left:x+"px",top:(y+PH)+"px",width:w+"px",height:(h-PH)+"px"});em.style.display="none";}
+    else Object.assign(em.style,{display:"grid",left:x+"px",top:(y+PH)+"px",width:w+"px",height:(h-PH)+"px"});
+  }
+  const gt=$("#gutter");
+  if(S.split){gt.style.display="block";Object.assign(gt.style,wide?{left:(W/2-1)+"px",top:0,width:"2px",height:H+"px"}:{left:0,top:(H/2-1)+"px",width:W+"px",height:"2px"});}else gt.style.display="none";
+}
+function render(){
+  $("#launcher").hidden=!showHome;
+  $("#homeBtn").setAttribute("aria-pressed",showHome);
+  $("#splitBtn").setAttribute("aria-pressed",S.split);
+  const tb=$("#tabs");
+  tb.innerHTML=S.open.map(id=>{const p=byId[id],s=S.slots.indexOf(id),vis=!showHome&&(s===0||(S.split&&s===1));
+    return `<div class="tab${vis?" on":""}" role="tab" aria-selected="${vis}"><span class="dot" style="background:${p.color}"></span><button class="nm" data-open="${id}" title="${p.title}">${p.short}</button>${S.split&&s>=0?`<span class="slot">${s===0?(innerWidth>=900?"L":"T"):(innerWidth>=900?"R":"B")}</span>`:""}<button class="x" data-close="${id}" aria-label="Close ${p.title}">×</button></div>`}).join("");
+  document.querySelectorAll(".t").forEach(t=>{const o=t.querySelector(".open");if(o)o.hidden=!S.open.includes(t.dataset.id)});
+  layout();
+}
+// launcher
+$("#groups").innerHTML=GROUPS.map(g=>`<h2>${g}</h2><div class="g">${PAGES.filter(p=>p.group===g).map(p=>`<button class="t" data-id="${p.id}"><span class="open" hidden>Open</span><span class="ic" style="background:${p.color}">${p.icon}</span><b>${p.title}</b><small>${p.desc}</small></button>`).join("")}</div>`).join("");
+$("#launcher").addEventListener("click",e=>{const t=e.target.closest(".t");if(t)open(t.dataset.id)});
+$("#tabs").addEventListener("click",e=>{
+  const c=e.target.closest("[data-close]");if(c){close(c.dataset.close);return}
+  const o=e.target.closest("[data-open]");if(o){const id=o.dataset.open;const s=S.slots.indexOf(id);if(S.split&&s>=0){S.focus=s;save();goWork();}else{place(id,S.focus);goWork();}}
+});
+$("#homeBtn").onclick=()=>{showHome?(S.open.length&&goWork()):goHome()};
+$("#splitBtn").onclick=()=>{S.split=!S.split;
+  if(S.split){if(!S.slots[1]){const c=S.open.find(x=>x!==S.slots[0]);S.slots[1]=c||null;}S.focus=S.slots[1]?0:1;}
+  else{S.slots[0]=S.slots[S.focus]||S.slots[0]||S.slots[1];S.slots[1]=null;S.focus=0;}
+  save();if(S.open.length)goWork();else render();};
+for(const s of [0,1]){$("#ph"+s).onclick=()=>{S.focus=s;save();render()};}
+document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{S.focus=+b.dataset.pick;save();goHome()});
+window.addEventListener("blur",()=>setTimeout(()=>{const a=document.activeElement;if(a&&a.tagName==="IFRAME"&&S.split){const s=S.slots.findIndex(id=>frames[id]===a);if(s>=0&&s!==S.focus){S.focus=s;save();render();}}},0));
+window.addEventListener("resize",render);
+// restore
+S.open.forEach(frameFor);
+if(!showHome){try{history.pushState({fk:1},"")}catch(e){}}
+render();
+</script>
+</body></html>

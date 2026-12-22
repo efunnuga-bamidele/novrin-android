@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Troubleshooting Assistant</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>:root{--a1:#6a4cc4;--a2:#4f3699;--a3:#e9e3fb;--d1:#9a82f0;--d2:#c2b3ff;--d3:#2a2344}
+/* Field Kit shell: sticky instrument header + tab strip, card grid of calculators. Steel neutrals, one accent per tool. */
+:root{
+  --bg:#eceff2;--surf:#ffffff;--surf2:#f5f7f8;--ink:#141d26;--mut:#56636f;--line:#d2d9df;
+  --acc:var(--a1);--accInk:var(--a2);--accBg:var(--a3);
+  --ok:#256b2a;--okBg:#e1f1e2;--warn:#8a5d00;--warnBg:#fbefcf;--bad:#a8231b;--badBg:#fbe2df;
+  --fD:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --fB:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --fM:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e141a;--surf:#161f28;--surf2:#1c2731;--ink:#e5ebf0;--mut:#93a1ad;--line:#2b3946;
+  --acc:var(--d1);--accInk:var(--d2);--accBg:var(--d3);
+  --ok:#7fd087;--okBg:#183320;--warn:#f0c35a;--warnBg:#3a2e12;--bad:#ff8a80;--badBg:#3d1c1a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e141a;--surf:#161f28;--surf2:#1c2731;--ink:#e5ebf0;--mut:#93a1ad;--line:#2b3946;
+  --acc:var(--d1);--accInk:var(--d2);--accBg:var(--d3);
+  --ok:#7fd087;--okBg:#183320;--warn:#f0c35a;--warnBg:#3a2e12;--bad:#ff8a80;--badBg:#3d1c1a;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--fB);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surf)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surf);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;padding-block:12px 6px;max-width:1240px;margin:0 auto}
+.badge{width:40px;height:40px;border-radius:9px;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 15px/1 var(--fD);letter-spacing:.04em;flex:none}
+.brand h1{margin:0;font:700 24px/1.05 var(--fD);letter-spacing:.01em;text-wrap:balance}
+.brand p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.brand .sp{flex:1}
+.offl{font:600 11px/1 var(--fM);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:6px 9px;white-space:nowrap}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-block:6px 10px;max-width:1240px;margin:0 auto}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:none;font:600 15px/1 var(--fD);letter-spacing:.03em;text-transform:uppercase;padding:9px 13px;border-radius:8px;border:1px solid var(--line);background:var(--surf2);color:var(--mut);cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+nav.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding-block:16px 48px}
+.intro{color:var(--mut);margin:0 0 14px;max-width:70ch;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.grid.wide{grid-template-columns:1fr}
+.card{scroll-margin-top:140px;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;min-width:0}
+.card h2{margin:0 0 2px;font:700 19px/1.15 var(--fD);letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--acc);flex:none}
+.card .note{margin:0 0 10px;color:var(--mut);font-size:13px}
+.ins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-bottom:10px}
+.ins .full{grid-column:1/-1}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld label{font:600 12px/1.2 var(--fB);color:var(--mut);letter-spacing:.02em;text-transform:uppercase}
+.fld .in{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;background:var(--surf2);overflow:hidden}
+.fld .in:focus-within{border-color:var(--acc)}
+.fld input,.fld select,textarea{font:500 16px/1.2 var(--fM);color:var(--ink);background:transparent;border:0;padding:9px 9px;width:100%;min-width:0}
+.fld select{font-family:var(--fB);font-weight:500}
+.fld .u{font:500 12px/1 var(--fM);color:var(--mut);padding:0 9px;display:flex;align-items:center;border-left:1px solid var(--line);white-space:nowrap;background:var(--surf)}
+textarea{border:1px solid var(--line);border-radius:8px;background:var(--surf2);font-family:var(--fB);font-size:15px;resize:vertical}
+.res{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:2px}
+.r{display:flex;align-items:baseline;gap:10px;padding:4px 0}
+.r .k{flex:1;color:var(--mut);font-size:14px;min-width:0}
+.r .v{font:600 18px/1.1 var(--fM);font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.r .v small{font-size:12px;color:var(--mut);font-weight:500;margin-left:4px}
+.r.main .v{font-size:24px;color:var(--accInk)}
+.r.main .k{color:var(--ink);font-weight:600}
+.chip{font:700 11px/1 var(--fM);padding:4px 7px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.chip.ok{background:var(--okBg);color:var(--ok)}.chip.warn{background:var(--warnBg);color:var(--warn)}.chip.bad{background:var(--badBg);color:var(--bad)}.chip.info{background:var(--accBg);color:var(--accInk)}
+.msg{font-size:13px;padding:8px 10px;border-radius:8px;background:var(--surf2);color:var(--mut);margin-top:6px}
+.msg.ok{background:var(--okBg);color:var(--ok)}.msg.warn{background:var(--warnBg);color:var(--warn)}.msg.bad{background:var(--badBg);color:var(--bad)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 12px/1.2 var(--fB);text-transform:uppercase;letter-spacing:.04em;color:var(--mut);background:var(--surf2);position:sticky;top:0}
+td.n{font-family:var(--fM);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr.hit td{background:var(--accBg)}
+.search{width:100%;font:500 16px/1.2 var(--fB);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surf2);color:var(--ink);margin-bottom:6px}
+.btn{font:700 14px/1 var(--fD);letter-spacing:.05em;text-transform:uppercase;padding:11px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accInk);border-color:var(--line)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.sw{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.25);vertical-align:-3px;margin-right:6px}
+.foot{color:var(--mut);font-size:12px;margin-top:22px;border-top:1px solid var(--line);padding-top:12px;max-width:80ch}
+ul.tight{margin:4px 0;padding-left:20px}ul.tight li{margin:2px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv b{font-weight:600}
+@media (max-width:420px){.ins{grid-template-columns:1fr 1fr}.brand h1{font-size:21px}.offl{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head><body><script>
+/* Field Kit helpers */
+const T = (() => {
+  const T = {};
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  T.store = store;
+  T.$ = (s, r = document) => r.querySelector(s);
+  T.el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  T.esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  T.f = (x, dp) => {
+    if (typeof x === "string") return x;
+    if (x == null || !isFinite(x)) return "—";
+    if (dp == null) { const a = Math.abs(x); dp = a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : a === 0 ? 0 : 4; }
+    return x.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  };
+  T.lerp = (tbl, x, xi = 0) => { // tbl rows sorted by col xi; returns interpolated row
+    if (x <= tbl[0][xi]) return tbl[0].slice();
+    for (let i = 1; i < tbl.length; i++) if (x <= tbl[i][xi]) {
+      const a = tbl[i - 1], b = tbl[i], t = (x - a[xi]) / (b[xi] - a[xi]);
+      return a.map((v, j) => v + (b[j] - v) * t);
+    }
+    return tbl[tbl.length - 1].slice();
+  };
+  T.solve = (fn, target, lo, hi) => { let a = lo, b = hi; for (let i = 0; i < 80; i++) { const m = (a + b) / 2; if ((fn(m) - target) * (fn(a) - target) <= 0) b = m; else a = m; } return (a + b) / 2; };
+  T.copy = (text, btn) => {
+    const done = () => { if (btn) { const o = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = o, 1400); } };
+    const fall = () => { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) {} ta.remove(); };
+    try { navigator.clipboard.writeText(text).then(done, fall); } catch (e) { fall(); }
+  };
+
+  let KEY = "fk";
+  T.app = cfg => {
+    KEY = "fk-" + cfg.key;
+    const r = document.documentElement.style;
+    document.body.innerHTML = "";
+    const hd = T.el("header", "top");
+    hd.innerHTML = `<div class="wrap"><div class="brand"><div class="badge">${cfg.badge}</div><div><h1>${cfg.title}</h1><p>${cfg.sub}</p></div><span class="sp"></span><span class="offl">WORKS OFFLINE</span></div><nav class="tabs" role="tablist"></nav></div>`;
+    document.body.appendChild(hd);
+    const main = T.el("main", "wrap"); document.body.appendChild(main);
+    const nav = T.$("nav", hd), secs = {};
+    cfg.tabs.forEach((tb, i) => {
+      const b = T.el("button", null, tb.label); b.setAttribute("role", "tab"); b.dataset.id = tb.id; nav.appendChild(b);
+      const s = T.el("section"); s.hidden = true; s.id = "s-" + tb.id; main.appendChild(s);
+      if (tb.intro) s.appendChild(T.el("p", "intro", tb.intro));
+      const g = T.el("div", "grid" + (tb.wide ? " wide" : "")); s.appendChild(g);
+      secs[tb.id] = { s, g, tb, built: false, b };
+      b.onclick = () => { show(tb.id); try { history.replaceState(null, "", "#" + tb.id); } catch (e) { location.hash = tb.id; } };
+    });
+    const foot = T.el("p", "foot", cfg.foot || "Guide values for field use. Always check against the manufacturer's data, the site's documents and the current standard before you act on a result.");
+    main.appendChild(foot);
+    function show(id) {
+      if (!secs[id]) id = cfg.tabs[0].id;
+      for (const k in secs) { const x = secs[k]; x.s.hidden = k !== id; x.b.setAttribute("aria-selected", k === id); }
+      const x = secs[id]; if (!x.built) { x.built = true; x.tb.build(x.g, x.s); }
+      x.b.scrollIntoView({ block: "nearest", inline: "nearest" });
+      store.set(KEY + "-tab", id);
+      window.dispatchEvent(new CustomEvent("fk-show", { detail: id }));
+    }
+    window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+    show(location.hash.slice(1) || store.get(KEY + "-tab", cfg.tabs[0].id));
+  };
+
+  T.card = (parent, title, html, cls) => {
+    const c = T.el("div", "card" + (cls ? " " + cls : ""));
+    c.innerHTML = `<h2>${title}</h2>` + (html || "");
+    parent.appendChild(c); return c;
+  };
+
+  /* Declarative calculator.
+     ins: {id,l,u,v,opts:[[val,label]],step,type,full}
+     out(v, card) returns rows: [label, value, unit, dp, status, main] | {msg, st} | {html} */
+  T.calc = (parent, cfg) => {
+    const c = T.card(parent, cfg.t, cfg.note ? `<p class="note">${cfg.note}</p>` : "", cfg.cls);
+    const ins = T.el("div", "ins"); c.appendChild(ins);
+    const res = T.el("div", "res"); c.appendChild(res);
+    const saved = store.get(KEY + "-" + cfg.id, {});
+    const els = {};
+    cfg.ins.forEach(p => {
+      const f = T.el("div", "fld" + (p.full ? " full" : ""));
+      const iid = cfg.id + "-" + p.id;
+      f.innerHTML = `<label for="${iid}">${p.l}</label>`;
+      const box = T.el("div", "in");
+      let e;
+      if (p.opts) {
+        e = T.el("select"); p.opts.forEach(o => { const op = T.el("option", null, T.esc(Array.isArray(o) ? o[1] : o)); op.value = Array.isArray(o) ? o[0] : o; e.appendChild(op); });
+      } else { e = T.el("input"); e.type = p.type || "number"; if (!p.type) { e.inputMode = "decimal"; e.step = p.step || "any"; } }
+      e.id = iid;
+      const v0 = saved[p.id] != null ? saved[p.id] : p.v;
+      if (v0 != null) e.value = v0;
+      if (p.opts && e.selectedIndex < 0) e.selectedIndex = 0;
+      box.appendChild(e);
+      if (p.u) box.appendChild(T.el("span", "u", p.u));
+      f.appendChild(box); ins.appendChild(f); els[p.id] = e;
+      e.addEventListener("input", run); e.addEventListener("change", run);
+    });
+    function run() {
+      const v = {}, raw = {};
+      for (const k in els) { const e = els[k]; raw[k] = e.value; v[k] = e.tagName === "SELECT" || e.type === "text" ? e.value : parseFloat(e.value); }
+      store.set(KEY + "-" + cfg.id, raw);
+      let rows; try { rows = cfg.out(v, c, els) || []; } catch (err) { rows = [{ msg: "Check the inputs", st: "warn" }]; }
+      res.innerHTML = rows.map(row => {
+        if (!row) return "";
+        if (row.html) return row.html;
+        if (row.msg) return `<div class="msg ${row.st || ""}">${row.msg}</div>`;
+        const [k, val, u, dp, st, main] = row;
+        const chip = st ? `<span class="chip ${st[0]}">${st[1]}</span>` : "";
+        return `<div class="r${main ? " main" : ""}"><span class="k">${k}</span>${chip}<span class="v">${T.f(val, dp)}${u ? `<small>${u}</small>` : ""}</span></div>`;
+      }).join("");
+    }
+    run(); c.run = run; c.els = els; return c;
+  };
+
+  /* Searchable table: cols [label, cls], rows [[...]] */
+  T.table = (parent, cfg) => {
+    const c = T.card(parent, cfg.t, cfg.note ? `<p class="note">${cfg.note}</p>` : "", cfg.cls);
+    let q = "";
+    if (cfg.search !== false) {
+      const s = T.el("input", "search"); s.type = "search"; s.placeholder = cfg.ph || "Filter…"; s.id = "q-" + cfg.t.replace(/\W+/g, "");
+      s.setAttribute("aria-label", "Filter " + cfg.t);
+      s.oninput = () => { q = s.value.toLowerCase().trim(); draw(); }; c.appendChild(s);
+    }
+    const box = T.el("div", "tbl"); c.appendChild(box);
+    function draw() {
+      const rows = cfg.rows.filter(r => !q || r.join(" ").toLowerCase().includes(q));
+      box.innerHTML = `<table><thead><tr>${cfg.cols.map(x => `<th>${Array.isArray(x) ? x[0] : x}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td class="${Array.isArray(cfg.cols[i]) ? cfg.cols[i][1] : ""}">${v}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${cfg.cols.length}">No match</td></tr>`}</tbody></table>`;
+    }
+    draw(); return c;
+  };
+  return T;
+})();
+
+</script>
+<script>
+/* Troubleshooting Assistant */
+const DET = { fix: "Flame detection problem", steps: ["Ionisation: clean the probe, check it sits in the flame and not touching the head.", "Check the burner head and controller earth (ionisation needs a good earth path).", "Check live and neutral are not swapped and N–E voltage is near 0 V.", "UV / photo cell: clean the glass, check sight tube is clear, test with a new cell.", "Measure the flame signal and compare with the minimum in the manual (Electrical Toolkit has a quick check)."] };
+const TREES = {
+  nostart: {
+    t: "Burner will not start", d: "No fan, nothing happens on demand", tag: "Burner", n: {
+      a: { q: "Is the controller powered (display or lamps on)?", o: [["Yes", "b"], ["No", "pwr"]] },
+      pwr: { fix: "No power to the burner", steps: ["Check the boiler panel isolator and burner isolator are on.", "Check the MCB / fuses in the panel and the control fuse in the burner.", "Check the emergency stop and any remote stop circuits are reset.", "Measure L–N at the burner plug terminals."] },
+      b: { q: "Is there a heat demand (thermostat or pressure control calling)?", o: [["Yes", "c"], ["No", "dem"]] },
+      dem: { fix: "No heat demand", steps: ["Compare setpoint with actual temperature or pressure.", "Check the control thermostat / pressure switch contacts close.", "Check BMS enable, time clock and remote enable links.", "On a modulating controller, check the load controller is enabled."] },
+      c: { q: "Is the controller showing a lockout or fault code?", o: [["Yes", "lock"], ["No", "d"]] },
+      lock: { fix: "Controller in lockout", steps: ["Write down the code and the phase it stopped at.", "Look it up in the W-FM / Etamatic fault guides.", "Fix the cause before resetting.", "Do not reset more than two or three times. Repeated resets can put unburnt fuel in the furnace."] },
+      d: { q: "Is the safety chain made (limit stats, low water, gas pressure, door switch)?", o: [["Yes", "e"], ["No / not sure", "chain"]] },
+      chain: { fix: "Safety chain open", steps: ["Test across each device in the safety loop with the power on, carefully, or check each one dead with continuity.", "Reset manual-reset high limit and low water devices, then find out why they tripped.", "Low gas pressure switch: check supply pressure, valve open, filter clean.", "Air pressure switch must be OPEN at rest. If it's stuck closed, the controller will not start the fan."] },
+      e: { q: "Does the fan contactor pull in, but the motor does not run?", o: [["Yes", "mot"], ["No", "ctl"]] },
+      mot: { fix: "Fan motor fault", steps: ["Check the overload relay and reset if tripped.", "Measure all three phases at the motor terminals.", "Isolate and turn the fan by hand: check for seized bearings or a fouled impeller.", "Check winding resistance and insulation resistance."] },
+      ctl: { fix: "Controller output or wiring", steps: ["Check plugs and terminals for loose or burnt connections.", "Check the controller's internal fuse if fitted.", "Confirm all inputs are correct before you condemn the controller."] }
+    }
+  },
+  ign: {
+    t: "Lockout at ignition", d: "Fan runs, purge, then no flame", tag: "Burner", n: {
+      a: { q: "Did pre-purge complete without a fault?", o: [["Yes", "b"], ["No", "a2"]] },
+      a2: { q: "Is the fault from the air pressure switch?", o: [["Yes", "aps"], ["No / not sure", "prg"]] },
+      aps: { fix: "Air pressure switch not making", steps: ["Check fan direction and that the impeller is clean.", "Check the air inlet and damper open fully for purge.", "Check the APS tubes: not split, blocked or swapped.", "Check the switch setting and test its contact with a meter."] },
+      prg: { fix: "Damper / actuator not reaching purge position", steps: ["Watch the actuator travel to the purge position.", "Check the feedback signal and end positions.", "Look for a slipping coupling between the actuator and damper shaft."] },
+      b: { q: "Is there a spark at ignition?", o: [["Yes", "c"], ["No", "spk"]] },
+      spk: { fix: "No spark", steps: ["Check electrode gap and position (see the burner manual, usually 2–4 mm).", "Look for cracked ceramics or tracking marks.", "Check the HT leads and connectors.", "Check the ignition transformer gets mains during ignition, then test or swap it."] },
+      c: { q: "Which fuel?", o: [["Gas", "g1"], ["Oil", "o1"]] },
+      g1: { q: "Does the burner gas pressure rise when the valves open (manometer on the test point)?", o: [["Yes", "g2"], ["No", "gno"]] },
+      gno: { fix: "Gas valves not opening or no gas", steps: ["Check the manual isolation valve is open and supply pressure is correct.", "Measure the coil voltage on each valve during ignition.", "Check coil resistance and the valve proving system (VPS) result.", "Check the gas filter for blockage.", "New installs: the line may hold air. Purge it safely to a safe place."] },
+      g2: { q: "Does a flame appear briefly before lockout?", o: [["Yes", "det"], ["No", "mix"]] },
+      det: DET,
+      mix: { fix: "Start mixture wrong", steps: ["Check the ignition gas pressure and air damper ignition position.", "Check burner head setting (air gap) against the manual.", "Too much air blows out a small start flame. Too little gives a rich, unstable flame.", "Check the gas pressure regulator setting."] },
+      o1: { q: "Is the oil pump making pressure (gauge on the pump)?", o: [["Yes", "o2"], ["No", "ono"]] },
+      ono: { fix: "No oil pressure", steps: ["Check tank level and all valves open.", "Clean the oil filter and pump strainer.", "Check the pump coupling has not sheared.", "Bleed air from the pump and suction line.", "Check the pump pressure setting and solenoid valve."] },
+      o2: { q: "Does a flame form but the burner still locks out?", o: [["Yes", "dt2"], ["No", "atm"]] },
+      dt2: { fix: "Photo cell not seeing the flame", steps: ["Clean the photo cell and check it faces the flame.", "Replace an aged cell.", "Check the cell is not seeing light from hot refractory (false flame)."] },
+      atm: { fix: "Poor atomisation", steps: ["Replace the nozzle with the correct size, angle and spray pattern.", "Check oil temperature and viscosity (heavy oil needs preheat).", "Drain water from the tank and filter.", "Check the electrode position relative to the spray."] }
+    }
+  },
+  loss: {
+    t: "Flame failure while running", d: "Burner starts, then loses flame", tag: "Burner", n: {
+      a: { q: "When does it happen?", o: [["At high fire", "hi"], ["At low fire", "lo"], ["Randomly", "b"]] },
+      hi: { fix: "Mixture wrong at high fire", steps: ["Measure gas pressure at the burner at high fire. A large drop means the supply or regulator cannot keep up.", "Check combustion at high fire (O₂, CO).", "Check the air damper and fuel valve curves at the top points."] },
+      lo: { fix: "Unstable low fire", steps: ["Check low fire gas pressure and air setting.", "Too much excess air at low fire lifts the flame off the head.", "Check the flame sensor still sees the smaller flame."] },
+      b: { q: "Is the flame signal close to the minimum?", o: [["Yes", "det"], ["No", "c"]] },
+      det: DET,
+      c: { q: "Does supply pressure dip when other plant starts?", o: [["Yes", "sup"], ["No", "el"]] },
+      sup: { fix: "Fuel supply not stable", steps: ["Log supply pressure over time.", "Check the meter, governor and pipe size for the total load.", "Check other plant on the same supply."] },
+      el: { fix: "Intermittent electrical fault", steps: ["Check plugs and terminals for vibration damage.", "Check earth bonding at the burner.", "Check for supply dips or brown-outs."] }
+    }
+  },
+  press: {
+    t: "Steam pressure will not rise", d: "Boiler fires but can't hold pressure", tag: "Boiler", n: {
+      a: { q: "Is the burner reaching high fire?", o: [["Yes", "b"], ["No", "mod"]] },
+      mod: { fix: "Modulation or load limit", steps: ["Check the load controller setpoint and PID settings.", "Check the pressure transmitter signal (4–20 mA scaling).", "Check any max-load limit set in the controller.", "Check the actuator travel reaches the high-fire point."] },
+      b: { q: "Is the steam demand more than the boiler rating?", o: [["Yes / maybe", "dem"], ["No", "c"]] },
+      dem: { fix: "Demand exceeds output", steps: ["Use the Combustion tool to compare steam output with demand.", "Look for big users starting at once.", "Consider a second boiler or load scheduling."] },
+      c: { q: "Is the flue gas temperature higher than normal?", o: [["Yes", "foul"], ["No", "d"]] },
+      foul: { fix: "Heat transfer surfaces fouled", steps: ["Brush the fire-side tubes and check turbulators are fitted.", "Check the water side for scale. Review water treatment and blowdown."] },
+      d: { q: "Is combustion right at high fire (O₂, CO₂, gas rate)?", o: [["Yes", "leak"], ["No", "comb"]] },
+      comb: { fix: "Firing rate too low", steps: ["Clock the gas meter or check the oil nozzle and pump pressure.", "Compare input with the boiler's rated input."] },
+      leak: { fix: "Steam is being lost", steps: ["Check the blowdown valve isn't passing.", "Check safety valves aren't simmering.", "Check for failed-open steam traps and leaks.", "Check for priming or carry-over (wet steam)."] }
+    }
+  },
+  lowwater: {
+    t: "Low water lockout", d: "Low or extra-low water alarm", tag: "Boiler", n: {
+      a: { q: "Is the water level actually low in the gauge glass?", o: [["Yes", "b"], ["No, level looks normal", "probe"]] },
+      probe: { fix: "False low-water signal", steps: ["Blow down the gauge glass and level control chambers.", "Check probes for scale or contamination, and probe cables.", "Check the controller self-test result.", "Foaming (high TDS) can give false readings."] },
+      b: { q: "Is the feed pump running?", o: [["Yes", "c"], ["No", "pump"]] },
+      pump: { fix: "Feed pump not running", steps: ["Check the level controller output to the pump.", "Check pump overload, isolator, and fuses.", "Check the feed tank level.", "Hot feed water can make the pump cavitate. Check NPSH."] },
+      c: { q: "Is the feed check valve working (no backflow, line not hot back to the pump)?", o: [["Yes", "dem"], ["No / not sure", "nrv"]] },
+      nrv: { fix: "Feed check valve or strainer", steps: ["Clean or replace the non-return valve.", "Clean the feed pump strainer.", "Check the feed valve is fully open."] },
+      dem: { fix: "Level swings with load", steps: ["Sudden steam demand causes swell then collapse of level.", "Check level control setpoint and modulating feed valve response.", "Check for priming and high TDS."] }
+    }
+  },
+  pump: {
+    t: "Pump problems", d: "No flow, noise or tripping", tag: "Mechanical", n: {
+      a: { q: "What is the symptom?", o: [["No / low flow", "b"], ["Noisy", "n"], ["Tripping", "trip"]] },
+      b: { q: "Is it rotating the right way?", o: [["Yes", "c"], ["No / not checked", "rot"]] },
+      rot: { fix: "Wrong rotation", steps: ["Check the arrow on the casing.", "Swap any two phases at the isolator (with it isolated)."] },
+      c: { q: "Is the suction open and the pump full of water (air vented)?", o: [["Yes", "blk"], ["No / not sure", "air"]] },
+      air: { fix: "Air in the pump", steps: ["Vent the pump casing and high points.", "Prime the pump.", "Check for suction-side leaks drawing in air."] },
+      blk: { fix: "Blockage or closed valve", steps: ["Check strainers and the impeller.", "Check discharge valves are open.", "Check the non-return valve is not stuck.", "Check the coupling is driving the shaft."] },
+      n: { q: "Does it sound like gravel or marbles?", o: [["Yes", "cav"], ["No, grinding / knocking", "brg"]] },
+      cav: { fix: "Cavitation", steps: ["Check NPSH available (Mechanical Toolkit > Pumps).", "Clean suction strainers, raise tank level, or lower the water temperature.", "Throttling the discharge can help on an oversized pump."] },
+      brg: { fix: "Bearing or alignment problem", steps: ["Check the bearings for heat and play.", "Check coupling alignment.", "Check the base is secure and pipes aren't straining the pump."] },
+      trip: { fix: "Pump motor tripping", steps: ["Measure running current against the nameplate.", "A wide-open discharge can run the pump off its curve and overload it.", "Check for a seized pump or voltage imbalance.", "Check the overload setting."] }
+    }
+  },
+  motor: {
+    t: "Motor won't start or trips", d: "Hums, silent, or trips out", tag: "Electrical", n: {
+      a: { q: "What happens?", o: [["Hums but won't turn", "hum"], ["Nothing at all", "b"], ["Runs, then trips", "c"]] },
+      hum: { fix: "Lost phase or seized", steps: ["Check all three phases at the terminals (single-phasing).", "Isolate and turn the shaft by hand.", "1-phase motors: test the run / start capacitor.", "Check for low supply voltage."] },
+      b: { q: "Is voltage present on all phases at the motor terminals?", o: [["Yes", "wnd"], ["No", "sup"]] },
+      sup: { fix: "No supply to the motor", steps: ["Check the contactor coil and contacts.", "Check overloads, fuses and the control circuit (stops, interlocks)."] },
+      wnd: { fix: "Winding fault", steps: ["Measure winding resistances: they should be equal.", "Insulation test to earth at 500 V.", "Check for a broken connection in the terminal box."] },
+      c: { q: "Is the running current above the nameplate value?", o: [["Yes", "ovl"], ["No", "olr"]] },
+      ovl: { fix: "Motor overloaded", steps: ["Check the driven load for mechanical problems.", "Check supply voltage and balance.", "Check star/delta connection is correct for the supply."] },
+      olr: { fix: "Overload relay or heat", steps: ["Check the overload is set to the nameplate current.", "Check for a hot terminal (loose connection).", "Check ventilation and ambient temperature."] }
+    }
+  },
+  comp: {
+    t: "Air compressor problems", d: "Low pressure or high temperature", tag: "Compressor", n: {
+      a: { q: "What is the problem?", o: [["Won't build pressure", "b"], ["High temperature shutdown", "ht"]] },
+      b: { q: "Is it loading (inlet valve opens, current rises)?", o: [["Yes", "c"], ["No", "ld"]] },
+      ld: { fix: "Not loading", steps: ["Check the load / unload pressure settings.", "Check the load solenoid valve and its supply.", "Check the inlet valve is not stuck."] },
+      c: { q: "Is air demand more than the compressor's free air delivery?", o: [["Yes / maybe", "dem"], ["No", "d"]] },
+      dem: { fix: "Demand is higher than output", steps: ["Compare the site's air use with the compressor FAD.", "Add a second compressor or larger receiver."] },
+      d: { q: "Can you hear leaks or a drain stuck open?", o: [["Yes", "lk"], ["No", "el"]] },
+      lk: { fix: "Air being lost", steps: ["Leaks often waste 20–30 % of output. Do a leak survey.", "Check auto drains close.", "Check the blow-down and minimum pressure valves."] },
+      el: { fix: "Low output from the compressor", steps: ["Check the air intake filter.", "Check belt tension (belt-driven units).", "Check the minimum pressure valve.", "A worn element needs a service engineer's assessment."] },
+      ht: { fix: "High discharge temperature", steps: ["Check the oil level.", "Clean the oil cooler and aftercooler.", "Check the cooling fan and room ventilation.", "Check the thermostatic valve and oil filter."] }
+    }
+  },
+  gen: {
+    t: "Generator: no output voltage", d: "Engine runs, nothing at the load", tag: "Electrical", n: {
+      a: { q: "Is the engine running at the correct speed (50 Hz)?", o: [["Yes", "b"], ["No", "spd"]] },
+      spd: { fix: "Speed problem", steps: ["Check the governor and speed setting.", "Check fuel supply and filters.", "Check the load is not stalling the engine."] },
+      b: { q: "Is the main breaker closed?", o: [["Yes", "c"], ["No / trips", "brk"]] },
+      brk: { fix: "Breaker open or tripping", steps: ["Check for an overload or short on the load side.", "Check earth fault / RCD settings.", "Reset only after finding the cause."] },
+      c: { q: "Is there voltage at the alternator terminals?", o: [["Yes", "dst"], ["No", "avr"]] },
+      avr: { fix: "Alternator not exciting", steps: ["Check the AVR fuse and connections.", "Loss of residual magnetism: the field may need flashing (follow the maker's procedure).", "Check the AVR sensing wiring.", "Check the exciter rotating diodes."] },
+      dst: { fix: "Distribution fault", steps: ["Check the output cable and connectors.", "Check downstream breakers and RCDs.", "Check phase rotation for motor loads."] }
+    }
+  },
+  hmi0ma: {
+    t: "Many readings at 0 mA", d: "Several measurement alarms at once on the boiler HMI", tag: "Boiler HMI", n: {
+      a: { q: "On Settings → Analog inputs, do several signals read 0.00 mA at the same time?", o: [["Yes, several", "b"], ["Only one", "one"]] },
+      one: { fix: "Single loop fault", steps: ["Find the terminals for that transmitter in the Wiring Diagrams tool (BA strip).", "Measure 24 V DC between the loop's 202 terminal and 201 (0 V).", "Check the knife (isolating) terminal is closed and the ferrules are tight.", "Measure the loop current in series: 4 mA or more means the transmitter is alive and the fault is at the PLC card; 0 mA means the transmitter or cable.", "Swap in a loop calibrator or a known good transmitter to confirm."] },
+      b: { q: "Is the cabinet temperature (a sensor inside the panel) also at 0 mA?", o: [["Yes", "c"], ["No / not sure", "field"]] },
+      field: { fix: "Common field fault", steps: ["Look for what the dead sensors share: one multicore cable, one junction box, one terminal strip.", "Check the strip's 202 feed and its bridge or comb.", "Look for water in a junction box or a cable damaged in transport."] },
+      c: { q: "Is there 24 V DC at REP3 and at relay M24?", o: [["Yes", "d"], ["No", "psu"]] },
+      psu: { fix: "24 V supply missing", steps: ["Check breaker D01 (230 V to the power supply AL1) and D02 (4 A, 24 V side).", "Measure the AL1 output. If it is low or pulsing, disconnect the load: a short on one loop pulls the whole supply down.", "Reconnect the 202 circuits one at a time to find the shorted one."] },
+      d: { q: "Is there 24 V on the 202 terminals of the field strips (BA, BB, VAR, XPF, ES, BSH, BAR)?", o: [["No, none of them", "feed"], ["Some yes, some no", "brg"]] },
+      feed: { fix: "Broken 202 feed between REP3 and the terminal strips", steps: ["Isolate, then check continuity from a known live 202 point (REP3, or REA terminal 13) to a 202 terminal on the BA strip.", "Open circuit: follow the 202 wire and find the loose screw, pulled ferrule or broken link.", "Before powering up, measure 202 to 201 on the strips to make sure nothing is shorted.", "Restore, then press GENERAL RESET. The measurement alarms and CS1002/CS1003 should clear together."] },
+      brg: { fix: "Open bridge between strips", steps: ["Find the last strip that has 24 V and the first that does not.", "Check the jumper bar or link wire between them and the end terminal screws.", "Check any knife terminals in the feed are closed."] }
+    }
+  },
+  hmiheat: {
+    t: "Pressure controller shows DISABLED", d: "Burner stays at low load after a cold start", tag: "Boiler HMI", n: {
+      a: { q: "Is the boiler pressure below about half of the setpoint WP1?", o: [["Yes", "norm"], ["No", "b"]] },
+      norm: { fix: "Normal: heating process", steps: ["On a cold start the PLC holds the burner at the heating load to warm the shell gently.", "Open Operation → Start/Stop: the list on the right shows each condition, green when reached.", "The pressure controller takes over when the control release threshold is reached.", "Do not use FORCE PROGRAM on a cold boiler."] },
+      b: { q: "On Operation → Start/Stop, is “Control release threshold reached” still red?", o: [["Yes", "rel"], ["No, all green", "man"]] },
+      rel: { fix: "Waiting for the release threshold", steps: ["Check the steam valve is not wide open to a cold system: the pressure cannot rise if all the steam is leaving.", "Check the burner really is firing (flame signal green, load above 0 %).", "Compare the pressure on the HMI with the gauge: a wrong transmitter reading keeps the PLC in the heating process."] },
+      man: { fix: "Controller in manual or remote", steps: ["Check the Pressure tile letter: M means manual. Switch back to AUTO and confirm with OK / ENTER.", "Check Operation → Local/Remote: in Remote the load comes from the network.", "Check the operating mode is Normal, not Heat maintenance."] }
+    }
+  },
+  hmipump: {
+    t: "Feed pump not running", d: "Level falling, pump shows stopped on the HMI", tag: "Boiler HMI", n: {
+      a: { q: "Is the level below the setpoint WL1 minus PON?", o: [["No, above it", "norm"], ["Yes", "b"]] },
+      norm: { fix: "Normal: no water request", steps: ["The pump is only requested when the level falls PON % below WL1.", "It stops TFDCF seconds after the control valve has closed.", "Use Combustion & Boiler → Boiler control to work out the start level from the parameters."] },
+      b: { q: "Is there a pump alarm (PA0613 disjunction, PA0611 speed controller, PA0612 booster)?", o: [["Yes", "trip"], ["No", "c"]] },
+      trip: { fix: "Pump or drive tripped", steps: ["PA0613: breaker QPA1 has tripped. Check the motor and cable before resetting.", "PA0611: read the fault on the speed controller display. It also appears when QPA1 or the 24 V is off.", "PA0612: booster pump breaker QPA2.", "Reset the breaker, then the alarm on the HMI."] },
+      c: { q: "Is the Feed water / Water supply tile in MAN, or showing a high level (LSH) condition in red?", o: [["MAN", "man"], ["LSH red", "lsh"], ["Neither", "iso"]] },
+      man: { fix: "Left in manual", steps: ["Switch back to AUTO and confirm with OK / ENTER.", "Check the Water level tile too: its control valve may have been left in MAN and closed."] },
+      lsh: { fix: "High level interlock", steps: ["The pump is blocked while the level is above LSH.", "If the real level is low, the level reading is wrong: compare with the gauge glass and check the transmitter."] },
+      iso: { fix: "Pump runs but no water reaches the boiler", steps: ["Check the feed water isolation valves and any “isolated” tags.", "Check the feed tank level and the suction strainer.", "Check the non-return valve and the control valve actually open.", "A pump at full speed with a falling level means no flow: stop it before it runs dry."] }
+    }
+  }
+};
+
+(function () {
+  T.app({
+    key: "trb", badge: "TS", title: "Troubleshooting Assistant", sub: "Step-by-step fault finding for burners, boilers, pumps, motors, compressors",
+    tabs: [{ id: "guide", label: "Fault finder", wide: true, build: (g, sec) => build(g, sec) }, { id: "rules", label: "Golden rules", build: g => rules(g) }]
+  });
+  function build(g) {
+    const tags = [...new Set(Object.values(TREES).map(t => t.tag))];
+    const pick = T.el("div", "card");
+    pick.innerHTML = `<h2>What is the problem?</h2><p class="note">Pick a symptom. Answer each question, and the guide narrows it down to a cause and fix.</p>` +
+      tags.map(tag => `<div style="margin-top:8px"><div style="font:600 12px/1 var(--fB);text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin-bottom:6px">${tag}</div><div class="btns">${Object.entries(TREES).filter(([, t]) => t.tag === tag).map(([k, t]) => `<button class="btn ghost" data-t="${k}" style="text-transform:none;font-size:16px;letter-spacing:.01em;text-align:left">${t.t}<br><small style="font:400 12px var(--fB);color:var(--mut)">${t.d}</small></button>`).join("")}</div></div>`).join("");
+    g.appendChild(pick);
+    const panel = T.el("div", "card"); panel.hidden = true; g.appendChild(panel);
+    let cur, path = [];
+    pick.addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; cur = b.dataset.t; path = [["a", null]]; draw(); panel.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    function draw() {
+      const tr = TREES[cur], [id] = path[path.length - 1], n = tr.n[id];
+      const crumbs = path.slice(0, -1).map(([pid, ans]) => `<li><span style="color:var(--mut)">${tr.n[pid].q}</span> <b>${ans}</b></li>`).join("");
+      panel.hidden = false;
+      panel.innerHTML = `<h2>${tr.t}</h2>${crumbs ? `<ol class="tight" style="font-size:14px;margin-bottom:10px">${crumbs}</ol>` : ""}` +
+        (n.q ? `<div style="font:600 22px/1.25 var(--fD);margin:8px 0 12px">${n.q}</div><div class="btns">${n.o.map(([l, nx], i) => `<button class="btn" data-n="${nx}" data-l="${T.esc(l)}" style="min-width:110px;font-size:16px">${l}</button>`).join("")}</div>`
+          : `<div class="msg ok" style="font:700 18px/1.3 var(--fD);margin:6px 0 10px">Likely cause: ${n.fix}</div><ol style="margin:0 0 12px;padding-left:22px">${n.steps.map(s => `<li style="margin:5px 0">${s}</li>`).join("")}</ol>`) +
+        `<div class="btns" style="margin-top:14px">${path.length > 1 ? `<button class="btn ghost" data-act="back">Back</button>` : ""}<button class="btn ghost" data-act="restart">Start again</button>${n.fix ? `<button class="btn ghost" data-act="copy">Copy notes</button>` : ""}</div>`;
+    }
+    panel.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.n) { path[path.length - 1][1] = b.dataset.l; path.push([b.dataset.n, null]); draw(); }
+      else if (b.dataset.act === "back") { path.pop(); path[path.length - 1][1] = null; draw(); }
+      else if (b.dataset.act === "restart") { path = [["a", null]]; draw(); }
+      else if (b.dataset.act === "copy") {
+        const tr = TREES[cur], n = tr.n[path[path.length - 1][0]];
+        const txt = `FAULT: ${tr.t}\n` + path.slice(0, -1).map(([p, a]) => `- ${tr.n[p].q} ${a}`).join("\n") + `\nLIKELY CAUSE: ${n.fix}\nACTIONS:\n` + n.steps.map((s, i) => `${i + 1}. ${s}`).join("\n");
+        T.copy(txt, b);
+      }
+    });
+  }
+  function rules(g) {
+    T.card(g, "Before you touch anything", `<ul class="tight"><li>Read and write down the fault code and the phase it stopped in.</li><li>Ask the site what changed: maintenance, weather, new plant, power cuts.</li><li>Look, listen, smell. Most faults show themselves.</li><li>Isolate and lock off before opening anything. Prove dead.</li><li>Close the manual gas valve before working on a gas train. Check for gas with a detector.</li></ul>`);
+    T.card(g, "Fault-finding method", `<ul class="tight"><li><b>Half-split:</b> test in the middle of the circuit or system, then the half that's wrong.</li><li><b>One change at a time:</b> test after each change so you know what fixed it.</li><li><b>Measure, don't guess:</b> voltage, current, pressure, temperature, flame signal.</li><li><b>Fix the cause, not the symptom:</b> a fuse that blows twice has a reason.</li></ul>`);
+    T.card(g, "Never", `<ul class="tight"><li>Bridge out a safety device to "test" the burner.</li><li>Reset a lockout over and over. Unburnt fuel can build up in the furnace.</li><li>Leave a boiler firing with a known low-water or limit fault.</li><li>Work on a pressure part that has not been drained and vented.</li></ul>`);
+    T.card(g, "Before you leave", `<ul class="tight"><li>Run a full start sequence and watch it through.</li><li>Check combustion and record the readings.</li><li>Leak-test any gas joint you disturbed.</li><li>Fill in the service report and explain to the site what you found.</li></ul>`);
+  }
+})();
+
+</script>
+<style>p>a[href^="#"],li>a[href^="#"]{display:inline-block;padding:7px 3px;min-height:34px;box-sizing:border-box}.nudge,.k{min-height:34px}</style><script>(function(){var f=window.parent!==window;function go(){if(f){document.querySelectorAll("[data-fk-home]").forEach(function(e){e.remove()});return}if(!document.querySelector("[data-fk-home]"))document.body.insertAdjacentHTML("beforeend","<a data-fk-home href=\"../index.html\" aria-label=\"Home\" style=\"position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:99999;width:40px;height:40px;border-radius:50%;background:rgba(22,32,42,.72);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font:20px/1 system-ui;box-shadow:0 2px 8px rgba(0,0,0,.3)\">&#8962;</a>")}if(document.readyState==="complete")go();else window.addEventListener("load",go);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute("href").slice(1));var el=id&&document.getElementById(id);if(el){e.preventDefault();el.scrollIntoView({behavior:"smooth",block:"start"})}},true)})();</script></body></html>

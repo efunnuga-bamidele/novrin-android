@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Smart sockets and Home Assistant on the home network usually speak plain http. Android can only allow that
+     for named hosts or for everything, and home addresses are not known in advance, so it is allowed here.
+     Home Assistant sign-ins are kept to https or a home address in code (see HaAddress). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

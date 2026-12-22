@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mechanical Toolkit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>:root{--a1:#c8601a;--a2:#9a4410;--a3:#fbe9dc;--d1:#f08a3e;--d2:#ffb27a;--d3:#3a2414}
+/* Field Kit shell: sticky instrument header + tab strip, card grid of calculators. Steel neutrals, one accent per tool. */
+:root{
+  --bg:#eceff2;--surf:#ffffff;--surf2:#f5f7f8;--ink:#141d26;--mut:#56636f;--line:#d2d9df;
+  --acc:var(--a1);--accInk:var(--a2);--accBg:var(--a3);
+  --ok:#256b2a;--okBg:#e1f1e2;--warn:#8a5d00;--warnBg:#fbefcf;--bad:#a8231b;--badBg:#fbe2df;
+  --fD:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --fB:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --fM:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e141a;--surf:#161f28;--surf2:#1c2731;--ink:#e5ebf0;--mut:#93a1ad;--line:#2b3946;
+  --acc:var(--d1);--accInk:var(--d2);--accBg:var(--d3);
+  --ok:#7fd087;--okBg:#183320;--warn:#f0c35a;--warnBg:#3a2e12;--bad:#ff8a80;--badBg:#3d1c1a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e141a;--surf:#161f28;--surf2:#1c2731;--ink:#e5ebf0;--mut:#93a1ad;--line:#2b3946;
+  --acc:var(--d1);--accInk:var(--d2);--accBg:var(--d3);
+  --ok:#7fd087;--okBg:#183320;--warn:#f0c35a;--warnBg:#3a2e12;--bad:#ff8a80;--badBg:#3d1c1a;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--fB);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surf)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surf);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;padding-block:12px 6px;max-width:1240px;margin:0 auto}
+.badge{width:40px;height:40px;border-radius:9px;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 15px/1 var(--fD);letter-spacing:.04em;flex:none}
+.brand h1{margin:0;font:700 24px/1.05 var(--fD);letter-spacing:.01em;text-wrap:balance}
+.brand p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.brand .sp{flex:1}
+.offl{font:600 11px/1 var(--fM);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:6px 9px;white-space:nowrap}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-block:6px 10px;max-width:1240px;margin:0 auto}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:none;font:600 15px/1 var(--fD);letter-spacing:.03em;text-transform:uppercase;padding:9px 13px;border-radius:8px;border:1px solid var(--line);background:var(--surf2);color:var(--mut);cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+nav.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding-block:16px 48px}
+.intro{color:var(--mut);margin:0 0 14px;max-width:70ch;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.grid.wide{grid-template-columns:1fr}
+.card{scroll-margin-top:140px;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;min-width:0}
+.card h2{margin:0 0 2px;font:700 19px/1.15 var(--fD);letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--acc);flex:none}
+.card .note{margin:0 0 10px;color:var(--mut);font-size:13px}
+.ins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-bottom:10px}
+.ins .full{grid-column:1/-1}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld label{font:600 12px/1.2 var(--fB);color:var(--mut);letter-spacing:.02em;text-transform:uppercase}
+.fld .in{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;background:var(--surf2);overflow:hidden}
+.fld .in:focus-within{border-color:var(--acc)}
+.fld input,.fld select,textarea{font:500 16px/1.2 var(--fM);color:var(--ink);background:transparent;border:0;padding:9px 9px;width:100%;min-width:0}
+.fld select{font-family:var(--fB);font-weight:500}
+.fld .u{font:500 12px/1 var(--fM);color:var(--mut);padding:0 9px;display:flex;align-items:center;border-left:1px solid var(--line);white-space:nowrap;background:var(--surf)}
+textarea{border:1px solid var(--line);border-radius:8px;background:var(--surf2);font-family:var(--fB);font-size:15px;resize:vertical}
+.res{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:2px}
+.r{display:flex;align-items:baseline;gap:10px;padding:4px 0}
+.r .k{flex:1;color:var(--mut);font-size:14px;min-width:0}
+.r .v{font:600 18px/1.1 var(--fM);font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.r .v small{font-size:12px;color:var(--mut);font-weight:500;margin-left:4px}
+.r.main .v{font-size:24px;color:var(--accInk)}
+.r.main .k{color:var(--ink);font-weight:600}
+.chip{font:700 11px/1 var(--fM);padding:4px 7px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.chip.ok{background:var(--okBg);color:var(--ok)}.chip.warn{background:var(--warnBg);color:var(--warn)}.chip.bad{background:var(--badBg);color:var(--bad)}.chip.info{background:var(--accBg);color:var(--accInk)}
+.msg{font-size:13px;padding:8px 10px;border-radius:8px;background:var(--surf2);color:var(--mut);margin-top:6px}
+.msg.ok{background:var(--okBg);color:var(--ok)}.msg.warn{background:var(--warnBg);color:var(--warn)}.msg.bad{background:var(--badBg);color:var(--bad)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 12px/1.2 var(--fB);text-transform:uppercase;letter-spacing:.04em;color:var(--mut);background:var(--surf2);position:sticky;top:0}
+td.n{font-family:var(--fM);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr.hit td{background:var(--accBg)}
+.search{width:100%;font:500 16px/1.2 var(--fB);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surf2);color:var(--ink);margin-bottom:6px}
+.btn{font:700 14px/1 var(--fD);letter-spacing:.05em;text-transform:uppercase;padding:11px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accInk);border-color:var(--line)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.sw{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.25);vertical-align:-3px;margin-right:6px}
+.foot{color:var(--mut);font-size:12px;margin-top:22px;border-top:1px solid var(--line);padding-top:12px;max-width:80ch}
+ul.tight{margin:4px 0;padding-left:20px}ul.tight li{margin:2px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv b{font-weight:600}
+@media (max-width:420px){.ins{grid-template-columns:1fr 1fr}.brand h1{font-size:21px}.offl{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head><body><script>
+/* Field Kit helpers */
+const T = (() => {
+  const T = {};
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  T.store = store;
+  T.$ = (s, r = document) => r.querySelector(s);
+  T.el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  T.esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  T.f = (x, dp) => {
+    if (typeof x === "string") return x;
+    if (x == null || !isFinite(x)) return "—";
+    if (dp == null) { const a = Math.abs(x); dp = a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : a === 0 ? 0 : 4; }
+    return x.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  };
+  T.lerp = (tbl, x, xi = 0) => { // tbl rows sorted by col xi; returns interpolated row
+    if (x <= tbl[0][xi]) return tbl[0].slice();
+    for (let i = 1; i < tbl.length; i++) if (x <= tbl[i][xi]) {
+      const a = tbl[i - 1], b = tbl[i], t = (x - a[xi]) / (b[xi] - a[xi]);
+      return a.map((v, j) => v + (b[j] - v) * t);
+    }
+    return tbl[tbl.length - 1].slice();
+  };
+  T.solve = (fn, target, lo, hi) => { let a = lo, b = hi; for (let i = 0; i < 80; i++) { const m = (a + b) / 2; if ((fn(m) - target) * (fn(a) - target) <= 0) b = m; else a = m; } return (a + b) / 2; };
+  T.copy = (text, btn) => {
+    const done = () => { if (btn) { const o = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = o, 1400); } };
+    const fall = () => { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) {} ta.remove(); };
+    try { navigator.clipboard.writeText(text).then(done, fall); } catch (e) { fall(); }
+  };
+
+  let KEY = "fk";
+  T.app = cfg => {
+    KEY = "fk-" + cfg.key;
+    const r = document.documentElement.style;
+    document.body.innerHTML = "";
+    const hd = T.el("header", "top");
+    hd.innerHTML = `<div class="wrap"><div class="brand"><div class="badge">${cfg.badge}</div><div><h1>${cfg.title}</h1><p>${cfg.sub}</p></div><span class="sp"></span><span class="offl">WORKS OFFLINE</span></div><nav class="tabs" role="tablist"></nav></div>`;
+    document.body.appendChild(hd);
+    const main = T.el("main", "wrap"); document.body.appendChild(main);
+    const nav = T.$("nav", hd), secs = {};
+    cfg.tabs.forEach((tb, i) => {
+      const b = T.el("button", null, tb.label); b.setAttribute("role", "tab"); b.dataset.id = tb.id; nav.appendChild(b);
+      const s = T.el("section"); s.hidden = true; s.id = "s-" + tb.id; main.appendChild(s);
+      if (tb.intro) s.appendChild(T.el("p", "intro", tb.intro));
+      const g = T.el("div", "grid" + (tb.wide ? " wide" : "")); s.appendChild(g);
+      secs[tb.id] = { s, g, tb, built: false, b };
+      b.onclick = () => { show(tb.id); try { history.replaceState(null, "", "#" + tb.id); } catch (e) { location.hash = tb.id; } };
+    });
+    const foot = T.el("p", "foot", cfg.foot || "Guide values for field use. Always check against the manufacturer's data, the site's documents and the current standard before you act on a result.");
+    main.appendChild(foot);
+    function show(id) {
+      if (!secs[id]) id = cfg.tabs[0].id;
+      for (const k in secs) { const x = secs[k]; x.s.hidden = k !== id; x.b.setAttribute("aria-selected", k === id); }
+      const x = secs[id]; if (!x.built) { x.built = true; x.tb.build(x.g, x.s); }
+      x.b.scrollIntoView({ block: "nearest", inline: "nearest" });
+      store.set(KEY + "-tab", id);
+      window.dispatchEvent(new CustomEvent("fk-show", { detail: id }));
+    }
+    window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+    show(location.hash.slice(1) || store.get(KEY + "-tab", cfg.tabs[0].id));
+  };
+
+  T.card = (parent, title, html, cls) => {
+    const c = T.el("div", "card" + (cls ? " " + cls : ""));
+    c.innerHTML = `<h2>${title}</h2>` + (html || "");
+    parent.appendChild(c); return c;
+  };
+
+  /* Declarative calculator.
+     ins: {id,l,u,v,opts:[[val,label]],step,type,full}
+     out(v, card) returns rows: [label, value, unit, dp, status, main] | {msg, st} | {html} */
+  T.calc = (parent, cfg) => {
+    const c = T.card(parent, cfg.t, cfg.note ? `<p class="note">${cfg.note}</p>` : "", cfg.cls);
+    const ins = T.el("div", "ins"); c.appendChild(ins);
+    const res = T.el("div", "res"); c.appendChild(res);
+    const saved = store.get(KEY + "-" + cfg.id, {});
+    const els = {};
+    cfg.ins.forEach(p => {
+      const f = T.el("div", "fld" + (p.full ? " full" : ""));
+      const iid = cfg.id + "-" + p.id;
+      f.innerHTML = `<label for="${iid}">${p.l}</label>`;
+      const box = T.el("div", "in");
+      let e;
+      if (p.opts) {
+        e = T.el("select"); p.opts.forEach(o => { const op = T.el("option", null, T.esc(Array.isArray(o) ? o[1] : o)); op.value = Array.isArray(o) ? o[0] : o; e.appendChild(op); });
+      } else { e = T.el("input"); e.type = p.type || "number"; if (!p.type) { e.inputMode = "decimal"; e.step = p.step || "any"; } }
+      e.id = iid;
+      const v0 = saved[p.id] != null ? saved[p.id] : p.v;
+      if (v0 != null) e.value = v0;
+      if (p.opts && e.selectedIndex < 0) e.selectedIndex = 0;
+      box.appendChild(e);
+      if (p.u) box.appendChild(T.el("span", "u", p.u));
+      f.appendChild(box); ins.appendChild(f); els[p.id] = e;
+      e.addEventListener("input", run); e.addEventListener("change", run);
+    });
+    function run() {
+      const v = {}, raw = {};
+      for (const k in els) { const e = els[k]; raw[k] = e.value; v[k] = e.tagName === "SELECT" || e.type === "text" ? e.value : parseFloat(e.value); }
+      store.set(KEY + "-" + cfg.id, raw);
+      let rows; try { rows = cfg.out(v, c, els) || []; } catch (err) { rows = [{ msg: "Check the inputs", st: "warn" }]; }
+      res.innerHTML = rows.map(row => {
+        if (!row) return "";
+        if (row.html) return row.html;
+        if (row.msg) return `<div class="msg ${row.st || ""}">${row.msg}</div>`;
+        const [k, val, u, dp, st, main] = row;
+        const chip = st ? `<span class="chip ${st[0]}">${st[1]}</span>` : "";
+        return `<div class="r${main ? " main" : ""}"><span class="k">${k}</span>${chip}<span class="v">${T.f(val, dp)}${u ? `<small>${u}</small>` : ""}</span></div>`;
+      }).join("");
+    }
+    run(); c.run = run; c.els = els; return c;
+  };
+
+  /* Searchable table: cols [label, cls], rows [[...]] */
+  T.table = (parent, cfg) => {
+    const c = T.card(parent, cfg.t, cfg.note ? `<p class="note">${cfg.note}</p>` : "", cfg.cls);
+    let q = "";
+    if (cfg.search !== false) {
+      const s = T.el("input", "search"); s.type = "search"; s.placeholder = cfg.ph || "Filter…"; s.id = "q-" + cfg.t.replace(/\W+/g, "");
+      s.setAttribute("aria-label", "Filter " + cfg.t);
+      s.oninput = () => { q = s.value.toLowerCase().trim(); draw(); }; c.appendChild(s);
+    }
+    const box = T.el("div", "tbl"); c.appendChild(box);
+    function draw() {
+      const rows = cfg.rows.filter(r => !q || r.join(" ").toLowerCase().includes(q));
+      box.innerHTML = `<table><thead><tr>${cfg.cols.map(x => `<th>${Array.isArray(x) ? x[0] : x}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td class="${Array.isArray(cfg.cols[i]) ? cfg.cols[i][1] : ""}">${v}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${cfg.cols.length}">No match</td></tr>`}</tbody></table>`;
+    }
+    draw(); return c;
+  };
+  return T;
+})();
+
+</script>
+<script>
+/* Mechanical Toolkit */
+const UNITS = {
+  Pressure: { base: "bar", u: { "bar": 1, "mbar": 1e-3, "kPa": 0.01, "MPa": 10, "Pa": 1e-5, "psi": 0.0689476, "kg/cm²": 0.980665, "atm": 1.01325, "mmH₂O": 9.80665e-5, "inH₂O": 0.00249089, "inHg": 0.0338639, "mmHg": 0.00133322 } },
+  Flow: { base: "m³/h", u: { "m³/h": 1, "L/s": 3.6, "L/min": 0.06, "m³/s": 3600, "US gpm": 0.227125, "UK gpm": 0.272765, "ft³/min (cfm)": 1.69901 } },
+  Power: { base: "kW", u: { "kW": 1, "W": 1e-3, "MW": 1000, "hp (metric)": 0.7355, "hp (UK/US)": 0.7457, "BTU/h": 2.93071e-4, "kcal/h": 1.163e-3, "TR (refrigeration)": 3.51685, "BHP (boiler)": 9.8095 } },
+  Energy: { base: "kWh", u: { "kWh": 1, "MJ": 0.277778, "kJ": 2.77778e-4, "BTU": 2.93071e-4, "therm": 29.3071, "kcal": 1.163e-3 } },
+  Length: { base: "mm", u: { "mm": 1, "m": 1000, "inch": 25.4, "ft": 304.8, "thou (mil)": 0.0254, "µm": 0.001 } },
+  Mass: { base: "kg", u: { "kg": 1, "g": 0.001, "tonne": 1000, "lb": 0.453592, "oz": 0.0283495 } },
+  Torque: { base: "N·m", u: { "N·m": 1, "lbf·ft": 1.35582, "lbf·in": 0.112985, "kgf·m": 9.80665, "kgf·cm": 0.0980665 } },
+  Volume: { base: "L", u: { "L": 1, "m³": 1000, "US gal": 3.78541, "UK gal": 4.54609, "ft³": 28.3168 } },
+  Velocity: { base: "m/s", u: { "m/s": 1, "km/h": 1 / 3.6, "ft/s": 0.3048, "ft/min": 0.00508 } }
+};
+
+function unitConv(g) {
+  const cats = Object.keys(UNITS).concat(["Temperature"]);
+  const c = T.card(g, "Unit converter", `<p class="note">Type one value, pick its unit, and read every other unit at once.</p>`);
+  c.classList.add("span2");
+  const ins = T.el("div", "ins"); c.appendChild(ins);
+  ins.innerHTML = `<div class="fld"><label for="uc-cat">Quantity</label><div class="in"><select id="uc-cat">${cats.map(x => `<option>${x}</option>`).join("")}</select></div></div>
+  <div class="fld"><label for="uc-u">From unit</label><div class="in"><select id="uc-u"></select></div></div>
+  <div class="fld full"><label for="uc-v">Value</label><div class="in"><input id="uc-v" type="number" inputmode="decimal" step="any" value="10"></div></div>`;
+  const res = T.el("div", "res"); c.appendChild(res);
+  const cat = T.$("#uc-cat", c), un = T.$("#uc-u", c), val = T.$("#uc-v", c);
+  const sv = T.store.get("fk-mech-uc", { c: "Pressure", u: "bar", v: 10 });
+  cat.value = sv.c; val.value = sv.v;
+  function fillUnits(keep) {
+    const list = cat.value === "Temperature" ? ["°C", "°F", "K"] : Object.keys(UNITS[cat.value].u);
+    un.innerHTML = list.map(x => `<option>${x}</option>`).join("");
+    if (keep && list.includes(keep)) un.value = keep;
+  }
+  function run() {
+    const v = parseFloat(val.value);
+    T.store.set("fk-mech-uc", { c: cat.value, u: un.value, v: val.value });
+    let rows = [];
+    if (cat.value === "Temperature") {
+      const C = un.value === "°C" ? v : un.value === "°F" ? (v - 32) / 1.8 : v - 273.15;
+      rows = [["°C", C], ["°F", C * 1.8 + 32], ["K", C + 273.15]];
+      if (un.value === "°C" || un.value === "°F") rows.push(["Temperature difference (Δ) in the other scale", un.value === "°C" ? v * 1.8 : v / 1.8, un.value === "°C" ? "°F Δ" : "K Δ"]);
+    } else {
+      const U = UNITS[cat.value].u, b = v * U[un.value];
+      rows = Object.keys(U).filter(k => k !== un.value).map(k => [k, b / U[k]]);
+    }
+    res.innerHTML = rows.map(([k, x, u]) => `<div class="r"><span class="k">${k}</span><span class="v">${T.f(x, Math.abs(x) < 0.01 && x !== 0 ? 6 : undefined)}${u ? `<small>${u}</small>` : ""}</span></div>`).join("");
+  }
+  cat.onchange = () => { fillUnits(); run(); };
+  un.onchange = run; val.oninput = run;
+  fillUnits(sv.u); run();
+}
+
+/* ---------- Bolts & threads ---------- */
+const BOLTS = [["M6", 6, 20.1, 1], ["M8", 8, 36.6, 1.25], ["M10", 10, 58, 1.5], ["M12", 12, 84.3, 1.75], ["M14", 14, 115, 2], ["M16", 16, 157, 2], ["M18", 18, 192, 2.5], ["M20", 20, 245, 2.5], ["M22", 22, 303, 2.5], ["M24", 24, 353, 3], ["M27", 27, 459, 3], ["M30", 30, 561, 3.5], ["M33", 33, 694, 3.5], ["M36", 36, 817, 4]];
+function proof(grade, d) { return grade === "8.8" ? (d <= 16 ? 580 : 600) : grade === "10.9" ? 830 : grade === "12.9" ? 970 : grade === "A2-70" || grade === "A4-70" ? 450 : grade === "A4-80" ? 600 : 225; }
+const THREADS = [
+  ...BOLTS.map(b => ["Metric coarse", b[0], b[1], b[3], "Parallel", "Bolts, studs, most machine parts"]),
+  ["Metric fine", "M8×1", 8, 1, "Parallel", "Sensors, fittings"], ["Metric fine", "M10×1", 10, 1, "Parallel", "Sensors, brake fittings"], ["Metric fine", "M12×1.5", 12, 1.5, "Parallel", "Hydraulic fittings"], ["Metric fine", "M14×1.5", 14, 1.5, "Parallel", "Gauges, fittings"], ["Metric fine", "M16×1.5", 16, 1.5, "Parallel", "Hydraulics"], ["Metric fine", "M20×1.5", 20, 1.5, "Parallel", "Cable glands, gauges"], ["Metric fine", "M25×1.5", 25, 1.5, "Parallel", "Cable glands"],
+  ["BSP (G / R)", "1/8\"", 9.73, 25.4 / 28, "G parallel / R taper", "Gauges, small fittings"], ["BSP (G / R)", "1/4\"", 13.16, 25.4 / 19, "G parallel / R taper", "Gauges, pressure switches"], ["BSP (G / R)", "3/8\"", 16.66, 25.4 / 19, "G parallel / R taper", "Fuel lines, fittings"], ["BSP (G / R)", "1/2\"", 20.96, 25.4 / 14, "G parallel / R taper", "Pipework, valves"], ["BSP (G / R)", "3/4\"", 26.44, 25.4 / 14, "G parallel / R taper", "Pipework, gas trains"], ["BSP (G / R)", "1\"", 33.25, 25.4 / 11, "G parallel / R taper", "Pipework"], ["BSP (G / R)", "1-1/4\"", 41.91, 25.4 / 11, "G parallel / R taper", "Pipework"], ["BSP (G / R)", "1-1/2\"", 47.8, 25.4 / 11, "G parallel / R taper", "Pipework"], ["BSP (G / R)", "2\"", 59.61, 25.4 / 11, "G parallel / R taper", "Pipework, gas trains"],
+  ["NPT (US taper)", "1/8\"", 10.29, 25.4 / 27, "Taper 1:16", "US equipment"], ["NPT (US taper)", "1/4\"", 13.72, 25.4 / 18, "Taper 1:16", "US gauges"], ["NPT (US taper)", "3/8\"", 17.15, 25.4 / 18, "Taper 1:16", "US fittings"], ["NPT (US taper)", "1/2\"", 21.34, 25.4 / 14, "Taper 1:16", "US pipework"], ["NPT (US taper)", "3/4\"", 26.67, 25.4 / 14, "Taper 1:16", "US pipework"], ["NPT (US taper)", "1\"", 33.4, 25.4 / 11.5, "Taper 1:16", "US pipework"], ["NPT (US taper)", "1-1/4\"", 42.16, 25.4 / 11.5, "Taper 1:16", "US pipework"], ["NPT (US taper)", "1-1/2\"", 48.26, 25.4 / 11.5, "Taper 1:16", "US pipework"], ["NPT (US taper)", "2\"", 60.33, 25.4 / 11.5, "Taper 1:16", "US pipework"],
+  ["UNC", "1/4\"-20", 6.35, 25.4 / 20, "Parallel", "US / older UK bolts"], ["UNC", "5/16\"-18", 7.94, 25.4 / 18, "Parallel", "US bolts"], ["UNC", "3/8\"-16", 9.53, 25.4 / 16, "Parallel", "US bolts"], ["UNC", "7/16\"-14", 11.11, 25.4 / 14, "Parallel", "US bolts"], ["UNC", "1/2\"-13", 12.7, 25.4 / 13, "Parallel", "US bolts"], ["UNC", "5/8\"-11", 15.88, 25.4 / 11, "Parallel", "US bolts"], ["UNC", "3/4\"-10", 19.05, 25.4 / 10, "Parallel", "US bolts, flanges"], ["UNC", "7/8\"-9", 22.23, 25.4 / 9, "Parallel", "ASME flange studs"], ["UNC", "1\"-8", 25.4, 25.4 / 8, "Parallel", "ASME flange studs"],
+  ["UNF", "1/4\"-28", 6.35, 25.4 / 28, "Parallel", "US fine"], ["UNF", "5/16\"-24", 7.94, 25.4 / 24, "Parallel", "US fine"], ["UNF", "3/8\"-24", 9.53, 25.4 / 24, "Parallel", "US fine"], ["UNF", "7/16\"-20", 11.11, 25.4 / 20, "Parallel", "Hydraulic (JIC 1/4\")"], ["UNF", "1/2\"-20", 12.7, 25.4 / 20, "Parallel", "US fine, JIC 5/16\""], ["UNF", "9/16\"-18", 14.29, 25.4 / 18, "Parallel", "JIC 3/8\""], ["UNF", "3/4\"-16", 19.05, 25.4 / 16, "Parallel", "JIC 1/2\""]
+];
+
+/* ---------- Pipes ---------- */
+const PIPES = [[15, "1/2", 21.3, 2.77, 3.73], [20, "3/4", 26.7, 2.87, 3.91], [25, "1", 33.4, 3.38, 4.55], [32, "1-1/4", 42.2, 3.56, 4.85], [40, "1-1/2", 48.3, 3.68, 5.08], [50, "2", 60.3, 3.91, 5.54], [65, "2-1/2", 73.0, 5.16, 7.01], [80, "3", 88.9, 5.49, 7.62], [100, "4", 114.3, 6.02, 8.56], [125, "5", 141.3, 6.55, 9.53], [150, "6", 168.3, 7.11, 10.97], [200, "8", 219.1, 8.18, 12.7], [250, "10", 273.0, 9.27, 15.09], [300, "12", 323.8, 10.31, 17.48]];
+const FLANGE16 = [[15, 95, 65, 4, "M12", 14], [20, 105, 75, 4, "M12", 14], [25, 115, 85, 4, "M12", 14], [32, 140, 100, 4, "M16", 18], [40, 150, 110, 4, "M16", 18], [50, 165, 125, 4, "M16", 18], [65, 185, 145, 8, "M16", 18], [80, 200, 160, 8, "M16", 18], [100, 220, 180, 8, "M16", 18], [125, 250, 210, 8, "M16", 18], [150, 285, 240, 8, "M20", 22], [200, 340, 295, 12, "M20", 22], [250, 405, 355, 12, "M24", 26], [300, 460, 410, 12, "M24", 26]];
+const FLUIDS = { w10: ["Water 10 °C", 999.7, 1.307e-3], w20: ["Water 20 °C", 998.2, 1.002e-3], w50: ["Water 50 °C", 988.0, 0.547e-3], w80: ["Water 80 °C", 971.8, 0.355e-3], w90: ["Water 90 °C", 965.3, 0.315e-3], g30: ["Glycol 30 % 20 °C", 1040, 2.5e-3], oil: ["Gas oil 15 °C", 840, 3.4e-3], air: ["Air 20 °C, atmospheric", 1.204, 1.81e-5] };
+function frict(Re, eD) {
+  if (Re < 2300) return 64 / Re;
+  return 0.25 / Math.pow(Math.log10(eD / 3.7 + 5.74 / Math.pow(Re, 0.9)), 2);
+}
+
+/* ---------- Thermal ---------- */
+const ALPHA = { cs: ["Carbon steel", 12], ss: ["Stainless steel (austenitic)", 17.3], ci: ["Cast iron", 10.5], cu: ["Copper", 16.8], br: ["Brass", 19], al: ["Aluminium", 23], pvc: ["PVC-U", 70], pe: ["PE / HDPE", 180], pex: ["PEX", 150], pp: ["Polypropylene", 150] };
+
+T.app({
+  key: "mech", badge: "ME", title: "Mechanical Toolkit", sub: "Units · bolts · threads · pipes · pumps · tanks",
+  tabs: [
+    { id: "units", label: "Units", build: g => unitConv(g) },
+    {
+      id: "bolts", label: "Bolt torque", intro: "Guide tightening torque for metric coarse bolts, from preload = 75 % of proof load and T = K × F × d. Use the manufacturer's torque where one is given (burner flanges, boiler doors, gas trains).",
+      build: g => {
+        T.calc(g, {
+          id: "bt", t: "Tightening torque", ins: [
+            { id: "s", l: "Bolt size", opts: BOLTS.map(b => b[0]), v: "M12" },
+            { id: "gr", l: "Grade", opts: [["8.8", "8.8 (steel)"], ["10.9", "10.9 (steel)"], ["12.9", "12.9 (steel)"], ["A2-70", "A2-70 / A4-70 (stainless)"], ["A4-80", "A4-80 (stainless)"], ["4.6", "4.6 (mild steel)"]], v: "8.8" },
+            { id: "k", l: "Thread condition", opts: [["0.20", "Dry, plain steel (K 0.20)"], ["0.18", "Light machine oil (K 0.18)"], ["0.15", "Oiled / zinc plated (K 0.15)"], ["0.12", "Copper / moly paste (K 0.12)"], ["0.28", "Stainless dry (galling risk, K 0.28)"]], v: "0.20", full: true },
+            { id: "pct", l: "Preload", u: "% proof", v: 75 }
+          ], out: v => {
+            const b = BOLTS.find(x => x[0] === v.s), F = v.pct / 100 * proof(v.gr, b[1]) * b[2];
+            const Tq = parseFloat(v.k) * F * b[1] / 1000;
+            return [["Torque", Tq, "N·m", 0, null, 1], ["", Tq * 0.73756, "lbf·ft", 0], ["Clamp force (preload)", F / 1000, "kN", 1], ["Stress area", b[2], "mm²", 1], ["Pitch", b[3], "mm", 2],
+            { msg: "Lubricant lowers the torque needed for the same clamp. Using a dry-thread figure on an oiled bolt can overload it.", st: "warn" }];
+          }
+        });
+        T.calc(g, {
+          id: "tq", t: "Torque wrench extension", note: "When you add an extension or crow's foot in line with the wrench, set the wrench lower so the bolt still gets the right torque.", ins: [
+            { id: "t", l: "Required torque", u: "N·m", v: 100 }, { id: "L", l: "Wrench length (handle to drive)", u: "mm", v: 450 }, { id: "E", l: "Extension length", u: "mm", v: 75 }
+          ], out: v => [["Set the wrench to", v.t * v.L / (v.L + v.E), "N·m", 1, null, 1], { msg: "Only valid when the extension points straight along the wrench. At 90° no correction is needed." }]
+        });
+        T.table(g, { t: "Tightening sequence", search: false, cols: ["Bolts", "Star pattern order"], rows: [["4", "1 – 3 – 2 – 4"], ["8", "1 – 5 – 3 – 7 – 2 – 6 – 4 – 8"], ["12", "1 – 7 – 4 – 10 – 2 – 8 – 5 – 11 – 3 – 9 – 6 – 12"], ["Passes", "Snug all · 30 % · 60 % · 100 % · one final check pass clockwise"]], note: "Number the bolts clockwise. Tighten across the flange so the gasket compresses evenly." });
+      }
+    },
+    {
+      id: "threads", label: "Thread ID", intro: "Measure the outside diameter of a male thread with a caliper and the pitch with a thread gauge (or count threads in 25.4 mm for TPI). The tool lists the closest matches.",
+      build: g => {
+        T.calc(g, {
+          id: "th", t: "Identify a thread", ins: [
+            { id: "od", l: "Measured OD", u: "mm", v: 20.9 }, { id: "pm", l: "Pitch mode", opts: [["tpi", "Threads per inch"], ["mm", "Pitch in mm"]], v: "tpi" },
+            { id: "p", l: "Pitch value", u: "", v: 14 }, { id: "tp", l: "Is it tapered?", opts: [["?", "Not sure"], ["y", "Yes, tapered"], ["n", "No, parallel"]], v: "?" }
+          ], out: v => {
+            const pmm = v.pm === "tpi" ? 25.4 / v.p : v.p;
+            const sc = THREADS.map(t => {
+              let s = Math.abs(t[2] - v.od) / Math.max(1, t[2]) * 6 + Math.abs(t[3] - pmm) / t[3] * 3;
+              if (v.tp === "y" && t[4] === "Parallel") s += 0.6; if (v.tp === "n" && t[4].startsWith("Taper")) s += 0.6;
+              return [s, t];
+            }).sort((a, b) => a[0] - b[0]).slice(0, 4);
+            return [["Pitch", pmm, "mm", 3], ["TPI", 25.4 / pmm, "tpi", 1]].concat(sc.map(([s, t], i) => [`<b>${t[0]} ${t[1]}</b><br><small>${t[4]} · ${t[5]}</small>`, `OD ${T.f(t[2], 2)}`, "mm", null, s < 0.25 ? ["ok", "good match"] : s < 0.6 ? ["warn", "possible"] : ["bad", "weak"], i === 0]))
+              .concat([{ msg: "BSP and NPT share sizes but not thread angle (55° vs 60°). 1/2\" and 3/4\" have the same TPI (14), so check the angle with a gauge before mixing them." }]);
+          }
+        });
+        T.table(g, { t: "Thread reference", cols: ["Type", "Size", ["OD mm", "n"], ["Pitch mm", "n"], ["TPI", "n"], "Form", "Typical use"], rows: THREADS.map(t => [t[0], t[1], T.f(t[2], 2), T.f(t[3], 3), T.f(25.4 / t[3], 1), t[4], t[5]]), ph: "Filter, e.g. BSP or 1/2" });
+      }
+    },
+    {
+      id: "pipes", label: "Pipe & flow", intro: "Pipe velocity and pressure drop (Darcy–Weisbach with Swamee–Jain friction), plus steel pipe and PN16 flange data.",
+      build: g => {
+        T.calc(g, {
+          id: "pv", t: "Pipe velocity & pressure drop", ins: [
+            { id: "fl", l: "Fluid", opts: Object.entries(FLUIDS).map(([k, x]) => [k, x[0]]), v: "w80", full: true },
+            { id: "q", l: "Flow", u: "m³/h", v: 10 }, { id: "dn", l: "Pipe (Sch 40)", opts: PIPES.map(p => [p[0], "DN" + p[0] + " (" + p[1] + "\")"]).concat([["c", "Custom bore"]]), v: "50" },
+            { id: "id", l: "Custom bore", u: "mm", v: 52.5 }, { id: "L", l: "Equivalent length", u: "m", v: 50 },
+            { id: "e", l: "Roughness", opts: [["0.045", "Steel, new (0.045 mm)"], ["0.15", "Steel, used (0.15 mm)"], ["0.0015", "Copper / plastic"], ["0.26", "Cast iron"]], v: "0.045", full: true }
+          ], out: v => {
+            const f = FLUIDS[v.fl], p = PIPES.find(x => String(x[0]) === v.dn);
+            const D = (p ? p[2] - 2 * p[3] : v.id) / 1000, A = Math.PI * D * D / 4, U = v.q / 3600 / A;
+            const Re = f[1] * U * D / f[2], fr = frict(Re, parseFloat(v.e) / 1000 / D), dp = fr * v.L / D * f[1] * U * U / 2;
+            const lim = v.fl === "air" ? [15, 25] : [1.5, 3];
+            return [["Velocity", U, "m/s", 2, U < lim[0] ? ["ok", "ok"] : U < lim[1] ? ["warn", "high"] : ["bad", "too high"], 1], ["Bore used", D * 1000, "mm", 1], ["Reynolds number", Re, "", 0, Re < 2300 ? ["info", "laminar"] : ["info", "turbulent"]], ["Friction factor", fr, "", 4],
+            ["Pressure drop", dp / 1e5, "bar", 3], ["", dp / 1000, "kPa", 2], ["Per 100 m", dp / 1000 / v.L * 100, "kPa", 2], ["Head loss", dp / (f[1] * 9.81), "m", 2],
+            { msg: v.fl === "air" ? "Typical air duct/pipe velocity 5–15 m/s." : "Typical water velocity 0.6–1.5 m/s small bore, up to 2–3 m/s large mains. Above that expect noise and erosion." }];
+          }
+        });
+        T.calc(g, {
+          id: "ps", t: "Size a water pipe", note: "Bore needed for a target velocity, then the next Sch 40 size up.", ins: [
+            { id: "q", l: "Flow", u: "m³/h", v: 25 }, { id: "u", l: "Target velocity", u: "m/s", v: 1.5 }
+          ], out: v => {
+            const D = Math.sqrt(4 * v.q / 3600 / (Math.PI * v.u)) * 1000, p = PIPES.find(x => x[2] - 2 * x[3] >= D);
+            const r = [["Bore needed", D, "mm", 1, null, 1]];
+            if (p) { const id = p[2] - 2 * p[3]; r.push(["Choose", "DN" + p[0] + " / " + p[1] + "\"", ""], ["Its bore (Sch 40)", id, "mm", 1], ["Actual velocity", v.q / 3600 / (Math.PI * (id / 1000) ** 2 / 4), "m/s", 2]); }
+            else r.push({ msg: "Bigger than DN300. Use a larger main or parallel pipes.", st: "warn" });
+            return r;
+          }
+        });
+        T.table(g, { t: "Steel pipe dimensions (ASME B36.10)", cols: ["DN", "NPS", ["OD mm", "n"], ["Sch 40 wall", "n"], ["Sch 40 bore", "n"], ["Sch 80 wall", "n"], ["Sch 80 bore", "n"]], rows: PIPES.map(p => ["DN" + p[0], p[1] + "\"", T.f(p[2], 1), T.f(p[3], 2), T.f(p[2] - 2 * p[3], 1), T.f(p[4], 2), T.f(p[2] - 2 * p[4], 1)]), ph: "Filter, e.g. DN80" });
+        T.table(g, { t: "PN16 flange bolting (EN 1092-1)", cols: ["DN", ["Flange OD", "n"], ["PCD", "n"], ["Bolts", "n"], "Size", ["Hole Ø", "n"]], rows: FLANGE16.map(r => ["DN" + r[0], r[1], r[2], r[3], r[4], r[5]]), note: "Dimensions in mm. Check the flange marking: PN10 differs from DN200 up (8 × M20 at DN200).", ph: "Filter, e.g. DN100" });
+      }
+    },
+    {
+      id: "pumps", label: "Pumps", build: g => {
+        T.calc(g, {
+          id: "pp", t: "Pump power", ins: [
+            { id: "q", l: "Flow", u: "m³/h", v: 20 }, { id: "h", l: "Head", u: "m", v: 25 }, { id: "sg", l: "Specific gravity", u: "", v: 1 }, { id: "eta", l: "Pump efficiency", u: "%", v: 65 }, { id: "em", l: "Motor efficiency", u: "%", v: 90 }
+          ], out: v => {
+            const ph = 1000 * v.sg * 9.81 * v.q / 3600 * v.h / 1000, ps = ph / (v.eta / 100), pe = ps / (v.em / 100);
+            const std = [0.37, 0.55, 0.75, 1.1, 1.5, 2.2, 3, 4, 5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45, 55, 75, 90, 110].find(k => k >= ps * 1.1);
+            return [["Hydraulic power", ph, "kW", 2], ["Shaft power", ps, "kW", 2, null, 1], ["Electrical input", pe, "kW", 2], ["Pressure rise", v.h * v.sg * 0.0981, "bar", 2], ["Next motor size (+10 %)", std || "> 110", "kW"]];
+          }
+        });
+        T.calc(g, {
+          id: "aff", t: "Affinity laws (speed change)", note: "What happens to flow, head and power when a pump or fan runs at a new speed (VSD) or impeller diameter.", ins: [
+            { id: "n1", l: "Speed now", u: "rpm / Hz", v: 50 }, { id: "n2", l: "New speed", u: "rpm / Hz", v: 40 }, { id: "q", l: "Flow now", u: "m³/h", v: 20 }, { id: "h", l: "Head now", u: "m", v: 25 }, { id: "p", l: "Power now", u: "kW", v: 2.5 }
+          ], out: v => { const r = v.n2 / v.n1; return [["Ratio", r, "", 3], ["New flow", v.q * r, "m³/h", 2, null, 1], ["New head", v.h * r * r, "m", 2], ["New power", v.p * r ** 3, "kW", 2], ["Power saved", (1 - r ** 3) * 100, "%", 0]]; }
+        });
+        T.calc(g, {
+          id: "npsh", t: "NPSH available", note: "Check a pump won't cavitate, for example on a hot-well or condensate tank.", ins: [
+            { id: "pa", l: "Pressure on liquid surface", u: "bar abs", v: 1.013 }, { id: "t", l: "Water temperature", u: "°C", v: 80 }, { id: "z", l: "Liquid level above pump (+) / below (−)", u: "m", v: 2 }, { id: "hf", l: "Suction line loss", u: "m", v: 0.5 }, { id: "nr", l: "NPSH required (pump curve)", u: "m", v: 3 }
+          ], out: v => {
+            const pvb = satP(v.t);
+            const rho = 1000 - 0.0035 * (v.t - 4) ** 2 * 1.2;
+            const a = (v.pa - pvb) * 1e5 / (rho * 9.81) + v.z - v.hf, m = a - v.nr;
+            return [["Vapour pressure", pvb, "bar abs", 3], ["NPSH available", a, "m", 2, m > 1 ? ["ok", "ok"] : m > 0 ? ["warn", "tight"] : ["bad", "will cavitate"], 1], ["Margin over NPSHr", m, "m", 2], { msg: "Aim for at least 0.5–1 m margin. Hot water needs a flooded suction with head above the pump." }];
+          }
+        });
+      }
+    },
+    {
+      id: "tanks", label: "Tanks & expansion", build: g => {
+        T.calc(g, {
+          id: "tk", t: "Horizontal cylindrical tank contents", note: "Dip the tank and read the fuel contents. Works for oil day-tanks and bunded tanks with flat ends.", ins: [
+            { id: "d", l: "Inside diameter", u: "mm", v: 1200 }, { id: "L", l: "Inside length", u: "mm", v: 2500 }, { id: "h", l: "Dipped level", u: "mm", v: 450 }, { id: "rho", l: "Liquid density", u: "kg/L", v: 0.84 }
+          ], out: v => {
+            const r = v.d / 2, h = Math.min(Math.max(v.h, 0), v.d);
+            const A = r * r * Math.acos((r - h) / r) - (r - h) * Math.sqrt(2 * r * h - h * h);
+            const V = A * v.L / 1e6, Vt = Math.PI * r * r * v.L / 1e6;
+            return [["Contents", V, "L", 0, null, 1], ["Full capacity", Vt, "L", 0], ["Fill", V / Vt * 100, "%", 1, V / Vt < 0.15 ? ["warn", "low"] : null], ["Mass", V * v.rho, "kg", 0], ["Ullage (space left)", Vt - V, "L", 0]];
+          }
+        });
+        T.calc(g, {
+          id: "vt", t: "Vertical tank contents", ins: [{ id: "d", l: "Inside diameter", u: "mm", v: 1000 }, { id: "h", l: "Level", u: "mm", v: 800 }, { id: "H", l: "Tank height", u: "mm", v: 1500 }],
+          out: v => { const A = Math.PI * (v.d / 2) ** 2; return [["Contents", A * v.h / 1e6, "L", 0, null, 1], ["Full capacity", A * v.H / 1e6, "L", 0], ["Per 10 mm of level", A * 10 / 1e6, "L", 2]]; }
+        });
+        T.calc(g, {
+          id: "te", t: "Thermal expansion of pipe", ins: [
+            { id: "m", l: "Material", opts: Object.entries(ALPHA).map(([k, x]) => [k, x[0]]), v: "cs", full: true }, { id: "L", l: "Pipe length", u: "m", v: 30 }, { id: "t1", l: "Install temp", u: "°C", v: 10 }, { id: "t2", l: "Working temp", u: "°C", v: 180 }
+          ], out: v => { const a = ALPHA[v.m][1], dl = a * 1e-6 * v.L * 1000 * (v.t2 - v.t1); return [["Growth", dl, "mm", 1, null, 1], ["Coefficient", a, "µm/m·K", 1], ["Per 10 m", dl / v.L * 10, "mm", 1], { msg: "Allow for this with loops, offsets or bellows, and anchor and guide the pipe so it moves where you expect." }]; }
+        });
+        T.calc(g, {
+          id: "ev", t: "Expansion vessel (sealed heating system)", note: "Simple sizing: V = e × C ÷ (1 − Pi/Pf), with absolute pressures.", ins: [
+            { id: "c", l: "System water content", u: "L", v: 1500 }, { id: "tf", l: "Max flow temp", u: "°C", v: 82 }, { id: "pi", l: "Fill / pre-charge pressure", u: "bar g", v: 1.5 }, { id: "pf", l: "Max (≈ 90 % of safety valve)", u: "bar g", v: 2.7 }
+          ], out: v => {
+            const rho = t => 1000.3 - 0.0087 * t - 0.0037 * t * t + 0.0000015 * t ** 3;
+            const e = rho(10) / rho(v.tf) - 1, Vv = e * v.c / (1 - (v.pi + 1.013) / (v.pf + 1.013));
+            return [["Expansion factor", e, "", 4], ["Expanded water", e * v.c, "L", 0], ["Vessel volume", Vv, "L", 0, null, 1], { msg: "Pick the next standard vessel up. Set the pre-charge to the cold static head plus about 0.3 bar." }];
+          }
+        });
+      }
+    }
+  ]
+});
+function satP(t) { // bar abs, saturation pressure of water (IAPWS-IF97 region 4)
+  const n = [0.11670521452767e4, -0.72421316703206e6, -0.17073846940092e2, 0.12020824702470e5, -0.32325550322333e7, 0.14915108613530e2, -0.48232657361591e4, 0.40511340542057e6, -0.23855557567849, 0.65017534844798e3];
+  const T_ = t + 273.15, th = T_ + n[8] / (T_ - n[9]), A = th * th + n[0] * th + n[1], B = n[2] * th * th + n[3] * th + n[4], C = n[5] * th * th + n[6] * th + n[7];
+  return Math.pow(2 * C / (-B + Math.sqrt(B * B - 4 * A * C)), 4) * 10;
+}
+
+</script>
+<style>p>a[href^="#"],li>a[href^="#"]{display:inline-block;padding:7px 3px;min-height:34px;box-sizing:border-box}.nudge,.k{min-height:34px}</style><script>(function(){var f=window.parent!==window;function go(){if(f){document.querySelectorAll("[data-fk-home]").forEach(function(e){e.remove()});return}if(!document.querySelector("[data-fk-home]"))document.body.insertAdjacentHTML("beforeend","<a data-fk-home href=\"../index.html\" aria-label=\"Home\" style=\"position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:99999;width:40px;height:40px;border-radius:50%;background:rgba(22,32,42,.72);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font:20px/1 system-ui;box-shadow:0 2px 8px rgba(0,0,0,.3)\">&#8962;</a>")}if(document.readyState==="complete")go();else window.addEventListener("load",go);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute("href").slice(1));var el=id&&document.getElementById(id);if(el){e.preventDefault();el.scrollIntoView({behavior:"smooth",block:"start"})}},true)})();</script></body></html>

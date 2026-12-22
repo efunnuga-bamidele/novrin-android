@@ -10,22 +10,27 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 
-/** One of Dele's offline Steam Field Service tools, bundled as a web page in the app. */
+/**
+ * One of Dele's offline Steam Field Service tools, bundled as a web page in the app.
+ * The pages in assets/steam/kit are the Field Kit app's own (repository field-kit), unchanged.
+ */
 data class WebTool(val file: String, val icon: String, val title: String)
 
 val STEAM_TOOLKIT = listOf(
-    WebTool("etamatic_s.html", "🔥", "Etamatic S simulator"),
-    WebTool("wfm_abe.html", "🔥", "Weishaupt W-FM ABE simulator"),
-    WebTool("boiler_dreizler_3d.html", "🧊", "Boiler + Dreizler burner (3D)"),
-    WebTool("boiler_wfm_3d.html", "🧊", "Boiler + W-FM burner (3D)"),
-    WebTool("combustion.html", "♨", "Combustion & boiler calculator"),
-    WebTool("troubleshooting.html", "🩺", "Troubleshooting assistant"),
-    WebTool("service_report.html", "📋", "Service report builder"),
-    WebTool("field_kit.html", "🧰", "Field Kit"),
-    WebTool("electrical.html", "⚡", "Electrical toolkit"),
-    WebTool("mechanical.html", "🔧", "Mechanical toolkit"),
-    WebTool("psychrometrics.html", "💧", "HVAC psychrometrics"),
-    WebTool("materials.html", "🔩", "Material identifier"),
+    WebTool("kit/sims/etamatic.html", "🔥", "Etamatic S simulator"),
+    WebTool("kit/sims/wfm-abe.html", "🔥", "Weishaupt W-FM ABE simulator"),
+    WebTool("kit/sims/boiler-eta-3d.html", "🧊", "Boiler + Dreizler burner (3D)"),
+    WebTool("kit/sims/boiler-wfm-3d.html", "🧊", "Boiler + W-FM burner (3D)"),
+    WebTool("kit/sims/boiler-hmi.html", "🖥", "Boiler HMI simulator"),
+    WebTool("kit/tools/wiring.html", "🔌", "Boiler wiring diagrams"),
+    WebTool("kit/tools/combustion.html", "♨", "Combustion & boiler calculator"),
+    WebTool("kit/tools/troubleshooting.html", "🩺", "Troubleshooting assistant"),
+    WebTool("kit/tools/report.html", "📋", "Service report builder"),
+    WebTool("kit/index.html", "🧰", "Field Kit"),
+    WebTool("kit/tools/electrical.html", "⚡", "Electrical toolkit"),
+    WebTool("kit/tools/mechanical.html", "🔧", "Mechanical toolkit"),
+    WebTool("kit/tools/hvac.html", "💧", "HVAC psychrometrics"),
+    WebTool("kit/tools/materials.html", "🔩", "Material identifier"),
     WebTool("steam_tables.html", "♨", "Steam tables"),
     WebTool("units.html", "📐", "Unit converter"),
     WebTool("site_notes.html", "📷", "Site photo notes"),

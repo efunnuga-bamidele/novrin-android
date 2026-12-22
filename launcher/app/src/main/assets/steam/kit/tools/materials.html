@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Material Identifier</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>:root{--a1:#1f7f74;--a2:#155c54;--a3:#d9efec;--d1:#3cb5a6;--d2:#7bd8cc;--d3:#123330}
+/* Field Kit shell: sticky instrument header + tab strip, card grid of calculators. Steel neutrals, one accent per tool. */
+:root{
+  --bg:#eceff2;--surf:#ffffff;--surf2:#f5f7f8;--ink:#141d26;--mut:#56636f;--line:#d2d9df;
+  --acc:var(--a1);--accInk:var(--a2);--accBg:var(--a3);
+  --ok:#256b2a;--okBg:#e1f1e2;--warn:#8a5d00;--warnBg:#fbefcf;--bad:#a8231b;--badBg:#fbe2df;
+  --fD:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --fB:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --fM:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e141a;--surf:#161f28;--surf2:#1c2731;--ink:#e5ebf0;--mut:#93a1ad;--line:#2b3946;
+  --acc:var(--d1);--accInk:var(--d2);--accBg:var(--d3);
+  --ok:#7fd087;--okBg:#183320;--warn:#f0c35a;--warnBg:#3a2e12;--bad:#ff8a80;--badBg:#3d1c1a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e141a;--surf:#161f28;--surf2:#1c2731;--ink:#e5ebf0;--mut:#93a1ad;--line:#2b3946;
+  --acc:var(--d1);--accInk:var(--d2);--accBg:var(--d3);
+  --ok:#7fd087;--okBg:#183320;--warn:#f0c35a;--warnBg:#3a2e12;--bad:#ff8a80;--badBg:#3d1c1a;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--fB);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surf)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surf);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;padding-block:12px 6px;max-width:1240px;margin:0 auto}
+.badge{width:40px;height:40px;border-radius:9px;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 15px/1 var(--fD);letter-spacing:.04em;flex:none}
+.brand h1{margin:0;font:700 24px/1.05 var(--fD);letter-spacing:.01em;text-wrap:balance}
+.brand p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.brand .sp{flex:1}
+.offl{font:600 11px/1 var(--fM);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:6px 9px;white-space:nowrap}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-block:6px 10px;max-width:1240px;margin:0 auto}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:none;font:600 15px/1 var(--fD);letter-spacing:.03em;text-transform:uppercase;padding:9px 13px;border-radius:8px;border:1px solid var(--line);background:var(--surf2);color:var(--mut);cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+nav.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding-block:16px 48px}
+.intro{color:var(--mut);margin:0 0 14px;max-width:70ch;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.grid.wide{grid-template-columns:1fr}
+.card{scroll-margin-top:140px;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;min-width:0}
+.card h2{margin:0 0 2px;font:700 19px/1.15 var(--fD);letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--acc);flex:none}
+.card .note{margin:0 0 10px;color:var(--mut);font-size:13px}
+.ins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-bottom:10px}
+.ins .full{grid-column:1/-1}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld label{font:600 12px/1.2 var(--fB);color:var(--mut);letter-spacing:.02em;text-transform:uppercase}
+.fld .in{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;background:var(--surf2);overflow:hidden}
+.fld .in:focus-within{border-color:var(--acc)}
+.fld input,.fld select,textarea{font:500 16px/1.2 var(--fM);color:var(--ink);background:transparent;border:0;padding:9px 9px;width:100%;min-width:0}
+.fld select{font-family:var(--fB);font-weight:500}
+.fld .u{font:500 12px/1 var(--fM);color:var(--mut);padding:0 9px;display:flex;align-items:center;border-left:1px solid var(--line);white-space:nowrap;background:var(--surf)}
+textarea{border:1px solid var(--line);border-radius:8px;background:var(--surf2);font-family:var(--fB);font-size:15px;resize:vertical}
+.res{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:2px}
+.r{display:flex;align-items:baseline;gap:10px;padding:4px 0}
+.r .k{flex:1;color:var(--mut);font-size:14px;min-width:0}
+.r .v{font:600 18px/1.1 var(--fM);font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.r .v small{font-size:12px;color:var(--mut);font-weight:500;margin-left:4px}
+.r.main .v{font-size:24px;color:var(--accInk)}
+.r.main .k{color:var(--ink);font-weight:600}
+.chip{font:700 11px/1 var(--fM);padding:4px 7px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.chip.ok{background:var(--okBg);color:var(--ok)}.chip.warn{background:var(--warnBg);color:var(--warn)}.chip.bad{background:var(--badBg);color:var(--bad)}.chip.info{background:var(--accBg);color:var(--accInk)}
+.msg{font-size:13px;padding:8px 10px;border-radius:8px;background:var(--surf2);color:var(--mut);margin-top:6px}
+.msg.ok{background:var(--okBg);color:var(--ok)}.msg.warn{background:var(--warnBg);color:var(--warn)}.msg.bad{background:var(--badBg);color:var(--bad)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 12px/1.2 var(--fB);text-transform:uppercase;letter-spacing:.04em;color:var(--mut);background:var(--surf2);position:sticky;top:0}
+td.n{font-family:var(--fM);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr.hit td{background:var(--accBg)}
+.search{width:100%;font:500 16px/1.2 var(--fB);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surf2);color:var(--ink);margin-bottom:6px}
+.btn{font:700 14px/1 var(--fD);letter-spacing:.05em;text-transform:uppercase;padding:11px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accInk);border-color:var(--line)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.sw{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.25);vertical-align:-3px;margin-right:6px}
+.foot{color:var(--mut);font-size:12px;margin-top:22px;border-top:1px solid var(--line);padding-top:12px;max-width:80ch}
+ul.tight{margin:4px 0;padding-left:20px}ul.tight li{margin:2px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv b{font-weight:600}
+@media (max-width:420px){.ins{grid-template-columns:1fr 1fr}.brand h1{font-size:21px}.offl{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head><body><script>
+/* Field Kit helpers */
+const T = (() => {
+  const T = {};
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  T.store = store;
+  T.$ = (s, r = document) => r.querySelector(s);
+  T.el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  T.esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  T.f = (x, dp) => {
+    if (typeof x === "string") return x;
+    if (x == null || !isFinite(x)) return "—";
+    if (dp == null) { const a = Math.abs(x); dp = a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : a === 0 ? 0 : 4; }
+    return x.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  };
+  T.lerp = (tbl, x, xi = 0) => { // tbl rows sorted by col xi; returns interpolated row
+    if (x <= tbl[0][xi]) return tbl[0].slice();
+    for (let i = 1; i < tbl.length; i++) if (x <= tbl[i][xi]) {
+      const a = tbl[i - 1], b = tbl[i], t = (x - a[xi]) / (b[xi] - a[xi]);
+      return a.map((v, j) => v + (b[j] - v) * t);
+    }
+    return tbl[tbl.length - 1].slice();
+  };
+  T.solve = (fn, target, lo, hi) => { let a = lo, b = hi; for (let i = 0; i < 80; i++) { const m = (a + b) / 2; if ((fn(m) - target) * (fn(a) - target) <= 0) b = m; else a = m; } return (a + b) / 2; };
+  T.copy = (text, btn) => {
+    const done = () => { if (btn) { const o = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = o, 1400); } };
+    const fall = () => { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) {} ta.remove(); };
+    try { navigator.clipboard.writeText(text).then(done, fall); } catch (e) { fall(); }
+  };
+
+  let KEY = "fk";
+  T.app = cfg => {
+    KEY = "fk-" + cfg.key;
+    const r = document.documentElement.style;
+    document.body.innerHTML = "";
+    const hd = T.el("header", "top");
+    hd.innerHTML = `<div class="wrap"><div class="brand"><div class="badge">${cfg.badge}</div><div><h1>${cfg.title}</h1><p>${cfg.sub}</p></div><span class="sp"></span><span class="offl">WORKS OFFLINE</span></div><nav class="tabs" role="tablist"></nav></div>`;
+    document.body.appendChild(hd);
+    const main = T.el("main", "wrap"); document.body.appendChild(main);
+    const nav = T.$("nav", hd), secs = {};
+    cfg.tabs.forEach((tb, i) => {
+      const b = T.el("button", null, tb.label); b.setAttribute("role", "tab"); b.dataset.id = tb.id; nav.appendChild(b);
+      const s = T.el("section"); s.hidden = true; s.id = "s-" + tb.id; main.appendChild(s);
+      if (tb.intro) s.appendChild(T.el("p", "intro", tb.intro));
+      const g = T.el("div", "grid" + (tb.wide ? " wide" : "")); s.appendChild(g);
+      secs[tb.id] = { s, g, tb, built: false, b };
+      b.onclick = () => { show(tb.id); try { history.replaceState(null, "", "#" + tb.id); } catch (e) { location.hash = tb.id; } };
+    });
+    const foot = T.el("p", "foot", cfg.foot || "Guide values for field use. Always check against the manufacturer's data, the site's documents and the current standard before you act on a result.");
+    main.appendChild(foot);
+    function show(id) {
+      if (!secs[id]) id = cfg.tabs[0].id;
+      for (const k in secs) { const x = secs[k]; x.s.hidden = k !== id; x.b.setAttribute("aria-selected", k === id); }
+      const x = secs[id]; if (!x.built) { x.built = true; x.tb.build(x.g, x.s); }
+      x.b.scrollIntoView({ block: "nearest", inline: "nearest" });
+      store.set(KEY + "-tab", id);
+      window.dispatchEvent(new CustomEvent("fk-show", { detail: id }));
+    }
+    window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+    show(location.hash.slice(1) || store.get(KEY + "-tab", cfg.tabs[0].id));
+  };
+
+  T.card = (parent, title, html, cls) => {
+    const c = T.el("div", "card" + (cls ? " " + cls : ""));
+    c.innerHTML = `<h2>${title}</h2>` + (html || "");
+    parent.appendChild(c); return c;
+  };
+
+  /* Declarative calculator.
+     ins: {id,l,u,v,opts:[[val,label]],step,type,full}
+     out(v, card) returns rows: [label, value, unit, dp, status, main] | {msg, st} | {html} */
+  T.calc = (parent, cfg) => {
+    const c = T.card(parent, cfg.t, cfg.note ? `<p class="note">${cfg.note}</p>` : "", cfg.cls);
+    const ins = T.el("div", "ins"); c.appendChild(ins);
+    const res = T.el("div", "res"); c.appendChild(res);
+    const saved = store.get(KEY + "-" + cfg.id, {});
+    const els = {};
+    cfg.ins.forEach(p => {
+      const f = T.el("div", "fld" + (p.full ? " full" : ""));
+      const iid = cfg.id + "-" + p.id;
+      f.innerHTML = `<label for="${iid}">${p.l}</label>`;
+      const box = T.el("div", "in");
+      let e;
+      if (p.opts) {
+        e = T.el("select"); p.opts.forEach(o => { const op = T.el("option", null, T.esc(Array.isArray(o) ? o[1] : o)); op.value = Array.isArray(o) ? o[0] : o; e.appendChild(op); });
+      } else { e = T.el("input"); e.type = p.type || "number"; if (!p.type) { e.inputMode = "decimal"; e.step = p.step || "any"; } }
+      e.id = iid;
+      const v0 = saved[p.id] != null ? saved[p.id] : p.v;
+      if (v0 != null) e.value = v0;
+      if (p.opts && e.selectedIndex < 0) e.selectedIndex = 0;
+      box.appendChild(e);
+      if (p.u) box.appendChild(T.el("span", "u", p.u));
+      f.appendChild(box); ins.appendChild(f); els[p.id] = e;
+      e.addEventListener("input", run); e.addEventListener("change", run);
+    });
+    function run() {
+      const v = {}, raw = {};
+      for (const k in els) { const e = els[k]; raw[k] = e.value; v[k] = e.tagName === "SELECT" || e.type === "text" ? e.value : parseFloat(e.value); }
+      store.set(KEY + "-" + cfg.id, raw);
+      let rows; try { rows = cfg.out(v, c, els) || []; } catch (err) { rows = [{ msg: "Check the inputs", st: "warn" }]; }
+      res.innerHTML = rows.map(row => {
+        if (!row) return "";
+        if (row.html) return row.html;
+        if (row.msg) return `<div class="msg ${row.st || ""}">${row.msg}</div>`;
+        const [k, val, u, dp, st, main] = row;
+        const chip = st ? `<span class="chip ${st[0]}">${st[1]}</span>` : "";
+        return `<div class="r${main ? " main" : ""}"><span class="k">${k}</span>${chip}<span class="v">${T.f(val, dp)}${u ? `<small>${u}</small>` : ""}</span></div>`;
+      }).join("");
+    }
+    run(); c.run = run; c.els = els; return c;
+  };
+
+  /* Searchable table: cols [label, cls], rows [[...]] */
+  T.table = (parent, cfg) => {
+    const c = T.card(parent, cfg.t, cfg.note ? `<p class="note">${cfg.note}</p>` : "", cfg.cls);
+    let q = "";
+    if (cfg.search !== false) {
+      const s = T.el("input", "search"); s.type = "search"; s.placeholder = cfg.ph || "Filter…"; s.id = "q-" + cfg.t.replace(/\W+/g, "");
+      s.setAttribute("aria-label", "Filter " + cfg.t);
+      s.oninput = () => { q = s.value.toLowerCase().trim(); draw(); }; c.appendChild(s);
+    }
+    const box = T.el("div", "tbl"); c.appendChild(box);
+    function draw() {
+      const rows = cfg.rows.filter(r => !q || r.join(" ").toLowerCase().includes(q));
+      box.innerHTML = `<table><thead><tr>${cfg.cols.map(x => `<th>${Array.isArray(x) ? x[0] : x}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td class="${Array.isArray(cfg.cols[i]) ? cfg.cols[i][1] : ""}">${v}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${cfg.cols.length}">No match</td></tr>`}</tbody></table>`;
+    }
+    draw(); return c;
+  };
+  return T;
+})();
+
+</script>
+<script>
+/* Material Identifier */
+const M = [
+  // name, magnet, colour, weight, spark, surface, density, note
+  ["Mild / carbon steel", ["strong"], ["grey", "dark"], ["normal"], ["long"], ["rust", "shiny"], 7.85, "Most pipework, boiler shells, brackets. Long straw-yellow sparks with some forks."],
+  ["High-carbon / tool steel", ["strong"], ["grey", "dark"], ["normal"], ["burst"], ["rust", "shiny"], 7.85, "Springs, chisels, shafts. Very bushy, bright bursting sparks. Hard to file."],
+  ["Cast iron", ["strong"], ["dark", "grey"], ["normal"], ["short"], ["rust"], 7.2, "Pump casings, valve bodies, old boiler sections. Short dull red sparks. Breaks with a grey grainy fracture, never bends."],
+  ["Stainless 304 / 316 (austenitic)", ["none", "weak"], ["grey", "white"], ["normal"], ["short", "orange"], ["shiny"], 7.95, "Food, chemical, flue liners. Not magnetic, but may pull slightly at bends and welds. Use a moly test to tell 316 from 304."],
+  ["Stainless 410 / 430 (ferritic / martensitic)", ["strong"], ["grey", "white"], ["normal"], ["orange", "short"], ["shiny", "rust"], 7.7, "Burner parts, trim, valve stems. Magnetic, so it's often mistaken for carbon steel. May show light rust spots."],
+  ["Duplex stainless 2205", ["weak", "strong"], ["grey", "white"], ["normal"], ["orange"], ["shiny"], 7.8, "Seawater, offshore, chemical. Moderately magnetic (between 304 and carbon steel)."],
+  ["Galvanised steel", ["strong"], ["grey", "blue"], ["normal"], ["long"], ["white"], 7.85, "Steel with a zinc coat: spangled grey surface, white powdery corrosion. Never weld without extraction (zinc fume)."],
+  ["Aluminium alloy", ["none"], ["white", "grey"], ["light"], ["none"], ["white", "shiny"], 2.7, "Very light. Soft to file, clogs the file. No sparks. White powdery oxide."],
+  ["Copper", ["none"], ["red"], ["heavy"], ["none"], ["green", "brown"], 8.96, "Pipe, busbars, heat exchangers. Salmon-red when cut, darkens brown, green patina outdoors."],
+  ["Brass", ["none"], ["yellow"], ["heavy"], ["none"], ["brown", "green", "shiny"], 8.5, "Valves, fittings, gauge connections. Yellow-gold when cut."],
+  ["Bronze / gunmetal", ["none"], ["red", "yellow"], ["heavy"], ["none"], ["green", "brown"], 8.8, "Pump impellers, valve bodies, bushes. Darker red-gold than brass."],
+  ["Lead", ["none"], ["blue", "dark"], ["vheavy"], ["none"], ["white"], 11.34, "Very heavy and soft: a fingernail or key marks it. Old flashing, waste pipe, weights. Wash hands after handling."],
+  ["Zinc die-cast (Mazak)", ["none"], ["blue", "grey"], ["normal"], ["none"], ["white"], 6.7, "Cheap fittings, handles, housings. Brittle, white corrosion. Cannot be brazed easily."],
+  ["Titanium", ["none"], ["grey"], ["light"], ["white"], ["shiny"], 4.51, "Heat exchanger plates, aerospace parts. Light but strong. Brilliant white sparks."],
+  ["Nickel alloy (Inconel / Monel / Hastelloy)", ["none", "weak"], ["grey", "white"], ["heavy"], ["short"], ["shiny"], 8.4, "High-temperature and corrosive service: burner heads, flame tubes, thermowells. Very short dark red sparks, tough to cut."]
+];
+const Q = [
+  ["mag", "Does a magnet stick?", [["strong", "Yes, strongly"], ["weak", "Weakly / only in places"], ["none", "No"]]],
+  ["col", "Colour of a freshly filed or cut surface", [["grey", "Silver-grey"], ["dark", "Dark grey / black"], ["white", "Bright white-silver"], ["blue", "Bluish-grey, dull"], ["yellow", "Yellow / gold"], ["red", "Red / salmon / pink"]]],
+  ["wt", "How heavy does it feel for its size?", [["light", "Light (like a drinks can)"], ["normal", "Normal (like steel)"], ["heavy", "Heavy (heavier than steel)"], ["vheavy", "Very heavy (surprisingly)"]]],
+  ["sp", "Spark test on a grinder", [["skip", "Not tested"], ["long", "Long straw-yellow streaks, few bursts"], ["burst", "Bright, bushy, lots of bursts"], ["short", "Short, dull red / orange"], ["orange", "Short orange-straw, few forks"], ["white", "Brilliant white"], ["none", "No sparks"]]],
+  ["sf", "Surface / corrosion you can see", [["skip", "Not sure"], ["rust", "Red-brown rust"], ["white", "White powder / spangle"], ["green", "Green patina"], ["brown", "Brown tarnish"], ["shiny", "Stays shiny, no corrosion"]]]
+];
+const DENS = M.map(m => [m[0], m[6]]).concat([["PVC-U", 1.4], ["PTFE", 2.2], ["Polyethylene / PP", 0.93], ["Nylon", 1.14], ["Carbon / graphite", 1.9], ["Glass", 2.5]]).sort((a, b) => a[1] - b[1]);
+const PIPEC = [["Water (drinking, cooling, boiler feed)", "#2f8a3e", "Green"], ["Steam", "#a9adb0", "Silver-grey"], ["Oils (mineral, vegetable, fuel oil)", "#7a4a26", "Brown"], ["Gases (except air), incl. natural gas, LPG", "#c79a2b", "Yellow ochre"], ["Acids & alkalis", "#7b4fa0", "Violet"], ["Compressed air", "#8fc3e3", "Light blue"], ["Other liquids", "#151515", "Black"], ["Electrical services & ducts", "#e3782a", "Orange"], ["Fire fighting", "#c8262a", "Red (safety colour)"]];
+const CYL = [["Oxygen", "White", "#f2f2f2", "Oxidising"], ["Acetylene", "Maroon", "#7a1f2b", "Flammable"], ["Nitrogen", "Black", "#151515", "Inert"], ["Carbon dioxide", "Grey", "#8c8c8c", "Inert / toxic at high levels"], ["Argon", "Dark green", "#1f5a33", "Inert"], ["Hydrogen", "Red", "#c8262a", "Flammable"], ["Helium", "Brown", "#7a4a26", "Inert"], ["Nitrous oxide", "Blue", "#2463c9", "Oxidising"], ["Compressed air", "White / black quarters", "linear-gradient(90deg,#f2f2f2 50%,#151515 50%)", "Oxidising"], ["Argon / CO₂ mixes", "Bright green or green/grey", "#4fae4a", "Inert"], ["Propane (LPG)", "Varies by supplier (often red/orange)", "#e3782a", "Flammable: check the label"]];
+const SHOULDER = [["Red", "#c8262a", "Flammable"], ["Light blue", "#8fc3e3", "Oxidising"], ["Bright green", "#4fae4a", "Inert (asphyxiant)"], ["Yellow", "#f2d21b", "Toxic and / or corrosive"]];
+const EQ = [
+  ["S235JR", "1.0038", "ASTM A283 C / A36 (close)", "General structural, brackets"], ["S275JR", "1.0044", "ASTM A36", "Structural steel"], ["S355J2", "1.0577", "ASTM A572 Gr 50", "Structural, skids, lifting frames"],
+  ["P235GH", "1.0345", "ASTM A106 Gr A / A53 B", "Boiler and pressure tube"], ["P265GH", "1.0425", "ASTM A106 Gr B / A516 Gr 60", "Boiler shells, headers, pressure plate"], ["P355GH", "1.0473", "ASTM A516 Gr 70", "Pressure vessel plate"],
+  ["16Mo3", "1.5415", "ASTM A335 P1 / A204 Gr A", "Superheater, hot headers"], ["13CrMo4-5", "1.7335", "ASTM A335 P11 / A387 Gr 11-12", "High-temp steam lines"], ["10CrMo9-10", "1.7380", "ASTM A335 P22 / A387 Gr 22", "High-temp steam lines"],
+  ["X5CrNi18-10", "1.4301", "AISI 304", "General stainless"], ["X2CrNi18-9", "1.4307", "AISI 304L", "Welded stainless"], ["X5CrNiMo17-12-2", "1.4401", "AISI 316", "Chemical, marine"], ["X2CrNiMo17-12-2", "1.4404", "AISI 316L", "Welded 316"], ["X6CrNiMoTi17-12-2", "1.4571", "AISI 316Ti", "High temp, German spec"], ["X6CrNiTi18-10", "1.4541", "AISI 321", "Flue, exhaust, bellows"], ["X2CrNiMoN22-5-3", "1.4462", "Duplex 2205 / S31803", "Seawater, chemical"], ["X6Cr17", "1.4016", "AISI 430", "Ferritic trim, burner parts"], ["X12Cr13", "1.4006", "AISI 410", "Valve trim, pump shafts"],
+  ["EN-GJL-250", "0.6025", "ASTM A48 Class 35", "Grey cast iron bodies"], ["EN-GJS-400-15", "0.7040", "ASTM A536 60-40-18", "Ductile iron valve bodies"], ["GP240GH", "1.0619", "ASTM A216 WCB", "Cast steel valve bodies"]
+];
+const GASK = [
+  // name, min, max °C, steam, hot water, gas, oil, chemicals, note
+  ["EPDM rubber", -40, 150, "ok", "ok", "warn", "bad", "warn", "Water and low-pressure steam. Swells and fails in oil."],
+  ["Nitrile (NBR)", -30, 100, "bad", "warn", "ok", "ok", "warn", "Gas trains, oil lines, fuel pump seals."],
+  ["Viton (FKM)", -20, 200, "bad", "warn", "ok", "ok", "ok", "Fuels, oils, many chemicals. Poor in steam and hot water."],
+  ["Silicone", -60, 200, "bad", "warn", "warn", "bad", "warn", "Door seals, food. Low strength. Not for pressure steam or oil."],
+  ["PTFE (virgin / filled)", -200, 260, "warn", "ok", "ok", "ok", "ok", "Chemically inert. Cold-flows under load, so re-torque."],
+  ["Compressed non-asbestos fibre (CNAF)", -40, 250, "ok", "ok", "ok", "ok", "warn", "General flanges: water, steam to moderate pressure, oils."],
+  ["Graphite laminate (SS insert)", -200, 450, "ok", "ok", "ok", "ok", "ok", "Steam flanges, boiler manholes, high temperature."],
+  ["Spiral wound (SS / graphite)", -200, 500, "ok", "ok", "ok", "ok", "ok", "High pressure steam. Needs correct bolt load and flange finish."],
+  ["Ceramic fibre rope / tape", -50, 1000, "bad", "bad", "warn", "bad", "bad", "Boiler doors, burner front plates, flue joints. Not a pressure seal."],
+  ["Copper / soft iron ring", -200, 500, "ok", "ok", "ok", "ok", "warn", "Plugs, sight glasses, high-pressure joints. Anneal copper to reuse."]
+];
+const GALV = [["Magnesium", -1.6], ["Zinc / galvanising", -1.0], ["Aluminium alloys", -0.85], ["Carbon steel / cast iron", -0.65], ["Stainless steel (active, crevice)", -0.5], ["Lead", -0.5], ["Brass", -0.35], ["Copper", -0.33], ["Bronze / gunmetal", -0.28], ["Nickel-copper (Monel)", -0.1], ["Stainless steel (passive)", -0.08], ["Titanium", -0.05], ["Graphite / carbon", 0.25]];
+const SPARK = [["Mild steel", "Long, straw-yellow, few forks", "Medium"], ["High-carbon / tool steel", "Bright white-yellow, many star bursts", "Medium"], ["Cast iron", "Short, dull red-orange, small bursts near the wheel", "Short"], ["Stainless steel", "Orange-straw, few or no bursts", "Medium-short"], ["Manganese steel", "Bright, fan-shaped bursts", "Medium"], ["Nickel alloys", "Very short, dark red, no bursts", "Very short"], ["Titanium", "Brilliant white, no forks", "Medium"], ["Aluminium, copper, brass, lead", "No sparks (metal smears and clogs the wheel)", "—"]];
+const FILLER = [["Carbon steel to carbon steel", "E7018 / ER70S-6 (MIG/TIG)"], ["304 to 304", "308L"], ["316 to 316", "316L"], ["Carbon steel to stainless", "309L"], ["P11 / 13CrMo4-5", "E8018-B2 / ER80S-B2 (pre-heat, PWHT)"], ["P22 / 10CrMo9-10", "E9018-B3 / ER90S-B3 (pre-heat, PWHT)"], ["Cast iron repair", "Nickel rod (ENi-CI / ENiFe-CI), short runs, peen, slow cool"], ["Copper pipe (water)", "Lead-free solder, or silver brazing (phosphor-copper for Cu–Cu only)"], ["Copper to brass / steel", "Silver brazing alloy with flux"]];
+const PLAST = [["PVC-U", "Grey or white pipe, solvent-cement joints, marked PVC-U", "Up to ~60 °C"], ["ABS", "Black or cream, solvent-cement (ABS cement), tough", "Up to ~80 °C"], ["PE / HDPE (MDPE)", "Black, blue (water) or yellow (gas) pipe, waxy feel, fusion welded", "Up to ~40–60 °C"], ["PP / PP-R", "Green, grey or white, socket fusion welded, slightly waxy", "Up to ~90 °C"], ["PEX", "Flexible white/red/blue, crimp or push-fit", "Up to ~95 °C"], ["PVDF", "Off-white, very chemical-resistant, expensive", "Up to ~140 °C"], ["PTFE", "White, slippery, very heavy for a plastic", "Up to 260 °C"]];
+
+T.app({
+  key: "mat", badge: "MI", title: "Material Identifier", sub: "Metal ID · density · colour codes · grades · gaskets · corrosion",
+  tabs: [
+    {
+      id: "metal", label: "Metal ID", intro: "Answer what you can, from simple to more involved tests. The list ranks the most likely metals. For pressure parts or welding, confirm with a PMI analyser, the stamp or the material certificate.",
+      build: g => {
+        T.calc(g, {
+          id: "mid", t: "Identify a metal", ins: Q.map(([id, l, o]) => ({ id, l, opts: o, full: true, v: id === "wt" ? "normal" : o[0][0] })),
+          out: v => {
+            const sc = M.map(m => {
+              let s = 0;
+              s += m[1].includes(v.mag) ? 3 : -4;
+              s += m[2].includes(v.col) ? (m[2][0] === v.col ? 2.5 : 1.5) : -1.5;
+              s += m[3].includes(v.wt) ? 2 : (v.wt === "heavy" && m[3][0] === "vheavy") || (v.wt === "vheavy" && m[3][0] === "heavy") ? 0.5 : -1.5;
+              if (v.sp !== "skip") s += m[4].includes(v.sp) ? 3 : -2;
+              if (v.sf !== "skip") s += m[5].includes(v.sf) ? 1.5 : -0.5;
+              return [s, m];
+            }).sort((a, b) => b[0] - a[0]);
+            const top = sc[0][0];
+            return sc.slice(0, 4).map(([s, m], i) => ({ html: `<div class="r${i === 0 ? " main" : ""}" style="flex-direction:column;align-items:stretch;gap:3px"><div style="display:flex;gap:8px;align-items:baseline"><span class="k">${m[0]}</span><span class="chip ${s >= top - 0.01 && s > 7 ? "ok" : s > 4 ? "warn" : "bad"}">${s >= top - 0.01 && s > 7 ? "most likely" : s > 4 ? "possible" : "unlikely"}</span></div><small style="color:var(--mut)">${m[7]}</small></div>` }));
+          }
+        });
+        T.card(g, "Field tests, quickest first", `<ul class="tight">
+<li><b>Magnet:</b> sorts steels from non-ferrous in a second. A weak pull on stainless often means cold-worked 304 or a duplex grade.</li>
+<li><b>File or scratch:</b> look at the fresh colour. Hard steel skates the file. Lead and aluminium are soft.</li>
+<li><b>Weight in hand:</b> aluminium feels about one-third of steel. Lead feels about half again heavier.</li>
+<li><b>Spark test:</b> wear eye protection, use a clean wheel, view against a dark background.</li>
+<li><b>Chip test:</b> cast iron chips break off in small pieces, steel curls in a continuous chip.</li>
+<li><b>Stamp / marking:</b> look for heat numbers, grade stamps (e.g. 316L, P265GH, WCB) and ask for the 3.1 certificate.</li>
+<li><b>Moly test kit:</b> a reagent spot tells 316 (contains molybdenum) from 304.</li></ul>`);
+        T.table(g, { t: "Spark test guide", search: false, cols: ["Metal", "Spark pattern", "Stream length"], rows: SPARK });
+      }
+    },
+    {
+      id: "density", label: "Density check", build: g => {
+        T.calc(g, {
+          id: "dn", t: "Density from weight and size", note: "Weigh the sample, measure it, and compare against known materials.", ins: [
+            { id: "sh", l: "Shape", opts: [["blk", "Block / plate"], ["rod", "Round bar"], ["tube", "Tube / pipe"], ["disp", "Water displacement"]], v: "rod", full: true },
+            { id: "m", l: "Mass", u: "g", v: 615 }, { id: "a", l: "Length / L", u: "mm", v: 100 }, { id: "b", l: "Width or diameter / OD", u: "mm", v: 32 }, { id: "c", l: "Thickness / wall", u: "mm", v: 10 }, { id: "ml", l: "Water displaced", u: "mL", v: 80 }
+          ], out: v => {
+            let V; if (v.sh === "blk") V = v.a * v.b * v.c / 1000; else if (v.sh === "rod") V = Math.PI * (v.b / 2) ** 2 * v.a / 1000; else if (v.sh === "tube") V = Math.PI * ((v.b / 2) ** 2 - (v.b / 2 - v.c) ** 2) * v.a / 1000; else V = v.ml;
+            const d = v.m / V, near = DENS.map(x => [Math.abs(x[1] - d) / x[1], x]).sort((a, b) => a[0] - b[0]).slice(0, 3);
+            return [["Volume", V, "cm³", 1], ["Density", d, "g/cm³", 2, null, 1]].concat(near.map(([e, x]) => [x[0], x[1], "g/cm³", 2, e < 0.03 ? ["ok", "match"] : e < 0.08 ? ["warn", "close"] : ["bad", "far"]]));
+          }
+        });
+        T.table(g, { t: "Density table", cols: ["Material", ["g/cm³", "n"], ["kg/m³", "n"]], rows: DENS.map(x => [x[0], T.f(x[1], 2), T.f(x[1] * 1000, 0)]) });
+      }
+    },
+    {
+      id: "colours", label: "Colour codes", build: g => {
+        T.table(g, { t: "Pipe identification colours (BS 1710)", search: false, note: "Basic identification colour as a band or full length. Safety colours and code indications sit between the bands.", cols: ["Contents", "Colour"], rows: PIPEC.map(x => [x[0], `<span class="sw" style="background:${x[1]}"></span>${x[2]}`]) });
+        T.table(g, { t: "Gas cylinder body colours (EN 1089-3, UK)", search: false, note: "The label is the only reliable ID. Colours help you spot the wrong cylinder before you connect it.", cols: ["Gas", "Body / shoulder", "Hazard"], rows: CYL.map(x => [x[0], `<span class="sw" style="background:${x[2]}"></span>${x[1]}`, x[3]]) });
+        T.table(g, { t: "Cylinder shoulder hazard colours", search: false, cols: ["Shoulder", "Meaning"], rows: SHOULDER.map(x => [`<span class="sw" style="background:${x[1]}"></span>${x[0]}`, x[2]]) });
+        T.table(g, { t: "Safety signs (ISO 7010)", search: false, cols: ["Colour / shape", "Meaning"], rows: [[`<span class="sw" style="background:#c8262a"></span>Red circle with bar`, "Prohibition: do not"], [`<span class="sw" style="background:#2463c9"></span>Blue circle`, "Mandatory: you must"], [`<span class="sw" style="background:#f2d21b"></span>Yellow triangle`, "Warning: hazard"], [`<span class="sw" style="background:#2e9b3a"></span>Green rectangle`, "Safe condition, first aid, escape"], [`<span class="sw" style="background:#c8262a"></span>Red square`, "Fire equipment"]] });
+      }
+    },
+    {
+      id: "grades", label: "Grades & welding", build: g => {
+        T.table(g, { t: "Steel grade equivalents", note: "Close equivalents, not exact. Chemistry and test requirements differ, so confirm on the material certificate before substituting a pressure part.", cols: ["EN name", "EN number", "US / ASTM", "Typical use"], rows: EQ, ph: "Filter, e.g. 316 or P265" });
+        T.table(g, { t: "Filler metal quick guide", search: false, cols: ["Joint", "Typical filler"], rows: FILLER, note: "Coded pressure welds must follow the approved WPS." });
+        T.table(g, { t: "Plastic pipe identification", search: false, cols: ["Plastic", "How to recognise it", "Max temp (approx.)"], rows: PLAST });
+      }
+    },
+    {
+      id: "gaskets", label: "Gaskets & seals", build: g => {
+        T.calc(g, {
+          id: "gk", t: "Gasket / seal selector", ins: [
+            { id: "md", l: "Medium", opts: [["3", "Steam"], ["4", "Hot water / LTHW"], ["5", "Natural gas / LPG"], ["6", "Oil / fuel"], ["7", "Chemicals"]], v: "3" }, { id: "t", l: "Temperature", u: "°C", v: 180 }
+          ], out: v => {
+            const i = +v.md, rows = GASK.map(x => { const tempOk = v.t >= x[1] && v.t <= x[2]; const st = !tempOk ? "bad" : x[i]; return [x, st]; }).sort((a, b) => ({ ok: 0, warn: 1, bad: 2 }[a[1]] - { ok: 0, warn: 1, bad: 2 }[b[1]]));
+            return rows.map(([x, st]) => [`<b>${x[0]}</b><br><small>${x[8]}</small>`, `${x[1]}…${x[2]}`, "°C", null, st === "ok" ? ["ok", "suitable"] : st === "warn" ? ["warn", "limited"] : ["bad", "avoid"]]).concat([{ msg: "Gas installations need materials approved for gas (e.g. EN 549 / EN 682 rubbers). Check the component's approval." }]);
+          }
+        });
+      }
+    },
+    {
+      id: "galvanic", label: "Corrosion", build: g => {
+        T.calc(g, {
+          id: "gv", t: "Galvanic corrosion risk", note: "Two different metals touching in water or damp air form a battery. The more negative one corrodes.", ins: [
+            { id: "a", l: "Metal A", opts: GALV.map((x, i) => [i, x[0]]), v: "3", full: true }, { id: "b", l: "Metal B", opts: GALV.map((x, i) => [i, x[0]]), v: "7", full: true },
+            { id: "env", l: "Environment", opts: [["0.15", "Wet / outdoor / seawater"], ["0.25", "Indoor, normally dry"], ["0.5", "Dry, controlled"]], v: "0.15", full: true }
+          ], out: v => {
+            const A = GALV[v.a], B = GALV[v.b], d = Math.abs(A[1] - B[1]), lim = parseFloat(v.env), an = A[1] < B[1] ? A : B;
+            return [["Potential difference", d, "V", 2, d <= lim ? ["ok", "low risk"] : d <= lim * 2 ? ["warn", "moderate"] : ["bad", "high risk"], 1], ["Metal that corrodes", d < 0.02 ? "neither" : an[0], ""],
+            { msg: "Reduce the risk: insulating gaskets and sleeves, keep the joint dry, make the corroding metal the larger area, or add a sacrificial anode." }];
+          }
+        });
+        T.table(g, { t: "Galvanic series in seawater", search: false, cols: ["Metal", ["Approx. V (vs SCE)", "n"]], rows: GALV.map(x => [x[0], T.f(x[1], 2)]), note: "Top of the list corrodes (anodic). Bottom is protected (cathodic)." });
+      }
+    }
+  ]
+});
+
+</script>
+<style>p>a[href^="#"],li>a[href^="#"]{display:inline-block;padding:7px 3px;min-height:34px;box-sizing:border-box}.nudge,.k{min-height:34px}</style><script>(function(){var f=window.parent!==window;function go(){if(f){document.querySelectorAll("[data-fk-home]").forEach(function(e){e.remove()});return}if(!document.querySelector("[data-fk-home]"))document.body.insertAdjacentHTML("beforeend","<a data-fk-home href=\"../index.html\" aria-label=\"Home\" style=\"position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:99999;width:40px;height:40px;border-radius:50%;background:rgba(22,32,42,.72);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font:20px/1 system-ui;box-shadow:0 2px 8px rgba(0,0,0,.3)\">&#8962;</a>")}if(document.readyState==="complete")go();else window.addEventListener("load",go);document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute("href").slice(1));var el=id&&document.getElementById(id);if(el){e.preventDefault();el.scrollIntoView({behavior:"smooth",block:"start"})}},true)})();</script></body></html>

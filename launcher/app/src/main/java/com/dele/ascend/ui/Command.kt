@@ -134,7 +134,8 @@ fun AscendMark(size: Int = 30) {
     Canvas(Modifier.size(size.dp)) {
         val k = this.size.minDimension / 16f
         scale(k, k, pivot = Offset.Zero) {
-            drawPath(NOVRIN_N, NOVRIN_COBALT)
+            // Cobalt disappears into the deep colours, so the N is white there.
+            drawPath(NOVRIN_N, if (Sys.deep) Color.White else NOVRIN_COBALT)
             drawPath(NOVRIN_ACCENT, NOVRIN_ICE)
         }
     }

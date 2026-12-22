@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.horizontalScroll
@@ -197,40 +198,68 @@ fun AevoraHome(
     }
 }
 
+/** The menu in groups; the last one stays at the bottom, within reach. */
+private val MENU = listOf(
+    listOf(Section.HOME, Section.MY_HOME),
+    listOf(Section.AI, Section.TOOLS, Section.FIELD, Section.NOTES),
+    listOf(Section.NOVRIN, Section.APPS),
+)
+private val MENU_END = listOf(Section.SEARCH, Section.SETTINGS)
+
 /**
- * The Novrin menu beside every page: emblem and name side by side when the tablet lies down,
- * a slim column of emblems when it stands up.
+ * The Novrin menu beside every page: one tall glass panel. Symbols are plain lines, and only the page you are on
+ * lights up in its own colour. Symbol and name sit side by side when the tablet lies down, and stack when it stands up.
  */
 @Composable
 fun SideMenu(current: Section, onPick: (Section) -> Unit) {
     val full = Sys.landscape
-    Column(Modifier.width(if (full) 216.dp else 96.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(if (full) 3.dp else 4.dp)) {
-        Row(Modifier.padding(horizontal = if (full) 10.dp else 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AscendMark(28)
-            if (full) Text("Novrin", color = Sys.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.padding(start = 14.dp, top = 10.dp, bottom = 14.dp).width(if (full) 212.dp else 98.dp).fillMaxHeight()
+        .glassPanel(RoundedCornerShape(30.dp), strong = true)) {
+        val tall = maxHeight
+        // On a short screen the menu scrolls; otherwise it fills the panel, with the last group at the bottom.
+        Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = tall).padding(9.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Column(verticalArrangement = Arrangement.spacedBy(if (full) 3.dp else 5.dp)) {
+                Row(Modifier.fillMaxWidth().padding(start = if (full) 13.dp else 0.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = if (full) Arrangement.spacedBy(12.dp) else Arrangement.Center) {
+                    AscendMark(30)
+                    if (full) Text("Novrin", color = Sys.Text, fontSize = 22.sp, fontWeight = FontWeight.Light)
+                }
+                MENU.forEachIndexed { n, group ->
+                    if (n > 0) MenuLine()
+                    group.forEach { MenuRow(it, it == current, full) { onPick(it) } }
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(if (full) 3.dp else 5.dp)) {
+                MenuLine()
+                MENU_END.forEach { MenuRow(it, it == current, full) { onPick(it) } }
+            }
         }
-        Spacer(Modifier.height(6.dp))
-        Section.entries.forEach { MenuRow(it, it == current, full) { onPick(it) } }
     }
 }
 
 @Composable
+private fun MenuLine() = Box(Modifier.padding(horizontal = 14.dp, vertical = 5.dp).fillMaxWidth().height(1.dp).background(Sys.Text.copy(alpha = 0.13f)))
+
+@Composable
 private fun MenuRow(section: Section, on: Boolean, full: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(21.dp)
+    val lit by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, androidx.compose.animation.core.tween(280), label = "menu")
+    val p = section.palette
     val look = Modifier.fillMaxWidth().clip(shape)
-        .background(if (on) Sys.Text.copy(alpha = 0.12f) else Color.Transparent)
-        .border(1.dp, if (on) Sys.Text.copy(alpha = 0.14f) else Color.Transparent, shape)
+        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(p.bright.copy(alpha = 0.42f * lit), p.main.copy(alpha = 0.55f * lit))))
+        .border(1.dp, Color.White.copy(alpha = 0.34f * lit), shape)
         .selectable(selected = on, role = Role.Tab, onClick = onClick)
-    val colour = if (on) Sys.Text else Sys.Text.copy(alpha = 0.78f)
-    val weight = if (on) FontWeight.SemiBold else FontWeight.Medium
-    if (full) Row(look.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Emblem(section, 34.dp)
-        Text(section.label, color = colour, fontSize = 15.sp, fontWeight = weight, maxLines = 1)
-    } else Column(look.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Emblem(section, 38.dp)
-        Text(section.label, color = colour, fontSize = 11.sp, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val colour = if (on) Sys.Text else Sys.Text.copy(alpha = 0.84f)
+    val weight = if (on) FontWeight.SemiBold else FontWeight.Normal
+    val symbol: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { size ->
+        Box(Modifier.size(size), contentAlignment = Alignment.Center) { if (on) Emblem(section, size) else AIcon(section.icon, colour, size * 0.66f) }
+    }
+    if (full) Row(look.padding(horizontal = 11.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+        symbol(36.dp)
+        Text(section.label, color = colour, fontSize = 16.sp, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    } else Column(look.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        symbol(40.dp)
+        Text(section.label, color = colour, fontSize = 12.sp, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -243,7 +272,7 @@ fun BottomMenu(current: Section, onPick: (Section) -> Unit) {
             Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (on) Sys.Text.copy(alpha = 0.12f) else Color.Transparent)
                 .selectable(selected = on, role = Role.Tab) { onPick(s) }.padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Emblem(s, 30.dp)
+                Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { if (on) Emblem(s, 30.dp) else AIcon(s.icon, Sys.Text.copy(alpha = 0.84f), 21.dp) }
                 Text(if (s == Section.NOVRIN) "Novrin" else s.label, color = if (on) Sys.Text else Sys.Text.copy(alpha = 0.78f), fontSize = 10.sp,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
             }

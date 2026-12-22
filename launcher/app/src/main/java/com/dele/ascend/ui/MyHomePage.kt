@@ -140,7 +140,7 @@ internal fun rememberRunner(): (HaAction) -> Unit {
         if (problem != null) android.widget.Toast.makeText(ctx, problem, android.widget.Toast.LENGTH_LONG).show()
     }
     asking?.let { a -> AskDialog(a.question.orEmpty(), "", "Yes", { asking = null }) { send(a, confirmed = true) } }
-    return { a -> if (a.question != null) asking = a else send(a, confirmed = false) }
+    return { plain -> val a = HomeAssistant.guard(plain); if (a.question != null) asking = a else send(a, confirmed = false) }
 }
 
 @Composable
@@ -304,12 +304,6 @@ private fun RoundStep(icon: String, label: String, action: HaAction?, run: (HaAc
     }
 }
 
-/** The home card asks the same question as your dashboard does, such as before switching a heater. */
-private fun quickTap(e: HaEntity): HaAction? {
-    val own = HomeAssistant.board?.cardOf(e.id)?.let { com.dele.ascend.home.HaBoard.tap(it, "tap_action", HomeAssistant.board) { id -> HomeAssistant.entities[id] } }
-    return (own as? com.dele.ascend.home.HaTap.Run)?.action ?: HaModel.tap(e)
-}
-
 /** A few lights and switches for the home card and standby. */
 @Composable
 fun HomeQuickList(onOpen: (() -> Unit)?) {
@@ -328,7 +322,7 @@ fun HomeQuickList(onOpen: (() -> Unit)?) {
             // The order stays put while you tap, so the next tap never lands on something else.
             val mine = ha.board?.entities?.toList().orEmpty()
             list.sortedBy { e -> mine.indexOf(e.id).let { if (it < 0) Int.MAX_VALUE else it } }.take(4).forEach { e ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Switch) { quickTap(e)?.let(run) }.padding(vertical = 6.dp),
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Switch) { com.dele.ascend.home.HaBoard.quickTap(e, ha.board) { ha.entities[it] }?.let(run) }.padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(ha.board?.cardOf(e.id)?.name ?: e.name, color = Sys.Text, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(if (e.isOn) "On" else "Off", color = if (e.isOn) Sys.Bg else Sys.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,

@@ -193,7 +193,7 @@ private fun BoardCard(c: HaCard) {
             if (cam == null || cam.domain == "camera") CameraCard(c, cam, cam != null && LocalDesk.current.cameraOpen == cam.id, LocalDesk.current.camera) else Tile(c, e)
         }
         "entities", "glance" -> EntitiesCard(c)
-        "media-control" -> Tile(HaCard(JSONObject(c.json.toString()).put("features", org.json.JSONArray("""[{"type":"media-player-volume-slider"},{"type":"media-player-playback"}]"""))), e)
+        "media-control" -> Tile(HaCard(JSONObject(c.json.toString()).put("features", org.json.JSONArray("""[{"type":"media-player-volume-slider"},{"type":"media-player-playback"}]""")), origin = c.origin), e)
         "markdown" -> Column(if (c.json.optBoolean("text_only")) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().glassPanel(RoundCard).padding(16.dp)) { Markdown(c.json.optString("content"), c.json, 24.sp) }
         else -> Text("This card (${c.type}) only shows in Home Assistant.", color = Sys.Dim, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().glassPanel(RoundCard).padding(14.dp))
     }
@@ -328,7 +328,7 @@ private fun EntitiesCard(c: HaCard) {
             if (o.optString("type") == "section") { Text(o.optString("label"), color = Sys.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)); continue }
             if (o.optString("type") == "divider") { Box(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(1.dp).background(Sys.Text.copy(alpha = 0.14f))); continue }
             val row = HaCard(o); val e = row.entity?.let(find) ?: continue
-            val switch = if (e.domain in setOf("light", "switch", "fan", "input_boolean")) HaModel.tap(e, find) else null
+            val switch = if (e.domain in setOf("light", "switch", "fan", "input_boolean")) HaModel.tap(e, find)?.let { HaBoard.guard(it, HomeAssistant.board, find, row) } else null
             Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(RoundedCornerShape(10.dp)).clickable(role = if (switch != null) Role.Switch else Role.Button) { if (switch != null) desk.run(switch) else desk.info(row) }.padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 MdiIcon(row.icon ?: Mdi.of(e), tint(row, e), 21.dp)
@@ -444,7 +444,9 @@ fun RoundMdi(icon: String, label: String, size: Dp, onClick: () -> Unit) {
 @Composable
 private fun InfoWindow(c: HaCard, vm: LauncherViewModel, onClose: () -> Unit) {
     val e = c.entity?.let(find)
-    val run = rememberRunner()
+    val ask = rememberRunner()
+    val run: (HaAction) -> Unit = { ask(HaBoard.guard(it, HomeAssistant.board, find, c)) }
+    val board = remember { HomeAssistant.board } // the one this card came from
     var asking by remember { mutableStateOf(false) }
     val now = System.currentTimeMillis()
     Dialog(onClose, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
@@ -461,11 +463,11 @@ private fun InfoWindow(c: HaCard, vm: LauncherViewModel, onClose: () -> Unit) {
                 else DeviceCard(e, HomeAssistant.live, run)
                 if (e.domain == "sensor" && e.state.toDoubleOrNull() != null) HistoryChart(listOf(e.id to c.name), 24.0, "Last 24 hours")
             }
-            if (c.json.has("type") && HomeAssistant.live) GlassButton("Remove from My Home") { asking = true }
+            if (board != null && HomeAssistant.live && remember { HaBoard.canRemove(board, c) }) GlassButton("Remove from My Home") { asking = true }
         }
     }
     if (asking) AskDialog("Remove ${c.name ?: e?.name ?: "this"} from My Home?", "It goes from your Home Assistant dashboard too. The device itself stays, and you can add it again.", "Remove", { asking = false }) {
         onClose()
-        HomeAssistant.edit({ HaBoard.remove(it, c.json) }) { vm.systemMessage = it ?: "Removed from My Home" }
+        HomeAssistant.edit({ board != null && HaBoard.remove(it, board, c) }) { vm.systemMessage = it ?: "Removed from My Home" }
     }
 }

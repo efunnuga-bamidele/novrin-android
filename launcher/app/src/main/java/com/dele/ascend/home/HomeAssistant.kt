@@ -121,6 +121,8 @@ object HomeAssistant {
 
     fun run(action: HaAction, confirmed: Boolean = false, done: (String?) -> Unit) = link.run(action, confirmed, done)
 
+    fun guard(action: HaAction) = link.guard(action)
+
     val board get() = link.board
     val session get() = link.session
     fun subscribe(message: JSONObject, refused: (String) -> Unit = {}, hear: (JSONObject) -> Unit) = link.subscribe(message, refused, hear)

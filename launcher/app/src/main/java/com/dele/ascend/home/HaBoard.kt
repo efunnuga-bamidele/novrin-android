@@ -7,7 +7,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** One card of your Home Assistant dashboard. [width] is set when a stack around it decides how wide it is. */
-class HaCard(val json: JSONObject, private val width: Double? = null, private val conditions: List<JSONObject> = emptyList()) {
+class HaCard(val json: JSONObject, private val width: Double? = null, private val conditions: List<JSONObject> = emptyList(),
+    /** The card as it is on the dashboard, when [json] was adapted to draw it. */ val origin: JSONObject = json) {
     val type: String = json.optString("type").ifBlank { if (json.has("entity")) "tile" else "" }
     val entity: String? = json.text("entity")
     val name: String? = json.text("name")
@@ -38,7 +39,7 @@ class HaCard(val json: JSONObject, private val width: Double? = null, private va
 
 class HaSection(val cards: List<HaCard>, val span: Int)
 
-class HaView(val title: String, val path: String, val icon: String?, val header: HaCard?, val badges: List<HaCard>, val sections: List<HaSection>, val maxColumns: Int)
+class HaView(val title: String, val path: String, val icon: String?, val header: HaCard?, val badges: List<HaCard>, val sections: List<HaSection>, val maxColumns: Int, /** Its place among all pages. */ val index: Int)
 
 /** Where a new card can go: just after the last card under a heading. */
 data class HaSpot(val label: String, val view: Int, val section: Int, val at: Int)
@@ -58,6 +59,25 @@ class HaBoard(val path: String?, val title: String, val views: List<HaView>, val
 
     val entities: Set<String> by lazy {
         views.flatMap { v -> v.badges + v.sections.flatMap { it.cards } }.flatMap { it.entities() }.toSet()
+    }
+
+    /** What the whole dashboard, drawn or not, says about one thing. */
+    private class Said { val names = mutableSetOf<String>(); val beside = mutableSetOf<String>(); var question: String? = null }
+    private val said: Map<String, Said> by lazy { HashMap<String, Said>().also { listen(json, it) } }
+
+    private fun listen(v: Any?, into: HashMap<String, Said>) {
+        if (v is JSONArray) for (i in 0 until v.length()) listen(v.opt(i), into)
+        if (v !is JSONObject) return
+        val own = v.text("entity")
+        val taps = listOf("tap_action", "icon_tap_action").mapNotNull { v.optJSONObject(it) }
+        val touched = taps.flatMap { ids(it.optJSONObject("target")) }
+        (listOfNotNull(own) + touched).forEach { id ->
+            val s = into.getOrPut(id) { Said() }
+            v.text("name")?.let { s.names += it }
+            if (own != null && own != id) s.beside += own
+        }
+        if (own != null) taps.firstNotNullOfOrNull { ownQuestion(it) }?.let { q -> into.getValue(own).let { if (it.question == null) it.question = q } }
+        v.keys().forEach { listen(v.opt(it), into) }
     }
 
     /** The name and icon you gave something on the dashboard. */
@@ -90,7 +110,7 @@ class HaBoard(val path: String?, val title: String, val views: List<HaView>, val
             }.filter { it.has("entity") }.map { HaCard(it) }
             if (sections.all { it.cards.isEmpty() } && badges.isEmpty() && header == null) return null
             return HaView(v.text("title") ?: "Page ${index + 1}", v.text("path") ?: "$index", v.text("icon"), header, badges,
-                sections.filter { it.cards.isNotEmpty() }, v.optInt("max_columns", 4).coerceIn(1, 10))
+                sections.filter { it.cards.isNotEmpty() }, v.optInt("max_columns", 4).coerceIn(1, 10), index)
         }
 
         /** Opens up stacks: their cards lie in the same grid. */
@@ -141,10 +161,52 @@ class HaBoard(val path: String?, val title: String, val views: List<HaView>, val
             else -> null
         }
 
+        /**
+         * The one check every tap passes, wherever it is in Novrin. It adds a question when the action may open a way into the
+         * house, going by the device, its group, and every name and place the dashboard gives it; or when you put a question on
+         * that device's card. [card] is what was tapped, when there is one.
+         */
+        fun guard(action: HaAction, board: HaBoard?, find: (String) -> HaEntity?, card: HaCard? = null): HaAction {
+            if (action.question != null || action.service == "stop_cover") return action
+            val ids = (listOf(action.entity) + (action.target?.get("entity_id").let { it as? List<*> ?: listOf(it) }).map { it.toString() }).filter { '.' in it }.distinct()
+            val name = card?.name ?: board?.said?.get(action.entity)?.names?.firstOrNull() ?: find(action.entity)?.name ?: action.entity.substringAfter('.').replace('_', ' ')
+            val ask = when (action.service) { "turn_on" -> "Switch $name on?"; "turn_off" -> "Switch $name off?"; else -> "Run $name?" }
+            if (ids.any { wayIn(it, board, find, setOfNotNull(card?.name), mutableSetOf()) } || card?.entity?.let { it !in ids && wayIn(it, board, find, emptySet(), mutableSetOf()) } == true) return action.copy(question = ask)
+            // Plain switching from anywhere asks what the device's own card asks.
+            val plain = action.target == null && action.data.isEmpty() && action.service in ON_OFF
+            return if (plain) action.copy(question = card?.let { c -> listOf("tap_action", "icon_tap_action").firstNotNullOfOrNull { k -> c.json.optJSONObject(k)?.let { ownQuestion(it) } } } ?: board?.said?.get(action.entity)?.question) else action
+        }
+
+        private fun wayIn(id: String, board: HaBoard?, find: (String) -> HaEntity?, called: Set<String>, seen: MutableSet<String>): Boolean {
+            if (!seen.add(id)) return false
+            val e = find(id); val said = board?.said?.get(id)
+            val names = called + said?.names.orEmpty()
+            val itself = when (id.substringBefore('.')) {
+                "lock", "alarm_control_panel" -> true
+                "cover", "valve" -> e == null || !HaModel.softCover(e) || names.any { HaModel.soundsLikeWayIn(it) }
+                "switch", "input_boolean", "remote" -> !HaModel.harmless(id, find) || names.any { HaModel.soundsLikeWayIn(it) }
+                "group" -> e == null || e.list("entity_id").isEmpty()
+                else -> false
+            }
+            // A group is as safe as what is in it; a switch on a garage door's card works the garage door.
+            return itself || e?.list("entity_id").orEmpty().any { wayIn(it, board, find, emptySet(), seen) } || said?.beside.orEmpty().any { wayIn(it, board, find, emptySet(), seen) }
+        }
+
+        /** What the home screen's short list does for [e]. A card you made not to switch asks first. */
+        fun quickTap(e: HaEntity, board: HaBoard?, find: (String) -> HaEntity?): HaAction? {
+            val card = board?.cardOf(e.id)
+            if (card?.json?.has("tap_action") == true) (tap(card, "tap_action", board, find) as? HaTap.Run)?.let { return it.action }
+            val plain = HaModel.tap(e, find)?.let { guard(it, board, find, card) } ?: return null
+            return if (card?.json?.has("tap_action") == true && plain.question == null) plain.copy(question = "Switch ${card.name ?: e.name} ${if (e.isOn) "off" else "on"}?") else plain
+        }
+
         /** What the card's [key] ("tap_action", "icon_tap_action") does now. A door, lock or alarm always asks first, whatever the card says. */
-        fun tap(card: HaCard, key: String, board: HaBoard?, find: (String) -> HaEntity?): HaTap {
+        fun tap(card: HaCard, key: String, board: HaBoard?, find: (String) -> HaEntity?): HaTap =
+            unguarded(card, key, board, find).let { if (it is HaTap.Run) HaTap.Run(guard(it.action, board, find, card)) else it }
+
+        private fun unguarded(card: HaCard, key: String, board: HaBoard?, find: (String) -> HaEntity?): HaTap {
             val a = card.json.optJSONObject(key) ?: return if (key == "tap_action") (if (card.entity != null && card.type != "heading") HaTap.Info else HaTap.None)
-                else card.entity?.let(find)?.takeIf { it.domain in setOf("light", "switch", "fan", "input_boolean") }?.let { HaModel.tap(it, find) }?.let { HaTap.Run(it) } ?: tap(card, "tap_action", board, find)
+                else card.entity?.let(find)?.takeIf { it.domain in setOf("light", "switch", "fan", "input_boolean") }?.let { HaModel.tap(it, find) }?.let { HaTap.Run(it) } ?: unguarded(card, "tap_action", board, find)
             return when (a.optString("action")) {
                 "toggle" -> card.entity?.let(find)?.let { HaModel.tap(it, find) }?.let { HaTap.Run(it.copy(question = ownQuestion(a) ?: it.question)) } ?: HaTap.Info
                 "perform-action", "call-service" -> {
@@ -295,9 +357,15 @@ class HaBoard(val path: String?, val title: String, val views: List<HaView>, val
             return true
         }
 
-        /** Adds a new group called [heading] at the end of a page, with [card] in it. */
-        fun addGroup(config: JSONObject, view: Int, heading: String, card: JSONObject): Boolean {
-            val sections = config.optJSONArray("views")?.optJSONObject(view)?.optJSONArray("sections") ?: return false
+        /** The page a new group can go on: [wanted] when it is made of groups, otherwise the first that is. */
+        fun pageForGroup(board: HaBoard, wanted: HaView?): HaView? = (listOfNotNull(wanted) + board.views).firstOrNull { board.json.optJSONArray("views")?.optJSONObject(it.index)?.has("sections") == true }
+
+        /** Adds a new group called [heading] at the end of [page], with [card] in it. False when that page has moved meanwhile. */
+        fun addGroup(config: JSONObject, seen: JSONObject, page: Int, heading: String, card: JSONObject): Boolean {
+            val view = config.optJSONArray("views")?.optJSONObject(page) ?: return false
+            val before = seen.optJSONArray("views")?.optJSONObject(page) ?: return false
+            if (view.text("path") != before.text("path") || view.text("title") != before.text("title")) return false
+            val sections = view.optJSONArray("sections") ?: return false
             sections.put(JSONObject().put("type", "grid").put("cards", JSONArray(listOf(
                 JSONObject().put("type", "heading").put("heading", heading.trim()).put("heading_style", "title"), card))))
             return true
@@ -309,16 +377,36 @@ class HaBoard(val path: String?, val title: String, val views: List<HaView>, val
             section.put("cards", JSONArray(all))
         }
 
-        /** Takes the first card exactly like [card] off the dashboard. The device itself stays in Home Assistant. */
-        fun remove(config: JSONObject, card: JSONObject): Boolean {
-            val want = card.plain()
-            config.optJSONArray("views").objects().flatMap { it.optJSONArray("sections").objects() }.forEach { s ->
-                val cards = s.optJSONArray("cards") ?: return@forEach
-                val i = (0 until cards.length()).firstOrNull { cards.optJSONObject(it)?.plain() == want } ?: return@forEach
-                s.put("cards", JSONArray((0 until cards.length()).filter { it != i }.map { cards.get(it) }))
-                return true
+        /** The list that holds [card] itself (not one just like it), and its place there. */
+        private fun place(o: JSONObject, steps: List<Any>, wanted: (JSONObject) -> Boolean): List<List<Any>> = listOf("views", "sections", "cards", "badges").flatMap { key ->
+            val list = o.optJSONArray(key)
+            (0 until (list?.length() ?: 0)).flatMap { i ->
+                val c = list!!.optJSONObject(i) ?: return@flatMap emptyList()
+                val here = steps + key + i
+                // A card with a condition around it goes together with its condition.
+                val inside = generateSequence(c) { it.optJSONObject("card") }.toList()
+                if (key !in setOf("views", "sections") && inside.any(wanted)) listOf(here) else inside.flatMap { place(it, here, wanted) }
             }
-            return false
+        }
+
+        fun canRemove(board: HaBoard, card: HaCard) = place(board.json, emptyList()) { it === card.origin }.isNotEmpty()
+
+        /**
+         * Takes [card] off [config], the newest dashboard; the device itself stays in Home Assistant. With several cards exactly
+         * alike it takes the one you chose, and gives up (false) if the dashboard changed meanwhile, rather than guess.
+         */
+        fun remove(config: JSONObject, board: HaBoard, card: HaCard): Boolean {
+            val want = card.origin.plain()
+            val alike = place(config, emptyList()) { it.plain() == want }
+            val steps = alike.singleOrNull() ?: place(board.json, emptyList()) { it === card.origin }.singleOrNull()?.takeIf { config.plain() == board.json.plain() } ?: return false
+            var at: Any = config
+            steps.dropLast(2).forEach { at = when (it) { is Int -> (at as JSONArray).get(it); else -> (at as JSONObject).get(it as String) } }
+            // Steps through a condition stop at the condition; the list is inside it.
+            val key = steps[steps.size - 2] as String; val i = steps.last() as Int
+            val holder = generateSequence(at as JSONObject) { it.optJSONObject("card") }.firstOrNull { (it.optJSONArray(key)?.length() ?: 0) > i } ?: return false
+            val list = holder.getJSONArray(key)
+            holder.put(key, JSONArray((0 until list.length()).filter { it != i }.map { list.get(it) }))
+            return true
         }
 
         // ── Media ────────────────────────────────────────────────────

@@ -61,13 +61,13 @@ fun AddWindow(board: HaBoard, view: HaView?, vm: LauncherViewModel, onClose: () 
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf("") }
     val spots = remember(board) { HaBoard.spots(board.json) }
-    val page = (0 until (board.json.optJSONArray("views")?.length() ?: 0)).firstOrNull { board.json.getJSONArray("views").optJSONObject(it)?.optString("path") == view?.path } ?: 0
+    val page = remember(board, view) { HaBoard.pageForGroup(board, view) }
 
     fun add() {
         val e = picked ?: return
         val card = HaBoard.cardFor(e, name); val at = spot; val title = group
         busy = true; problem = ""
-        HomeAssistant.edit({ config -> if (newGroup) HaBoard.addGroup(config, page, title, card) else at != null && HaBoard.add(config, at, card) }) { wrong ->
+        HomeAssistant.edit({ config -> if (newGroup) page != null && HaBoard.addGroup(config, board.json, page.index, title, card) else at != null && HaBoard.add(config, at, card) }) { wrong ->
             busy = false
             if (wrong == null) { vm.systemMessage = "${name.ifBlank { e.name }} is on My Home"; onClose() } else problem = wrong
         }
@@ -117,7 +117,7 @@ fun AddWindow(board: HaBoard, view: HaView?, vm: LauncherViewModel, onClose: () 
                     Text("Group", color = Sys.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         spots.forEach { s -> Chip(s.label, highlight = !newGroup && s == spot) { spot = s; newGroup = false } }
-                        Chip("+ New group", highlight = newGroup) { newGroup = true }
+                        if (page != null) Chip("+ New group on ${page.title}", highlight = newGroup) { newGroup = true }
                     }
                     if (newGroup) Field("Name of the new group, for example Garden", group, { group = it }, KeyboardType.Text) {}
                 }

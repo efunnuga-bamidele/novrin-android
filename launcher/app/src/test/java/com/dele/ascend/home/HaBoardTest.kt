@@ -102,12 +102,88 @@ class HaBoardTest {
         assertTrue(HaBoard.add(config, spots[0], card))
         assertEquals(listOf(null, "switch.heater", "switch.lamp", "light.a", null, "switch.dining"), HaBoard.of("my-home", "", config)!!.views[0].sections[0].cards.map { it.entity })
         assertEquals("Reading lamp", HaBoard.of("my-home", "", config)!!.cardOf("light.a")!!.name)
-        assertTrue(HaBoard.remove(config, card))
-        assertEquals("back to exactly how it was", json().plain(), config.plain())
-        assertFalse(HaBoard.remove(config, card))
+        val after = HaBoard.of("my-home", "", config)!!
+        val lamp = after.cardOf("light.a")!!
+        assertTrue(HaBoard.canRemove(after, lamp))
+        val newest = JSONObject(config.toString())
+        assertTrue(HaBoard.remove(newest, after, lamp))
+        assertEquals("back to exactly how it was", json().plain(), newest.plain())
+        assertFalse("already gone", HaBoard.remove(newest, after, lamp))
         assertFalse("the heading moved meanwhile", HaBoard.add(config, spots[0].copy(at = 2), card))
-        assertTrue(HaBoard.addGroup(config, 1, "Garden", card))
+        assertTrue(HaBoard.addGroup(config, json(), 1, "Garden", card))
         assertEquals("Garden · Camera", HaBoard.spots(config).last().label)
+    }
+
+    private fun boardOf(s: String) = HaBoard.of("my-home", "", JSONObject(s))!!
+
+    @Test fun `of two cards alike, the one you chose goes`() {
+        val b = boardOf("""{"views":[{"path":"a","sections":[{"cards":[{"type":"tile","entity":"light.a"}]}]},{"path":"b","sections":[{"cards":[{"type":"tile","entity":"light.a"},{"type":"tile","entity":"light.b"}]}]}]}""")
+        val second = b.views[1].sections[0].cards[0]
+        val config = JSONObject(b.json.toString())
+        assertTrue(HaBoard.remove(config, b, second))
+        val left = HaBoard.of("my-home", "", config)!!.views
+        assertEquals(listOf(listOf("light.a"), listOf("light.b")), left.map { v -> v.sections[0].cards.map { it.entity } })
+        val changed = JSONObject(b.json.toString()).put("title", "New"); val before = changed.plain()
+        assertFalse("which one is meant can't be told any more", HaBoard.remove(changed, b, second))
+        assertEquals(before, changed.plain())
+    }
+
+    @Test fun `cards in stacks, conditions, badges and older pages can go too`() {
+        val b = boardOf("""{"views":[{"badges":[{"entity":"sensor.b"}],"cards":[{"type":"vertical-stack","cards":[{"type":"tile","entity":"light.a"},{"type":"tile","entity":"light.b"}]},
+            {"type":"conditional","conditions":[],"card":{"type":"tile","entity":"light.c"}},{"type":"conditional","conditions":[],"card":{"type":"vertical-stack","cards":[{"type":"tile","entity":"light.d"},{"type":"tile","entity":"light.e"}]}}]}]}""")
+        val all = b.views[0].badges + b.views[0].sections.flatMap { it.cards }
+        assertEquals(6, all.size)
+        all.forEach { c ->
+            val config = JSONObject(b.json.toString())
+            assertTrue(c.entity, HaBoard.remove(config, b, c))
+            assertEquals(b.entities - c.entity!!, HaBoard.of("", "", config)!!.entities)
+        }
+    }
+
+    @Test fun `a new group goes on the page you are on`() {
+        val b = boardOf("""{"views":[{"title":"Old","cards":[{"type":"tile","entity":"light.a"}]},{"title":"One","sections":[{"cards":[{"type":"tile","entity":"light.a"}]}]},{"title":"Two","sections":[{"cards":[{"type":"tile","entity":"light.b"}]}]}]}""")
+        assertEquals(2, HaBoard.pageForGroup(b, b.views[2])!!.index)
+        assertEquals("an older page has no groups", 1, HaBoard.pageForGroup(b, b.views[0])!!.index)
+        val moved = JSONObject("""{"views":[{"title":"Two","sections":[]},{"title":"Old"},{"title":"One","sections":[]}]}""")
+        assertFalse(HaBoard.addGroup(moved, b.json, 2, "Garden", JSONObject()))
+    }
+
+    @Test fun `a plug that works the garage asks, whichever way it is switched`() {
+        val more = things + mapOf(e("switch.relay", "off"), e("switch.all", "off", """{"entity_id":["switch.lamp","switch.gate"]}"""), e("switch.two", "off", """{"entity_id":["switch.lamp","switch.relay"]}"""),
+            e("cover.blinds", "closed", """{"device_class":"blind"}"""), e("cover.mixed", "closed", """{"device_class":"blind","entity_id":["cover.garage"]}"""), e("scene.eve", "x", """{"entity_id":["light.a","switch.relay"]}"""))
+        val look: (String) -> HaEntity? = { more[it] }
+        fun plain(id: String) = HaModel.tap(more[id]!!, look)!!
+        val b = boardOf("""{"views":[{"sections":[{"cards":[{"type":"entities","entities":[{"entity":"switch.relay","name":"Garage door"},{"entity":"switch.lamp"}]},{"type":"tile","entity":"switch.lamp"}]}]}]}""")
+        assertNull("nothing says so yet", HaBoard.guard(plain("switch.relay"), null, look).question)
+        assertNotNull("named so on a card elsewhere", HaBoard.guard(plain("switch.relay"), b, look).question)
+        assertNotNull("in a scene", HaBoard.guard(plain("scene.eve"), b, look).question)
+        assertNotNull("a group holding it", HaBoard.guard(plain("switch.two"), b, look).question)
+        assertNotNull("a group holding a gate", HaBoard.guard(plain("switch.all"), null, look).question)
+        assertNotNull("blinds with a garage door among them", HaBoard.guard(plain("cover.mixed"), null, look).question)
+        assertNotNull("the home screen", HaBoard.quickTap(more["switch.relay"]!!, b, look)!!.question)
+        val named = HaCard(JSONObject("""{"type":"tile","entity":"switch.relay","name":"Garage door","tap_action":{"action":"toggle"}}"""))
+        listOf("tap_action", "icon_tap_action").forEach { assertNotNull(it, (HaBoard.tap(named, it, null, look) as HaTap.Run).action.question) }
+        val turnOn = """"tap_action":{"action":"perform-action","perform_action":"switch.turn_on","target":{"entity_id":"switch.relay"}}"""
+        assertNotNull("on the garage door's own card", (HaBoard.tap(HaCard(JSONObject("""{"type":"tile","entity":"cover.garage",$turnOn}""")), "tap_action", null, look) as HaTap.Run).action.question)
+        val beside = boardOf("""{"views":[{"sections":[{"cards":[{"type":"tile","entity":"lock.front",$turnOn}]}]}]}""")
+        assertNotNull("switched from another card", HaBoard.guard(plain("switch.relay"), beside, look).question)
+        listOf("switch.lamp", "light.a", "cover.blinds").forEach { assertNull(it, HaBoard.guard(plain(it), b, look).question) }
+        assertNull("stopping a door is always allowed", HaBoard.guard(HaModel.stopCover(more["cover.garage"]!!), b, look).question)
+    }
+
+    @Test fun `your question is asked from every place that switches the device`() {
+        val heater = things["switch.heater"]!!; val plain = HaModel.tap(heater, find)!!
+        assertEquals("Is someone there?", HaBoard.guard(plain, board, find).question)
+        assertEquals("Is someone there?", HaBoard.quickTap(heater, board, find)!!.question)
+        assertEquals("the icon", "Is someone there?", (HaBoard.tap(board.cardOf("switch.heater")!!, "icon_tap_action", board, find) as HaTap.Run).action.question)
+        assertNull(HaBoard.quickTap(things["switch.dining"]!!, board, find)!!.question)
+        val shy = boardOf("""{"views":[{"sections":[{"cards":[{"type":"tile","entity":"switch.lamp","tap_action":{"action":"none"}}]}]}]}""")
+        assertNotNull("a card made not to switch", HaBoard.quickTap(things["switch.lamp"]!!, shy, find)!!.question)
+    }
+
+    @Test fun `odd numbers don't stop Novrin`() {
+        listOf("NaN", "Infinity", "-Infinity").forEach { HaModel.describe(HaEntity("sensor.x", it, JSONObject())) }
+        assertEquals("–", HaModel.number(Double.NaN))
     }
 
     @Test fun `something new is at the top of the list`() {

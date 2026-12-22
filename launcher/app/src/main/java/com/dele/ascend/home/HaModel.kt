@@ -105,6 +105,7 @@ object HaModel {
         }
     }
 
+    internal fun softCover(e: HaEntity) = e.kind in SOFT_COVERS && !soundsLikeWayIn(e)
     private fun soundsLikeWayIn(e: HaEntity) = WAY_IN.containsMatchIn(e.name) || WAY_IN.containsMatchIn(e.id.substringAfter('.').replace('_', ' '))
 
     /** What one tap does. Null when there is nothing to switch (a sensor), or it can't be reached. */
@@ -127,7 +128,7 @@ object HaModel {
         }
     }
 
-    private fun coverQuestion(e: HaEntity, verb: String) = if (e.kind in SOFT_COVERS && !soundsLikeWayIn(e)) null else "$verb ${e.name}?"
+    private fun coverQuestion(e: HaEntity, verb: String) = if (softCover(e)) null else "$verb ${e.name}?"
 
     private fun switchQuestion(e: HaEntity) = if (soundsLikeWayIn(e)) "Switch ${e.name} ${if (e.isOn) "off" else "on"}?" else null
 
@@ -175,7 +176,7 @@ object HaModel {
         return when (e.domain) {
             "light" -> if (e.isOn) if (canDim(e) && e.number("brightness") != null) "On · ${brightness(e)}%" else "On" else "Off"
             "climate" -> listOfNotNull(e.number("current_temperature")?.let { "Now ${number(it)}°" }, plain(e.text("hvac_action") ?: e.state)).joinToString(" · ")
-            "sensor" -> (e.state.toDoubleOrNull()?.let { if (e.kind == "energy" && it < 100) "%.2f".format(java.util.Locale.UK, it) else number(it) } ?: plain(e.state)) + (e.text("unit_of_measurement")?.let { if (it.startsWith("°") || it == "%") it else " $it" } ?: "")
+            "sensor" -> (e.state.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { if (e.kind == "energy" && it < 100) "%.2f".format(java.util.Locale.UK, it) else number(it) } ?: plain(e.state)) + (e.text("unit_of_measurement")?.let { if (it.startsWith("°") || it == "%") it else " $it" } ?: "")
             "binary_sensor" -> detector(e)
             "media_player" -> e.text("media_title") ?: plain(e.state)
             "weather" -> WEATHER[e.state] ?: plain(e.state)
@@ -201,6 +202,6 @@ object HaModel {
         }
     }
 
-    fun number(v: Double): String = if (v == v.roundToInt().toDouble()) "${v.roundToInt()}" else "%.1f".format(java.util.Locale.UK, v)
+    fun number(v: Double): String = if (!v.isFinite()) "–" else if (v == v.roundToInt().toDouble()) "${v.roundToInt()}" else "%.1f".format(java.util.Locale.UK, v)
     private fun plain(s: String) = s.replace('_', ' ').replaceFirstChar { it.uppercase() }
 }

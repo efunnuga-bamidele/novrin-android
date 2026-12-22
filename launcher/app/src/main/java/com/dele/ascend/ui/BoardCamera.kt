@@ -55,14 +55,21 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-/** True while the screen is really in front, so that a camera never runs unseen. */
+/**
+ * Counts how often the screen came in front; 0 while it is hidden, so that a camera never runs unseen. Compose stops drawing
+ * when the screen goes, so [onHide] is called straight away rather than left to the next drawing.
+ */
 @Composable
-private fun inFront(): Boolean {
+private fun inFront(onHide: () -> Unit): Int {
     val ctx = LocalContext.current
-    val owner = remember(ctx) { generateSequence(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<LifecycleOwner>().firstOrNull() } ?: return true
-    var front by remember { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) }
+    val owner = remember(ctx) { generateSequence(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<LifecycleOwner>().firstOrNull() } ?: return 1
+    val hide by rememberUpdatedState(onHide)
+    val count = remember { intArrayOf(1) }
+    var front by remember { mutableIntStateOf(if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) 1 else 0) }
     DisposableEffect(owner) {
-        val watch = LifecycleEventObserver { _, _ -> front = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) }
+        val watch = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) { front = 0; hide() } else if (event == Lifecycle.Event.ON_START && front == 0) front = ++count[0]
+        }
         owner.lifecycle.addObserver(watch); onDispose { owner.lifecycle.removeObserver(watch) }
     }
     return front
@@ -74,12 +81,14 @@ fun CameraView(e: HaEntity, live: Boolean, modifier: Modifier = Modifier, sound:
     var picture by remember(e.id) { mutableStateOf<ImageBitmap?>(null) }
     var playing by remember(e.id) { mutableStateOf(false) }
     var missed by remember(e.id) { mutableStateOf(false) }
-    var attempt by remember(e.id) { mutableIntStateOf(0) }
-    val front = inFront()
+    val end = remember { object { var video: () -> Unit = {}; var hidden = false } }
+    val front = inFront { end.hidden = true; end.video(); playing = false }
+    if (front > 0) end.hidden = false
     val session = HomeAssistant.session
+    var attempt by remember(e.id, front, session) { mutableIntStateOf(0) }
     val address by rememberUpdatedState(e.text("entity_picture"))
     LaunchedEffect(e.id, front, playing, session) {
-        while (front && !playing) {
+        while (front > 0 && !end.hidden && !playing) {
             val bytes = address?.let { HomeAssistant.picture(it) }
             val next = bytes?.let { withContext(Dispatchers.Default) { decode(it) } }
             if (next != null) picture = next
@@ -89,8 +98,9 @@ fun CameraView(e: HaEntity, live: Boolean, modifier: Modifier = Modifier, sound:
     }
     Box(modifier.background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
         picture?.let { Image(it, "Picture from ${e.name}", Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
-        if (live && front && HomeAssistant.live && attempt < 4) key(attempt, session) {
-            LiveVideo(e.id, sound, Modifier.fillMaxSize(), onPlaying = { playing = true }, onLost = { playing = false; attempt++ })
+        if (live && front > 0 && HomeAssistant.live && attempt < 4) key(attempt, session, front) {
+            DisposableEffect(Unit) { onDispose { playing = false } }
+            LiveVideo(e.id, sound, Modifier.fillMaxSize(), { end.video = it }, onPlaying = { playing = true }, onLost = { playing = false; attempt++ })
         }
         if (picture == null && !playing) Text(if (missed) "The camera isn't answering. Novrin keeps trying." else "Opening the camera…", color = Color.White, fontSize = 14.sp, modifier = Modifier.padding(16.dp))
         if (live && (picture != null || playing)) Row(Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(9.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 9.dp, vertical = 4.dp)) {
@@ -123,14 +133,17 @@ N.offer(pc.localDescription.sdp)})().catch(gone);
 
 @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
 @Composable
-private fun LiveVideo(id: String, sound: Boolean, modifier: Modifier, onPlaying: () -> Unit, onLost: () -> Unit) {
+private fun LiveVideo(id: String, sound: Boolean, modifier: Modifier, stopper: (() -> Unit) -> Unit, onPlaying: () -> Unit, onLost: () -> Unit) {
     val tellPlaying by rememberUpdatedState(onPlaying)
     val tellLost by rememberUpdatedState(onLost)
     var started by remember { mutableStateOf(false) }
-    val hold = remember { object { var stop: () -> Unit = {}; var web: WebView? = null; var over = false } }
+    val hold = remember { object { var stop: () -> Unit = {}; var web: WebView? = null; var over = false
+        /** Ends picture, sound and connection at once. */
+        fun end() { if (over) return; over = true; stop(); web?.run { evaluateJavascript("pc.close()", null); onPause(); loadUrl("about:blank") } }
+    } }
     LaunchedEffect(Unit) { delay(15_000); if (!started && !hold.over) tellLost() }
     LaunchedEffect(sound, started) { if (started) hold.web?.evaluateJavascript("sound($sound)", null) }
-    DisposableEffect(Unit) { onDispose { hold.over = true; hold.stop() } }
+    DisposableEffect(Unit) { stopper(hold::end); onDispose { hold.end() } }
     AndroidView(modifier = modifier, factory = { ctx ->
         WebView(ctx).apply {
             hold.web = this

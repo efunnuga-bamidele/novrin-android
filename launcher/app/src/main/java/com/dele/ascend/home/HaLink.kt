@@ -12,6 +12,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
@@ -166,7 +168,10 @@ class HaLink(private val scope: CoroutineScope, private val http: OkHttpClient, 
     }
 
     /** Changes your dashboard in Home Assistant itself. It starts from the newest version, so nothing done elsewhere is lost. Null when it worked. */
-    suspend fun edit(change: (JSONObject) -> Boolean): String? {
+    suspend fun edit(change: (JSONObject) -> Boolean): String? = editing.withLock { editNow(change) }
+    private val editing = Mutex() // two changes at once: the second starts from the first
+
+    private suspend fun editNow(change: (JSONObject) -> Boolean): String? {
         val path = (board ?: return "There is no dashboard to change.").path
         val config = ask(config(path)) { it.getJSONObject("result") }.getOrElse { return it.message }
         if (!change(config)) return "The dashboard was changed meanwhile. Please try again."
@@ -190,9 +195,12 @@ class HaLink(private val scope: CoroutineScope, private val http: OkHttpClient, 
         }
     }
 
-    /** Runs [action]. Anything with a question is refused until you have said yes to it. */
+    /** [action] with the question it needs, if any. */
+    fun guard(action: HaAction): HaAction = HaBoard.guard(action, board, { entities[it] })
+
+    /** Runs [action]. Anything that needs a question is refused until you have said yes to it. */
     fun run(action: HaAction, confirmed: Boolean = false, done: (String?) -> Unit) {
-        if (action.question != null && !confirmed) { done("Please confirm first."); return }
+        if (!confirmed && guard(action).question != null) { done("Please confirm first."); return }
         val c = client
         if (c == null || status != Status.LIVE) { done("Home Assistant isn't connected right now."); return }
         c.call(action) { error -> scope.launch { done(error) } }

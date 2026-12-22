@@ -154,7 +154,7 @@ fun HistoryCard(card: HaCard) {
 fun GaugeCard(card: HaCard) {
     val e = card.entity?.let { HomeAssistant.entities[it] }
     val low = card.json.optDouble("min", 0.0).toFloat(); val high = card.json.optDouble("max", 100.0).toFloat().coerceAtLeast(low + 1f)
-    val value = e?.state?.toFloatOrNull()
+    val value = e?.state?.toFloatOrNull()?.takeIf { it.isFinite() }
     val s = card.json.optJSONObject("severity")
     val parts = if (s != null) listOf("green" to Color(0xFF55C95D), "yellow" to Color(0xFFFFB31F), "red" to Color(0xFFF2584B)).mapNotNull { (k, c) -> s.optDouble(k).takeIf { it.isFinite() }?.let { it.toFloat() to c } }.sortedBy { it.first }
         else card.json.optJSONArray("segments").objects().mapNotNull { o -> o.optDouble("from").takeIf { it.isFinite() }?.let { it.toFloat() to haColor(o.text("color"), Sys.Cyan) } }.sortedBy { it.first }

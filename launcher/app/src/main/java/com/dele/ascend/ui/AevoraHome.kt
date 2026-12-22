@@ -7,6 +7,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -115,6 +117,32 @@ fun AIcon(name: String, color: Color, size: Dp = 22.dp) {
                 drawPath(p(20f, 16f, 20f, 20f, 16f, 20f), color, style = st); drawPath(p(8f, 20f, 4f, 20f, 4f, 16f), color, style = st); line(7f, 12f, 17f, 12f) }
             "info" -> { circle(12f, 12f, 9f); circle(12f, 8f, 0.7f); line(12f, 11f, 12f, 16.5f) }
             "palette" -> { drawArc(color, 0f, 360f, false, Offset(3f * u, 3f * u), androidx.compose.ui.geometry.Size(18f * u, 18f * u), style = st); circle(8f, 9f, 1.1f); circle(12f, 7.5f, 1.1f); circle(16f, 9f, 1.1f) }
+            "drop" -> line(12f, 3f, 8f, 8.5f, 6f, 12.5f, 6f, 15.5f, 7.5f, 18.8f, 10.2f, 20.6f, 13.8f, 20.6f, 16.5f, 18.8f, 18f, 15.5f, 18f, 12.5f, 16f, 8.5f, 12f, 3f)
+            "plug" -> { line(9f, 3f, 9f, 8f); line(15f, 3f, 15f, 8f); line(6f, 8f, 18f, 8f, 18f, 12f, 16f, 15.5f, 12f, 17f, 8f, 15.5f, 6f, 12f, 6f, 8f); line(12f, 17f, 12f, 21f) }
+            "screen" -> { rect(3f, 4f, 18f, 12.5f, 2.5f); line(12f, 16.5f, 12f, 20f); line(8f, 20f, 16f, 20f) }
+            "bag" -> { rect(4f, 8f, 16f, 12.5f, 3f); line(8.5f, 11f, 8.5f, 6.5f, 10f, 4f, 14f, 4f, 15.5f, 6.5f, 15.5f, 11f) }
+            "lamp" -> { line(9f, 17f, 9f, 15.5f, 6.8f, 13f, 6f, 10f, 7f, 6.5f, 9.5f, 4.2f, 12f, 3.5f, 14.5f, 4.2f, 17f, 6.5f, 18f, 10f, 17.2f, 13f, 15f, 15.5f, 15f, 17f, 9f, 17f); line(10f, 20.5f, 14f, 20.5f) }
+            "swap" -> { line(4f, 8.5f, 20f, 8.5f, 16f, 4.5f); line(20f, 15.5f, 4f, 15.5f, 8f, 19.5f) }
+            "ring" -> { circle(12f, 12f, 8.5f); circle(12f, 12f, 4f) }
+            "wind" -> { line(3f, 9f, 14f, 9f, 16.5f, 7.5f, 16f, 5f, 13.5f, 4.5f); line(3f, 13f, 19f, 13f, 21f, 15f, 19.5f, 17.5f, 17f, 17f); line(3f, 17f, 11f, 17f, 12.5f, 19f, 11f, 20.8f) }
+            "check" -> line(4.5f, 12.5f, 10f, 18f, 20f, 6.5f)
+            "play" -> line(8f, 5f, 19f, 12f, 8f, 19f, 8f, 5f)
+            "stop" -> rect(6f, 6f, 12f, 12f, 2.5f)
+            "split" -> { rect(3f, 5f, 18f, 14f, 2.5f); line(12f, 5f, 12f, 19f) }
+            "battery" -> { rect(3f, 7f, 15.5f, 10f, 2.5f); line(21f, 10.5f, 21f, 13.5f); line(7f, 10.5f, 7f, 13.5f); line(11f, 10.5f, 11f, 13.5f) }
+            "bell" -> { line(5f, 17f, 6.5f, 14.5f, 6.5f, 10f, 8.2f, 6.5f, 12f, 5f, 15.8f, 6.5f, 17.5f, 10f, 17.5f, 14.5f, 19f, 17f, 5f, 17f); line(10.5f, 20.3f, 13.5f, 20.3f) }
+            "wifi" -> { line(3f, 9.5f, 7f, 6.8f, 12f, 5.8f, 17f, 6.8f, 21f, 9.5f); line(6.5f, 13.3f, 12f, 11.2f, 17.5f, 13.3f); circle(12f, 17.6f, 0.9f) }
+            "sun" -> { circle(12f, 12f, 4f); for (k in 0 until 8) { val a = Math.toRadians(k * 45.0); val c = kotlin.math.cos(a).toFloat(); val s = kotlin.math.sin(a).toFloat()
+                    line(12f + 7.2f * c, 12f + 7.2f * s, 12f + 9.2f * c, 12f + 9.2f * s) } }
+            "sound" -> { line(4f, 9.5f, 8f, 9.5f, 12.5f, 5.5f, 12.5f, 18.5f, 8f, 14.5f, 4f, 14.5f, 4f, 9.5f); line(16f, 9f, 17.5f, 12f, 16f, 15f); line(19f, 6.5f, 21f, 12f, 19f, 17.5f) }
+            "door" -> { rect(6f, 3f, 12f, 18f, 1.5f); circle(14.6f, 12.3f, 0.7f); line(3f, 21f, 21f, 21f) }
+            "blinds" -> { line(4f, 4f, 20f, 4f); line(6f, 8f, 18f, 8f); line(6f, 12f, 18f, 12f); line(6f, 16f, 18f, 16f); line(12f, 16f, 12f, 20.5f) }
+            "shield" -> line(12f, 3f, 19f, 5.8f, 19f, 11.5f, 17f, 16.5f, 12f, 21f, 7f, 16.5f, 5f, 11.5f, 5f, 5.8f, 12f, 3f)
+            "eye" -> { line(2.5f, 12f, 6.5f, 7.8f, 12f, 6f, 17.5f, 7.8f, 21.5f, 12f, 17.5f, 16.2f, 12f, 18f, 6.5f, 16.2f, 2.5f, 12f); circle(12f, 12f, 2.8f) }
+            "minus" -> line(5f, 12f, 19f, 12f)
+            "up" -> line(5f, 15f, 12f, 8f, 19f, 15f)
+            "down" -> line(5f, 9f, 12f, 16f, 19f, 9f)
+            "refresh" -> { drawArc(color, -50f, 290f, false, Offset(4.5f * u, 4.5f * u), androidx.compose.ui.geometry.Size(15f * u, 15f * u), style = st); line(17.2f, 2.8f, 17f, 6.8f, 13f, 6.6f) }
             else -> circle(12f, 12f, 8f)
         }
     }
@@ -157,59 +185,62 @@ fun AevoraHome(
                 SmartCard(ctx, Modifier.weight(1f), onOpen = { onHub("smart") }); TodayCard(vm, onAsk, Modifier.weight(1f))
             }
         }
+        Card(Modifier.fillMaxWidth(), "Novrin apps", "See all", { onHub(Section.NOVRIN.hub) }) { NovrinAppsStrip(vm) }
         widgets()
     }
 }
 
-/** The Novrin side menu, beside every page. page: 0 home, 2 apps, 3 search. */
+/**
+ * The Novrin menu beside every page: emblem and name side by side when the tablet lies down,
+ * a slim column of emblems when it stands up.
+ */
 @Composable
-fun SideMenu(page: Int, onHome: () -> Unit, onApps: () -> Unit, onSearch: () -> Unit, onHub: (String) -> Unit, onSettings: () -> Unit) {
-    val ctx = LocalContext.current
-    Column(Modifier.width(92.dp).fillMaxHeight().glassPanel(RoundedCornerShape(0.dp)).padding(vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        AscendMark(28)
-        Spacer(Modifier.height(10.dp))
-        RailItem("home", "Home", page == 0, onHome)
-        RailItem("power", "My Home") { onHub("smart") }
-        RailItem("spark", "AI") { onHub("ai") }
-        RailItem("tools", "Tools") { onHub("eng") }
-        RailItem("apps", "Apps", page == 2, onApps)
-        RailItem("search", "Search", page == 3, onSearch)
-        Spacer(Modifier.weight(1f))
-        RailItem("gear", "Settings", onClick = onSettings)
+fun SideMenu(current: Section, onPick: (Section) -> Unit) {
+    val full = Sys.landscape
+    Column(Modifier.width(if (full) 216.dp else 96.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (full) 3.dp else 4.dp)) {
+        Row(Modifier.padding(horizontal = if (full) 10.dp else 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AscendMark(28)
+            if (full) Text("Novrin", color = Sys.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.height(6.dp))
+        Section.entries.forEach { MenuRow(it, it == current, full) { onPick(it) } }
     }
 }
 
-/** Phone: the side menu becomes a bar along the bottom. */
 @Composable
-fun BottomMenu(page: Int, onHome: () -> Unit, onApps: () -> Unit, onHub: (String) -> Unit, onSettings: () -> Unit) {
-    Row(Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).padding(horizontal = 6.dp, vertical = 6.dp)) {
-        @Composable fun item(icon: String, label: String, on: Boolean = false, onClick: () -> Unit) {
-            val col = if (on) Sys.Cyan else Sys.Text.copy(alpha = 0.78f)
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
-                .background(if (on) Sys.Cyan.copy(alpha = 0.18f) else Color.Transparent).clickable { onClick() }.padding(vertical = 8.dp),
+private fun MenuRow(section: Section, on: Boolean, full: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    val look = Modifier.fillMaxWidth().clip(shape)
+        .background(if (on) Sys.Text.copy(alpha = 0.12f) else Color.Transparent)
+        .border(1.dp, if (on) Sys.Text.copy(alpha = 0.14f) else Color.Transparent, shape)
+        .selectable(selected = on, role = Role.Tab, onClick = onClick)
+    val colour = if (on) Sys.Text else Sys.Text.copy(alpha = 0.78f)
+    val weight = if (on) FontWeight.SemiBold else FontWeight.Medium
+    if (full) Row(look.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Emblem(section, 34.dp)
+        Text(section.label, color = colour, fontSize = 15.sp, fontWeight = weight, maxLines = 1)
+    } else Column(look.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Emblem(section, 38.dp)
+        Text(section.label, color = colour, fontSize = 11.sp, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Phone: the menu is a bar along the bottom. The rest is one tap away on the home page. */
+@Composable
+fun BottomMenu(current: Section, onPick: (Section) -> Unit) {
+    Row(Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), strong = true).padding(horizontal = 6.dp, vertical = 6.dp)) {
+        listOf(Section.HOME, Section.MY_HOME, Section.TOOLS, Section.NOVRIN, Section.APPS, Section.SETTINGS).forEach { s ->
+            val on = s == current
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (on) Sys.Text.copy(alpha = 0.12f) else Color.Transparent)
+                .selectable(selected = on, role = Role.Tab) { onPick(s) }.padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                AIcon(icon, col, 20.dp)
-                Text(label, color = col, fontSize = 10.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+                Emblem(s, 30.dp)
+                Text(if (s == Section.NOVRIN) "Novrin" else s.label, color = if (on) Sys.Text else Sys.Text.copy(alpha = 0.78f), fontSize = 10.sp,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
             }
         }
-        item("home", "Home", page == 0, onHome)
-        item("power", "My Home") { onHub("smart") }
-        item("spark", "AI") { onHub("ai") }
-        item("tools", "Tools") { onHub("eng") }
-        item("apps", "Apps", page == 2, onApps)
-        item("gear", "Settings", onClick = onSettings)
-    }
-}
-
-@Composable
-private fun RailItem(icon: String, label: String, on: Boolean = false, onClick: () -> Unit) {
-    val col = if (on) Sys.Cyan else Sys.Text.copy(alpha = 0.78f)
-    Column(Modifier.width(80.dp).clip(RoundedCornerShape(18.dp))
-        .background(if (on) Sys.Cyan.copy(alpha = 0.18f) else Color.Transparent).clickable { onClick() }.padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        AIcon(icon, col)
-        Text(label, color = col, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
     }
 }
 
@@ -223,7 +254,7 @@ private fun Header(vm: LauncherViewModel, now: LocalDateTime, onSearch: () -> Un
     }
     val titleBlock: @Composable () -> Unit = {
         Column {
-            Text("${greeting(now.hour)}, $name", color = Sys.Text, fontSize = if (Sys.compact) 22.sp else 28.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${greeting(now.hour)}, $name", color = Sys.Text, fontSize = if (Sys.compact) 28.sp else 38.sp, fontWeight = FontWeight.Light, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(line, color = Sys.Dim, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -233,11 +264,7 @@ private fun Header(vm: LauncherViewModel, now: LocalDateTime, onSearch: () -> Un
             AIcon("search", Sys.Dim, 20.dp)
             Text(if (Sys.compact) "Search" else "Search apps, tools and settings", color = Sys.Dim, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Row(Modifier.height(50.dp).clip(RoundedCornerShape(25.dp)).background(Sys.Cyan).clickable { openPackage(ctx, ECHO_APP) }
-            .padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AIcon("mic", if (Sys.theme.light) Color.White else Sys.Bg, 18.dp)
-            Text("Ask ECHO", color = if (Sys.theme.light) Color.White else Sys.Bg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        }
+        GoButton("mic", "ECHO", if (Sys.compact) 58.dp else 70.dp) { openPackage(ctx, ECHO_APP) }
     }
     if (Sys.landscape) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -250,33 +277,26 @@ private fun Header(vm: LauncherViewModel, now: LocalDateTime, onSearch: () -> Un
     }
 }
 
-private data class HubTile(val id: String, val icon: String, val title: String, val sub: String, val tint: Color)
-
 @Composable
 private fun Hubs(onHub: (String) -> Unit) {
     val ctx = LocalContext.current
     val tiles = listOf(
-        HubTile("ai", "spark", "AI Workspace", "ECHO · Claude · ChatGPT · Gemini", Color(0xFF3D6BFF)),
-        HubTile("eng", "flame", "Steam Toolkit", "Etamatic S · W-FM · Combustion", Color(0xFFE58A1F)),
-        HubTile("field", "pin", "Field Operations", "Shifts · Site notes · Navigation", Color(0xFF1E9478)),
-        HubTile("pen", "pen", "Pen & Notes", "Samsung Notes · Pen Pad · Goodnotes", Color(0xFF7048E8)),
+        Section.AI to "ECHO · Claude · ChatGPT · Gemini",
+        Section.TOOLS to "Simulators · Steam · Calculators",
+        Section.FIELD to "Shifts · Site notes · Navigation",
+        Section.NOTES to "Samsung Notes · Pen Pad",
     )
-    val perRow = if (Sys.landscape || Sys.wide) 4 else 2
-    tiles.chunked(perRow).forEach { row ->
+    tiles.chunked(if (Sys.compact) 2 else 4).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            row.forEach { t ->
-                Column(Modifier.weight(1f).glassPanel(RoundedCornerShape(22.dp))
-                    .clickable {
-                        // Pen & Notes: Samsung Notes when it's on the tablet, otherwise the Pen & Notes pop-up.
-                        val notes = ctx.packageManager.getLaunchIntentForPackage(SAMSUNG_NOTES)
-                        if (t.id == "pen" && notes != null) runCatching { ctx.startActivity(notes.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        else onHub(t.id)
-                    }.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(t.tint.copy(alpha = if (Sys.theme.light) 0.18f else 0.34f)),
-                        contentAlignment = Alignment.Center) { AIcon(t.icon, if (Sys.theme.light) t.tint else Sys.Text, 22.dp) }
-                    Text(t.title, color = Sys.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text(t.sub, color = Sys.Dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            row.forEach { (section, sub) ->
+                Column(Modifier.weight(1f).glassPanel(RoundedCornerShape(18.dp)).clickable(role = Role.Button) {
+                    // Pen & Notes: Samsung Notes when it's on the tablet, otherwise the Pen & Notes page.
+                    val notes = if (section == Section.NOTES) ctx.packageManager.getLaunchIntentForPackage(SAMSUNG_NOTES) else null
+                    if (notes != null) runCatching { ctx.startActivity(notes.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else onHub(section.hub)
+                }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Emblem(section, 58.dp)
+                    Text(section.label, color = Sys.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(sub, color = Sys.Dim, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -285,7 +305,7 @@ private fun Hubs(onHub: (String) -> Unit) {
 
 @Composable
 private fun Card(modifier: Modifier = Modifier, title: String, action: String? = null, onAction: () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.glassPanel(RoundedCornerShape(22.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.glassPanel(RoundedCornerShape(18.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = Sys.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             if (action != null) Text(action, color = Sys.Cyan, fontSize = 14.sp, fontWeight = FontWeight.Medium,
@@ -405,12 +425,8 @@ fun StandbyScreen(vm: LauncherViewModel, now: LocalDateTime, onExit: () -> Unit)
                         Text("${WeatherApi.symbol(w.code)}  ${w.temp}°  ${w.label}", color = fg, fontSize = 24.sp)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(Modifier.height(62.dp).clip(RoundedCornerShape(31.dp)).background(Sys.Cyan).clickable { openPackage(ctx, ECHO_APP) }
-                        .padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        AIcon("mic", onAccent, 22.dp)
-                        Text("Ask ECHO", color = onAccent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    GoButton("mic", "ECHO") { openPackage(ctx, ECHO_APP) }
                     Row(Modifier.height(62.dp).glassPanel(RoundedCornerShape(31.dp), strong = true).clickable { com.dele.ascend.SmartHome.openRequested = true; onExit() }
                         .padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         AIcon("power", fg, 22.dp)
@@ -448,8 +464,13 @@ fun StandbyScreen(vm: LauncherViewModel, now: LocalDateTime, onExit: () -> Unit)
                 val sh = com.dele.ascend.SmartHome
                 val onCount = sh.devices.count { sh.states[it.id]?.on == true }
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
+                if (com.dele.ascend.home.HomeAssistant.linked) Column(Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(24.dp)).padding(horizontal = 22.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("My Home", color = dim, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    HomeQuickList(null)
+                }
                 // My Home: switch up to four sockets without leaving standby.
-                Column(Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(24.dp)).padding(horizontal = 22.dp, vertical = 16.dp),
+                else Column(Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(24.dp)).padding(horizontal = 22.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("My Home" + if (sh.linked) " · " + (if (onCount == 0) "everything off" else "$onCount on") else "", color = dim, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     if (!sh.linked) Text("Not set up yet", color = fg, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)

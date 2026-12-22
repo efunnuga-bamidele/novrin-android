@@ -38,6 +38,13 @@ class Prefs(context: Context) {
                 .putBoolean("followPhone", false).putBoolean("aevoraGlassApplied", true)
                 .apply()
         }
+        // The look of the Novrin desktop apps, for everyone on the Novrin style. Applied once; Novrin Day can be picked again.
+        if (!sp.getBoolean("novrinDeepApplied", false)) {
+            val e = sp.edit().putBoolean("novrinDeepApplied", true)
+            if ((sp.getString("osStyle", "Aevora") ?: "Aevora") == "Aevora" && sp.getString("theme", "") in setOf("aevora_light", Themes.NOVRIN_ID))
+                e.putString("theme", Themes.NOVRIN_ID)
+            e.apply()
+        }
         // Novrin tablet edition: signature look on first run.
         if (!sp.getBoolean("aevoraApplied", false)) {
             sp.edit()

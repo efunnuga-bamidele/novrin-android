@@ -38,6 +38,9 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private var vm: LauncherViewModel? = null
+
+    override fun onResume() { super.onResume(); Sys.windowSection = com.dele.ascend.ui.Section.SETTINGS }
+    override fun onPause() { super.onPause(); Sys.windowSection = null }
     private val roleRequest = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         vm?.isDefaultHome = getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_HOME) ?: true
     }

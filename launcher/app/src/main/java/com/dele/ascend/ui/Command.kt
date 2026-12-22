@@ -399,7 +399,7 @@ private val AI_APPS = listOf(
     Triple("Copilot", "com.microsoft.copilot", "https://copilot.microsoft.com"),
 )
 
-private fun appOrWeb(ctx: Context, pkg: String, url: String): Intent =
+internal fun appOrWeb(ctx: Context, pkg: String, url: String): Intent =
     ctx.packageManager.getLaunchIntentForPackage(pkg)
         ?: Intent(Intent.ACTION_VIEW, Uri.parse(url.ifBlank { "market://details?id=$pkg" }))
 
@@ -457,95 +457,117 @@ fun HubSheet(
         },
         text = {
             PopupBody(grid, Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).fillMaxWidth()) {
-                when (id) {
-                    "pen" -> {
-                        Chip("✎ Open Pen Pad", highlight = true) { vm.showPenPad = true; onDismiss() }
-                        Text("Pressure-sensitive sketching. Hold the S Pen button to erase; your palm can rest on the screen.",
-                            color = Sys.Dim, fontSize = 12.sp)
-                        Box(Modifier.fillMaxWidth()) { OpenModeChips(mode) { mode = it } }
-                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            NOTE_APPS.forEach { (name, pkg, url) -> Chip(name) { open(appOrWeb(ctx, pkg, url)) } }
-                        }
-                        Text("Tip: bring the S Pen close to the home screen and a Pen Pad button appears.", color = Sys.Dim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
-                    }
-                    "ai" -> {
-                        Box(Modifier.fillMaxWidth()) { OpenModeChips(mode) { mode = it } }
-                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AI_APPS.forEach { (name, pkg, url) -> Chip(name, highlight = pkg == "org.aevora.pocket") { open(appOrWeb(ctx, pkg, url)) } }
-                        }
-                        val galaxy = GALAXY_AI.filter { ctx.packageManager.getLaunchIntentForPackage(it.second) != null }
-                        if (galaxy.isNotEmpty()) {
-                            Text("Galaxy AI", color = Sys.Dim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
-                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                galaxy.forEach { (name, pkg, url) -> Chip(name) { open(appOrWeb(ctx, pkg, url)) } }
-                            }
-                        }
-                        Text("Installed apps open directly; others open on the web.", color = Sys.Dim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
-                        ActionLine("📝 Save a prompt or idea as a task") { onDismiss(); onAsk("task") }
-                    }
-                    "eng" -> {
-                        Box(Modifier.fillMaxWidth()) { OpenModeChips(mode) { mode = it } }
-                        Text("Steam Toolkit · works offline", color = Sys.Dim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
-                        com.dele.ascend.STEAM_TOOLKIT.forEach { t ->
-                            ActionLine("${t.icon}  ${t.title}") { open(com.dele.ascend.WebToolActivity.intent(ctx, t.file)) }
-                        }
-                        Text("Calculators", color = Sys.Dim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
-                        ENG_TOOLS.forEach { t ->
-                            ActionLine("${t.icon}  ${t.title}") { open(Splitter.toolIntent(ctx, t.id)) }
-                        }
-                        ActionLine("⧉  Use a tool beside another app…", color = Sys.Cyan) { onDismiss(); onSplitPicker() }
-                    }
-                    "field" -> {
-                        val on = vm.shiftStart > 0L
-                        ActionLine(if (on) "⏹  End shift (${vm.shiftToday() / 60} h ${vm.shiftToday() % 60} m today)" else "▶  Start shift") {
-                            if (on) vm.endShift() else vm.startShift(); onDismiss()
-                        }
-                        ActionLine("📝  Site note") { onDismiss(); onAsk("note") }
-                        ActionLine("✅  Add to checklist") { onDismiss(); onAsk("task") }
-                        ActionLine("🧭  Navigate to…") { onDismiss(); onAsk("whereto") }
-                        ActionLine("⚡  EV charging nearby") { searchMap(ctx, "EV charging station"); onDismiss() }
-                        ActionLine("🔦  Torch") { vm.toggleTorch() }
-                        Text("This week: ${vm.shiftWeek() / 60} h ${vm.shiftWeek() % 60} m logged", color = Sys.Dim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
-                    }
-                    "focus" -> {
-                        ActionLine(if (vm.focusEndAt > 0L) "⏹  Stop focus session" else "▶  Start ${vm.focusMinutes}-minute focus") {
-                            if (vm.focusEndAt > 0L) vm.stopFocus(completed = false) else vm.startFocus(); onDismiss()
-                        }
-                        ActionLine("⏱  Change length (${vm.focusMinutes} min)") { vm.cycleFocusMinutes() }
-                        ActionLine("✅  Add a task") { onDismiss(); onAsk("task") }
-                    }
-                    "finance" -> {
-                        if (vm.savingsTarget > 0f) {
-                            Text("£${money(vm.savingsNow)} saved of £${money(vm.savingsTarget)}", color = Sys.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                            XpBar((vm.savingsNow / vm.savingsTarget).coerceIn(0f, 1f), height = 8)
-                        }
-                        ActionLine("💰  Set savings goal") { onDismiss(); onAsk("savings") }
-                        ActionLine("🧮  Calculator") {
-                            open(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALCULATOR))
-                        }
-                        val money = vm.folderNames().filter { f -> listOf("finance", "money", "bank").any { vm.folderName(f).contains(it, ignoreCase = true) } }
-                            .flatMap { vm.appsIn(it) }
-                        if (money.isEmpty()) Text("Tip: put your banking apps in a folder called “Finance” to see them here.", color = Sys.Dim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
-                        else AppGrid(money.take(8), onClick = { vm.launch(it); onDismiss() }, onLong = {}, size = 48, cols = 4)
-                    }
-                    else -> {
-                        ActionLine("⧉  Split screen – two apps at once") { onDismiss(); onSplitPicker() }
-                        vm.splitPairs.forEach { pair ->
-                            val a = vm.appByKey(pair.substringBefore('|')); val b = vm.appByKey(pair.substringAfter('|'))
-                            if (a != null && b != null) ActionLine("   ${a.label} + ${b.label}", color = Sys.Cyan) { vm.split(a, b); onDismiss() }
-                        }
-                        ActionLine(if (vm.edgePanel) "◧  Edge panel: on (tap to switch off)" else "◧  Edge panel over other apps: off") { vm.toggleEdgePanel() }
-                        ActionLine(if (vm.homeLayout == "COMMAND") "⌂  Layout: Command centre (switch to Classic)" else "⌂  Layout: Classic (switch to Command centre)") {
-                            vm.chooseLayout(if (vm.homeLayout == "COMMAND") "CLASSIC" else "COMMAND")
-                        }
-                        ActionLine("↕  Arrange home widgets") { vm.arranging = true; onDismiss() }
-                        ActionLine("🎨  Themes, icons & wallpaper") { onDismiss(); onSettings() }
-                    }
-                }
+                HubContent(id, vm, mode, { mode = it }, page = false, onAsk, onSettings, onSplitPicker, ::open, onDismiss)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close", color = Sys.Cyan) } },
     )
+}
+
+/** What a hub holds. Shown on its own page beside the Novrin menu ([page]), or in a pop-up on the other layouts. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun HubContent(
+    id: String,
+    vm: LauncherViewModel,
+    mode: OpenMode,
+    onMode: (OpenMode) -> Unit,
+    page: Boolean,
+    onAsk: (String) -> Unit,
+    onSettings: () -> Unit,
+    onSplitPicker: () -> Unit,
+    open: (Intent) -> Unit,
+    onDone: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    when (id) {
+        "pen" -> {
+            if (!page) Chip("✎ Open Pen Pad", highlight = true) { vm.showPenPad = true; onDone() }
+            Text(modifier = Modifier.fillMaxWidth(), text = "Pressure-sensitive sketching. Hold the S Pen button to erase; your palm can rest on the screen.",
+                color = Sys.Dim, fontSize = 12.sp)
+            Box(Modifier.fillMaxWidth()) { OpenModeChips(mode, onMode) }
+            if (page) LinkTiles(NOTE_APPS, vm, "pen", open)
+            else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                NOTE_APPS.forEach { (name, pkg, url) -> Chip(name) { open(appOrWeb(ctx, pkg, url)) } }
+            }
+            Text("Tip: bring the S Pen close to the home screen and a Pen Pad button appears.", color = Sys.Dim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
+        }
+        "ai" -> {
+            Box(Modifier.fillMaxWidth()) { OpenModeChips(mode, onMode) }
+            if (page) LinkTiles(AI_APPS, vm, "spark", open)
+            else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AI_APPS.forEach { (name, pkg, url) -> Chip(name, highlight = pkg == "org.aevora.pocket") { open(appOrWeb(ctx, pkg, url)) } }
+            }
+            val galaxy = GALAXY_AI.filter { ctx.packageManager.getLaunchIntentForPackage(it.second) != null }
+            if (galaxy.isNotEmpty()) {
+                Text("Galaxy AI", color = Sys.Dim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
+                if (page) LinkTiles(galaxy, vm, "spark", open)
+                else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    galaxy.forEach { (name, pkg, url) -> Chip(name) { open(appOrWeb(ctx, pkg, url)) } }
+                }
+            }
+            Text("Installed apps open directly; others open on the web.", color = Sys.Dim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
+            ActionLine("📝 Save a prompt or idea as a task") { onDone(); onAsk("task") }
+        }
+        "eng" -> {
+            Box(Modifier.fillMaxWidth()) { OpenModeChips(mode, onMode) }
+            Text("Steam Toolkit · works offline", color = Sys.Dim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
+            com.dele.ascend.STEAM_TOOLKIT.forEach { t ->
+                ActionLine("${t.icon}  ${t.title}") { open(com.dele.ascend.WebToolActivity.intent(ctx, t.file)) }
+            }
+            Text("Calculators", color = Sys.Dim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
+            ENG_TOOLS.forEach { t ->
+                ActionLine("${t.icon}  ${t.title}") { open(Splitter.toolIntent(ctx, t.id)) }
+            }
+            ActionLine("⧉  Use a tool beside another app…", color = Sys.Cyan) { onDone(); onSplitPicker() }
+        }
+        "field" -> {
+            val on = vm.shiftStart > 0L
+            ActionLine(if (on) "⏹  End shift (${vm.shiftToday() / 60} h ${vm.shiftToday() % 60} m today)" else "▶  Start shift") {
+                if (on) vm.endShift() else vm.startShift(); onDone()
+            }
+            ActionLine("📝  Site note") { onDone(); onAsk("note") }
+            ActionLine("✅  Add to checklist") { onDone(); onAsk("task") }
+            ActionLine("🧭  Navigate to…") { onDone(); onAsk("whereto") }
+            ActionLine("⚡  EV charging nearby") { searchMap(ctx, "EV charging station"); onDone() }
+            ActionLine("🔦  Torch") { vm.toggleTorch() }
+            Text("This week: ${vm.shiftWeek() / 60} h ${vm.shiftWeek() % 60} m logged", color = Sys.Dim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
+        }
+        "focus" -> {
+            ActionLine(if (vm.focusEndAt > 0L) "⏹  Stop focus session" else "▶  Start ${vm.focusMinutes}-minute focus") {
+                if (vm.focusEndAt > 0L) vm.stopFocus(completed = false) else vm.startFocus(); onDone()
+            }
+            ActionLine("⏱  Change length (${vm.focusMinutes} min)") { vm.cycleFocusMinutes() }
+            ActionLine("✅  Add a task") { onDone(); onAsk("task") }
+        }
+        "finance" -> {
+            if (vm.savingsTarget > 0f) {
+                Text("£${money(vm.savingsNow)} saved of £${money(vm.savingsTarget)}", color = Sys.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                XpBar((vm.savingsNow / vm.savingsTarget).coerceIn(0f, 1f), height = 8)
+            }
+            ActionLine("💰  Set savings goal") { onDone(); onAsk("savings") }
+            ActionLine("🧮  Calculator") {
+                open(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALCULATOR))
+            }
+            val money = vm.folderNames().filter { f -> listOf("finance", "money", "bank").any { vm.folderName(f).contains(it, ignoreCase = true) } }
+                .flatMap { vm.appsIn(it) }
+            if (money.isEmpty()) Text("Tip: put your banking apps in a folder called “Finance” to see them here.", color = Sys.Dim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
+            else AppGrid(money.take(8), onClick = { vm.launch(it); onDone() }, onLong = {}, size = 48, cols = 4)
+        }
+        else -> {
+            ActionLine("⧉  Split screen – two apps at once") { onDone(); onSplitPicker() }
+            vm.splitPairs.forEach { pair ->
+                val a = vm.appByKey(pair.substringBefore('|')); val b = vm.appByKey(pair.substringAfter('|'))
+                if (a != null && b != null) ActionLine("   ${a.label} + ${b.label}", color = Sys.Cyan) { vm.split(a, b); onDone() }
+            }
+            ActionLine(if (vm.edgePanel) "◧  Edge panel: on (tap to switch off)" else "◧  Edge panel over other apps: off") { vm.toggleEdgePanel() }
+            ActionLine(if (vm.homeLayout == "COMMAND") "⌂  Layout: Command centre (switch to Classic)" else "⌂  Layout: Classic (switch to Command centre)") {
+                vm.chooseLayout(if (vm.homeLayout == "COMMAND") "CLASSIC" else "COMMAND")
+            }
+            ActionLine("↕  Arrange home widgets") { vm.arranging = true; onDone() }
+            ActionLine("🎨  Themes, icons & wallpaper") { onDone(); onSettings() }
+        }
+    }
 }
 
 // ── Split-screen picker ──────────────────────────────────────────
@@ -715,8 +737,7 @@ private fun TileRows(items: List<Triple<String, String, () -> Unit>>, cols: Int 
                         .border(1.dp, if (on) Sys.Cyan.copy(alpha = 0.5f) else Sys.Text.copy(alpha = 0.07f), shape)
                         .clickable { act() }.padding(horizontal = 6.dp, vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
-                        Box(Modifier.size(if (cols >= 4) 34.dp else 38.dp).clip(RoundedCornerShape(12.dp)).background(Sys.Cyan.copy(alpha = 0.12f)),
-                            contentAlignment = Alignment.Center) { Text(icon, fontSize = if (cols >= 4) 16.sp else 18.sp) }
+                        Symbol(icon, if (cols >= 4) 36.dp else 42.dp, if (cols >= 4) 16 else 18)
                         Text(label, color = Sys.Text, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 2, lineHeight = 13.sp,
                             overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
@@ -748,7 +769,7 @@ private fun SlideRow(icon: String, title: String, sub: String? = null, trailing:
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
         .background(if (accent) Sys.Cyan.copy(alpha = 0.14f) else Sys.Text.copy(alpha = if (Sys.theme.light) 0.04f else 0.07f))
         .clickable { onClick() }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(icon, fontSize = 18.sp, color = Sys.Cyan)
+        if (Sys.deep) Symbol(icon, 34.dp, 16) else Text(icon, fontSize = 18.sp, color = Sys.Cyan)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = if (accent) Sys.Cyan else Sys.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)

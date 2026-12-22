@@ -76,6 +76,9 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra("openSmartHome", false)) SmartHome.openRequested = true else vm.homeSignal++
     }
 
+    override fun onStart() { super.onStart(); com.dele.ascend.home.HomeAssistant.onVisible(this) }
+    override fun onStop() { super.onStop(); com.dele.ascend.home.HomeAssistant.onHidden() }
+
     override fun onResume() {
         super.onResume()
         EdgePanelService.homeShowing = true

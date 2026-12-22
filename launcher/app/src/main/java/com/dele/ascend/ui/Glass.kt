@@ -42,6 +42,8 @@ object Glass {
     var night by mutableStateOf(false)
     var sharp: ImageBitmap? = null
     var frosted: ImageBitmap? = null
+    /** False while your own picture is the background: panels are then solid, so text stays clear. */
+    var backdrop by mutableStateOf(true)
 
     /** Styles that wear glass; the others use clean solid panels in their own colours. */
     val STYLES = setOf("Aevora", "IOS", "IPAD", "FLUENT")
@@ -53,6 +55,8 @@ val DESK_LAYOUTS = setOf("AEVORA", "TAB", "FLUENT")
 /** The full-screen Novrin wave behind the home screen (light by day, deep blue at night). */
 @Composable
 fun GlassWallpaper(forceDark: Boolean = false) {
+    Glass.backdrop = true
+    if (Sys.deep) { NovrinBackdrop(); return }
     val light = Sys.theme.light && !forceDark
     Glass.night = forceDark
     val sharp = ImageBitmap.imageResource(if (light) R.drawable.aevora_wave_light else R.drawable.aevora_wave_dark)
@@ -66,6 +70,13 @@ fun GlassWallpaper(forceDark: Boolean = false) {
  * Use on cards, the side menu, the search bar and the taskbar.
  */
 fun Modifier.glassPanel(shape: Shape, strong: Boolean = false): Modifier = composed {
+    if (Sys.deep && Glass.backdrop) {
+        // The desktop card: clear white glass, brighter in the top-left corner, with a fine edge.
+        val more = if (strong) 0.06f else 0f
+        return@composed this.clip(shape)
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.White.copy(alpha = 0.15f + more), Color.White.copy(alpha = 0.06f + more))))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), shape)
+    }
     if (!Glass.on || Glass.frosted == null) {
         return@composed this.clip(shape).background(Sys.Panel).border(1.dp, Sys.Text.copy(alpha = 0.08f), shape)
     }

@@ -52,10 +52,12 @@ private const val SCIFI = "Sci-fi"
 
 object Themes {
     const val DEFAULT_ID = "dusk"
+    /** The signature look: the same deep colours and glass as the Novrin desktop apps. */
+    const val NOVRIN_ID = "aevora_dark"
 
     val all = listOf(
         // ── Novrin signature (default) ──
-        AscendTheme("aevora_dark", "Novrin Night", c(0x0A0C12), c(0x161A24), c(0x8AB4FF), c(0xC7A8FF), c(0xF4F6FB), c(0x9AA3B5),
+        AscendTheme(NOVRIN_ID, "Novrin", c(0x0A0C12), c(0x161A24), c(0x8AB4FF), c(0xC7A8FF), c(0xF4F6FB), c(0x9AA3B5),
             listOf(g(0x8AB4FF, 0x4C7BE8), g(0x7FDBCA, 0x3AA68F), g(0xFFC98A, 0xE0913A), g(0xFF9AA8, 0xD9566B), g(0xC7A8FF, 0x8B63E0)),
             pro = true, group = PHONE, art = 8),
         AscendTheme("aevora_light", "Novrin Day", c(0xF2F4F8), c(0xFFFFFF), c(0x3D6BFF), c(0x8B5CF6), c(0x0E1220), c(0x5E6678),
@@ -262,9 +264,9 @@ object Sys {
     /** The Novrin look (side menu or taskbar) is on: pages get the full width beside the menu. */
     var desk by mutableStateOf(false)
     /** Width the home content gets (the right pane when split, or beside the side menu). */
-    val contentWidthDp: Int get() = if (desk) (if (compact) widthDp else widthDp - 140) else if (landscape) (widthDp * 0.56f).toInt() else widthDp
+    val contentWidthDp: Int get() = if (desk) (if (compact) widthDp else if (landscape) widthDp - 270 else widthDp - 140) else if (landscape) (widthDp * 0.56f).toInt() else widthDp
     /** Pop-up cards: a clean, nearly opaque frosted card. */
-    val Popup: Color get() = if (theme.light) Color(0xFFFCFCFE) else Color(0xFF171B2B)
+    val Popup: Color get() = if (deep) androidx.compose.ui.graphics.lerp(section.palette.dark, section.palette.deep, 0.42f) else if (theme.light) Color(0xFFFCFCFE) else Color(0xFF171B2B)
     /** Icons per row: grows with the screen so tablets get a proper grid, not stretched phone icons. */
     val columns: Int get() {
         val cell = iconSize + 2 * iconGap + 28
@@ -272,13 +274,20 @@ object Sys {
         return if (wide) fit.coerceIn(6, 10) else if (iconSize <= 48) 5 else 4
     }
 
-    val Bg get() = theme.bg
-    val Panel get() = theme.panel
-    val Cyan get() = theme.accent
-    val CyanDim get() = theme.accent.copy(alpha = 0.35f)
-    val Violet get() = theme.accent2
-    val Text get() = theme.text
-    val Dim get() = theme.dim
+    /** The Novrin look of the desktop apps: a deep colour for each section, clear glass and emblems. */
+    val deep: Boolean get() = Glass.on && style == "Aevora" && theme.id == Themes.NOVRIN_ID
+    /** The section on screen decides the colours. A window of its own (settings, a tool) can put its colour in front. */
+    var homeSection by mutableStateOf(Section.HOME)
+    var windowSection by mutableStateOf<Section?>(null)
+    val section: Section get() = windowSection ?: homeSection
+
+    val Bg get() = if (deep) section.palette.dark else theme.bg
+    val Panel get() = if (deep) androidx.compose.ui.graphics.lerp(section.palette.dark, section.palette.deep, 0.6f) else theme.panel
+    val Cyan get() = if (deep) section.palette.bright else theme.accent
+    val CyanDim get() = Cyan.copy(alpha = 0.35f)
+    val Violet get() = if (deep) section.palette.main else theme.accent2
+    val Text get() = if (deep) Color.White else theme.text
+    val Dim get() = if (deep) Color.White.copy(alpha = 0.72f) else theme.dim
     val Ok get() = if (theme.light) Color(0xFF0E9F6E) else Color(0xFF34E3A1)
     val Warn get() = if (theme.light) Color(0xFFC96A00) else Color(0xFFFFB454)
     val Bad get() = if (theme.light) Color(0xFFC92A2A) else Color(0xFFFF6B6B)

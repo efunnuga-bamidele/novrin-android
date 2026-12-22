@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.dele.ascend.ui.Chip
 import com.dele.ascend.ui.Sys
 import com.dele.ascend.ui.SystemPanel
+import com.dele.ascend.ui.glassPanel
 import java.util.Locale
 
 /** id, title, emoji, one-line description */
@@ -98,10 +99,10 @@ fun ToolsMenu(onOpen: (String) -> Unit) {
                 row.forEach { t ->
                     val shape = RoundedCornerShape(20.dp)
                     Column(
-                        Modifier.weight(1f).clip(shape).background(Sys.Panel.copy(alpha = 0.9f))
-                            .border(1.dp, Sys.Text.copy(alpha = 0.12f), shape).clickable { onOpen(t.id) }.padding(14.dp)
+                        (if (Sys.deep) Modifier.weight(1f).glassPanel(shape) else Modifier.weight(1f).clip(shape).background(Sys.Panel.copy(alpha = 0.9f))
+                            .border(1.dp, Sys.Text.copy(alpha = 0.12f), shape)).clickable { onOpen(t.id) }.padding(14.dp)
                     ) {
-                        Text(t.icon, fontSize = 22.sp)
+                        com.dele.ascend.ui.Symbol(t.icon, 46.dp)
                         Spacer(Modifier.height(6.dp))
                         Text(t.title, color = Sys.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         Text(t.about, color = Sys.Dim, fontSize = 11.sp, maxLines = 2)

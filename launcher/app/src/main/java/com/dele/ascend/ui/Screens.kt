@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -143,7 +144,20 @@ fun AscendApp(vm: LauncherViewModel, actions: HostActions) {
     var wantSearch by remember { mutableStateOf(false) }
     var hub by remember { mutableStateOf("") }
     var splitPick by remember { mutableStateOf(false) }
-    val goTo: (Int) -> Unit = { p -> scope.launch { pager.animateScrollToPage(p) } }
+    // On the Novrin layout every hub is a page beside the menu; the other layouts keep their pop-ups.
+    val pages = vm.homeLayout == "AEVORA"
+    val goTo: (Int) -> Unit = { p -> if (pages) hub = ""; scope.launch { pager.animateScrollToPage(p) } }
+    val current = Section.ofHub(hub) ?: if (pages && hub == "sockets") Section.MY_HOME else when (pager.currentPage) { PAGE_HOME -> Section.HOME; PAGE_SEARCH -> Section.SEARCH; else -> Section.APPS }
+    Sys.homeSection = current
+    val pick: (Section) -> Unit = { s ->
+        when (s) {
+            Section.HOME -> goTo(PAGE_HOME)
+            Section.APPS -> goTo(PAGE_APPS)
+            Section.SEARCH -> { wantSearch = true; goTo(PAGE_SEARCH) }
+            Section.SETTINGS -> showControl = true
+            else -> hub = s.hub
+        }
+    }
 
     // Pressing Home always brings you back to the first page with everything closed.
     LaunchedEffect(vm.homeSignal) {
@@ -161,6 +175,7 @@ fun AscendApp(vm: LauncherViewModel, actions: HostActions) {
     // Back never exits the launcher; it returns to the first page.
     BackHandler(enabled = !vm.showCover && !showControl) {
         if (vm.slider.isNotEmpty()) vm.slider = ""
+        else if (pages && hub.isNotEmpty()) hub = ""
         else if (vm.arranging) vm.arranging = false else if (pager.currentPage != PAGE_HOME) goTo(PAGE_HOME)
     }
 
@@ -211,6 +226,7 @@ fun AscendApp(vm: LauncherViewModel, actions: HostActions) {
             if (desk && Glass.active(vm.osStyle) && vm.wallpaperMode == "THEME") GlassWallpaper()
             else {
                 Glass.frosted = null
+                Glass.backdrop = false
                 if (desk && vm.wallpaperMode == "THEME") Box(Modifier.fillMaxSize().background(Sys.Bg))
                 else {
                     WallpaperLayer(vm, pager.currentPage)
@@ -220,10 +236,22 @@ fun AscendApp(vm: LauncherViewModel, actions: HostActions) {
             }
             if (vm.showCover) CoverScreen(vm)
             else Row(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
-                if (desk && vm.homeLayout == "AEVORA" && !Sys.compact) SideMenu(pager.currentPage, onHome = { goTo(PAGE_HOME) }, onApps = { goTo(PAGE_APPS) },
-                    onSearch = { wantSearch = true; goTo(PAGE_SEARCH) }, onHub = { hub = it }, onSettings = { showControl = true })
+                if (desk && vm.homeLayout == "AEVORA" && !Sys.compact) SideMenu(current, pick)
                 Column(Modifier.weight(1f).fillMaxHeight()) {
-                HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { page ->
+                if (pages && hub.isNotEmpty()) androidx.compose.animation.AnimatedContent(hub, Modifier.weight(1f).fillMaxWidth(), label = "section",
+                    transitionSpec = {
+                        (fadeIn(tween(300)) + slideInVertically(tween(500, easing = PageCurve)) { it / 14 }) togetherWith fadeOut(tween(160))
+                    }) { id ->
+                    when (id) {
+                        Section.MY_HOME.hub -> MyHomePage(vm) { hub = "sockets" }
+                        "sockets" -> SocketsPage { hub = Section.MY_HOME.hub }
+                        Section.NOVRIN.hub -> NovrinAppsPage(vm)
+                        else -> Section.ofHub(id)?.let { s ->
+                            SectionPage(s, vm, onAsk = { ask = it }, onSettings = { showControl = true }, onSplitPicker = { splitPick = true })
+                        }
+                    }
+                }
+                else HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { page ->
                     Box(Modifier.fillMaxSize().pageTransition(pager, page, vm.transition)) {
                         when (page) {
                             PAGE_HOME -> if (desk) {
@@ -257,8 +285,7 @@ fun AscendApp(vm: LauncherViewModel, actions: HostActions) {
                     Dock(vm, onLong = { selected = it })
                     if (vm.homeLayout == "PIXEL" && onHome) PixelSearchBar { wantSearch = true; goTo(PAGE_SEARCH) }
                 }
-                if (desk && vm.homeLayout == "AEVORA" && Sys.compact && !keyboardOpen) BottomMenu(pager.currentPage,
-                    onHome = { goTo(PAGE_HOME) }, onApps = { goTo(PAGE_APPS) }, onHub = { hub = it }, onSettings = { showControl = true })
+                if (desk && vm.homeLayout == "AEVORA" && Sys.compact && !keyboardOpen) BottomMenu(current, pick)
                 if (desk && vm.homeLayout != "AEVORA" && !keyboardOpen) Taskbar(vm.homeLayout, vm, pager.currentPage,
                     onHome = { goTo(PAGE_HOME) }, onApps = { goTo(PAGE_APPS) }, onSettings = { showControl = true },
                     onSearch = { wantSearch = true; goTo(PAGE_SEARCH) }, onSmart = { hub = "smart" })
@@ -292,7 +319,8 @@ fun AscendApp(vm: LauncherViewModel, actions: HostActions) {
     }
     if (managePlaces) PlacesDialog(vm) { managePlaces = false }
     if (vm.showPenPad) PenPad { vm.showPenPad = false }
-    if (hub == "smart") SmartHomeOverlay(Sys.desk && Glass.active(vm.osStyle) && vm.wallpaperMode == "THEME") { hub = "" }
+    if (pages) Unit // shown as a page above
+    else if (hub == "smart") SmartHomeOverlay(Sys.desk && Glass.active(vm.osStyle) && vm.wallpaperMode == "THEME") { hub = "" }
     else if (hub.isNotEmpty()) HubSheet(hub, vm, onAsk = { ask = it }, onSettings = { showControl = true }, onProgress = {},
         onSplitPicker = { splitPick = true }, onDismiss = { hub = "" })
     if (splitPick || vm.splitFirst != null) SplitPickerDialog(vm, vm.splitFirst) { splitPick = false; vm.splitFirst = null }
@@ -698,8 +726,9 @@ private fun SearchPage(
             modifier = Modifier.fillMaxWidth().focusRequester(requester),
             decorationBox = { inner ->
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape)
-                        .background(Sys.Panel.copy(alpha = 0.92f)).border(1.dp, Sys.Text.copy(alpha = 0.16f), shape)
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                        .then(if (Sys.deep) Modifier.glassPanel(shape, strong = true)
+                            else Modifier.clip(shape).background(Sys.Panel.copy(alpha = 0.92f)).border(1.dp, Sys.Text.copy(alpha = 0.16f), shape))
                         .padding(start = 15.dp, end = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(9.dp),

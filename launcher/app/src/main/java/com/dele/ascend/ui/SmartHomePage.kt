@@ -106,6 +106,10 @@ fun SmartHomeOverlay(glass: Boolean, onClose: () -> Unit) {
     }
 }
 
+/** The sockets you added to Novrin itself (Tapo, Smart Life, Alexa), reached from My Home. */
+@Composable
+fun SocketsPage(onBack: () -> Unit) = MyHome(onBack)
+
 @Composable
 private fun MyHome(onClose: () -> Unit) {
     val ctx = LocalContext.current
@@ -1003,10 +1007,12 @@ private fun Pill(text: String, accent: Boolean = false, onClick: () -> Unit) {
 @Composable
 fun SmartQuickList(onOpen: () -> Unit) {
     val ctx = LocalContext.current
+    if (com.dele.ascend.home.HomeAssistant.linked) { HomeQuickList(onOpen); return }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { SmartHome.init(ctx); SmartHome.startSampler(ctx) }
     if (!SmartHome.linked) {
-        Text("Set up My Home to switch your sockets here.", color = Sys.Dim, fontSize = 13.sp)
+        Text("Connect Home Assistant to see your rooms here.", color = Sys.Dim, fontSize = 13.sp)
+        GlassButton("Set up My Home", bright = true, onClick = onOpen)
         return
     }
     val watts = SmartHome.devices.mapNotNull { SmartHome.states[it.id]?.watts }

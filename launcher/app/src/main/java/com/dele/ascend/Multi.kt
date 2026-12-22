@@ -154,11 +154,16 @@ object Splitter {
 open class ToolActivity : ComponentActivity() {
     companion object { const val EXTRA_TOOL = "tool" }
 
+    override fun onResume() { super.onResume(); Sys.windowSection = com.dele.ascend.ui.Section.TOOLS }
+    override fun onPause() { super.onPause(); Sys.windowSection = null }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = Prefs(this)
         Sys.theme = Themes.byId(prefs.themeId)
         Sys.font = prefs.font
+        Sys.style = prefs.osStyle
+        com.dele.ascend.ui.Glass.on = prefs.glass
         val start = intent.getStringExtra(EXTRA_TOOL)
         val floating = this is FloatingToolActivity
         if (floating) FloatWin.setup(this)

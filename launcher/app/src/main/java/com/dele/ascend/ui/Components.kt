@@ -87,6 +87,7 @@ fun labelStyle(): TextStyle = TextStyle(
 /** Glow (and, for sci-fi themes, a faint grid) behind everything. */
 @Composable
 fun Backdrop() {
+    if (Sys.deep) { NovrinBackdrop(); return }
     val a = Sys.Cyan
     val b = Sys.Violet
     val pro = Sys.theme.pro
@@ -134,7 +135,7 @@ fun SystemPanel(
     val shape = RoundedCornerShape(if (phone) 24.dp else if (pro) 27.dp else 14.dp)
     val border = if (phone) SolidColor(Color.Transparent) else if (pro) SolidColor(Sys.Text.copy(alpha = 0.12f))
     else Brush.linearGradient(listOf(Sys.Cyan, Sys.Violet, Sys.Cyan.copy(alpha = 0.3f)))
-    val deskGlass = Sys.desk
+    val deskGlass = Sys.desk || Sys.deep
     Column(
         modifier
             .fillMaxWidth()
@@ -178,10 +179,10 @@ fun SectionTitle(text: String, trailing: String? = null) {
 
 @Composable
 fun Chip(text: String, highlight: Boolean = false, onClick: (() -> Unit)? = null) {
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(if (Sys.deep) 11.dp else 50.dp)
     var m = Modifier
         .clip(shape)
-        .background(Sys.Panel.copy(alpha = 0.94f))  // solid enough to read over any wallpaper
+        .background(if (Sys.deep) Color.White.copy(alpha = 0.13f) else Sys.Panel.copy(alpha = 0.94f))  // solid enough to read over any wallpaper
         .background(if (highlight) Sys.Cyan.copy(alpha = 0.14f) else Color.Transparent)
         .border(1.dp, if (Sys.theme.pro) {
             if (highlight) Sys.Cyan.copy(alpha = 0.70f) else Sys.Text.copy(alpha = 0.16f)
@@ -378,6 +379,16 @@ fun ActionLine(text: String, color: Color = Sys.Text, onClick: () -> Unit) {
         val shape = RoundedCornerShape(20.dp)
         val tint = if (color == Sys.Text) Sys.Cyan else color
         val light = Sys.theme.light
+        if (Sys.deep) {
+            Column(Modifier.size(width = LocalPopupTileWidth.current, height = 132.dp).glassPanel(RoundedCornerShape(18.dp))
+                .clickable { onClick() }.padding(horizontal = 10.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                Symbol(if (hasSymbol) first else label.take(1).uppercase(), 54.dp)
+                Text(label, color = color, fontFamily = Sys.Body, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, lineHeight = 16.sp,
+                    overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+            return
+        }
         Column(Modifier.size(width = LocalPopupTileWidth.current, height = 118.dp)
             .then(if (light) Modifier.shadow(3.dp, shape, ambientColor = tint.copy(alpha = 0.25f), spotColor = tint.copy(alpha = 0.25f)) else Modifier)
             .clip(shape).background(if (light) Color.White else Color.White.copy(alpha = 0.06f))

@@ -182,6 +182,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     /** Switches the current style between its light and dark look to match the tablet's dark mode. */
     fun followDark(dark: Boolean) {
         val s = com.dele.ascend.ui.OS_STYLES.firstOrNull { it.id == osStyle } ?: return
+        if (s.dark == s.light) return // Novrin has one look, day and night; a theme you picked yourself stays
         val want = if (dark) s.dark else s.light
         if (Sys.theme.id != want) setTheme(want)
     }

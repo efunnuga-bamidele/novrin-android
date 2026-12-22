@@ -81,12 +81,9 @@ fun SettingsScreen(vm: LauncherViewModel, actions: HostActions, onEditName: () -
         Backdrop()
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             // Header: title, subtitle and a round close button (matches My Home).
-            Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 16.dp, top = 16.dp, bottom = 14.dp),
+            Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Settings", color = Sys.Text, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Personalise your Novrin", color = Sys.Dim, fontSize = 13.sp)
-                }
+                Box(Modifier.weight(1f)) { PageHeader(Section.SETTINGS) }
                 Box(Modifier.size(44.dp).clip(CircleShape).background(Sys.Text.copy(alpha = 0.06f)).clickable { onClose() },
                     contentAlignment = Alignment.Center) { AIcon("close", Sys.Dim, 20.dp) }
             }
@@ -126,7 +123,8 @@ private fun SettingsTabBar(active: Int, onPick: (Int) -> Unit) {
         TABS.forEachIndexed { i, name ->
             val on = i == active
             val shape = RoundedCornerShape(16.dp)
-            val fg = if (on) Color.White else Sys.Text
+            val onAccent = if (Sys.deep) Sys.Bg else Color.White
+            val fg = if (on) onAccent else Sys.Text
             Row(
                 Modifier.clip(shape)
                     .background(if (on) Sys.Cyan else Sys.Text.copy(alpha = if (Sys.theme.light) 0.05f else 0.09f))
@@ -134,7 +132,7 @@ private fun SettingsTabBar(active: Int, onPick: (Int) -> Unit) {
                     .clickable { onPick(i) }.padding(horizontal = 15.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                AIcon(icons.getOrElse(i) { "gear" }, if (on) Color.White else Sys.Dim, 18.dp)
+                AIcon(icons.getOrElse(i) { "gear" }, if (on) onAccent else Sys.Dim, 18.dp)
                 Text(name, color = fg, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
             }
         }
@@ -201,9 +199,7 @@ private fun androidx.compose.foundation.layout.FlowRowScope.SettingsTile(icon: S
             .border(1.dp, Sys.Text.copy(alpha = 0.07f), RoundedCornerShape(18.dp))
             .clickable { onClick() }.padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Sys.Cyan.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
-                Text(icon, fontSize = 18.sp)
-            }
+            Symbol(icon, 38.dp, 18)
             Text(label, color = Sys.Text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, lineHeight = 15.sp,
                 overflow = TextOverflow.Ellipsis)
         }
@@ -216,9 +212,7 @@ private fun androidx.compose.foundation.layout.FlowRowScope.SettingsTile(icon: S
             .clickable { onClick() }.padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterVertically),
     ) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Sys.Cyan.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
-            Text(icon, fontSize = 20.sp)
-        }
+        Symbol(icon, 40.dp, 20)
         Text(label, color = Sys.Text, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
@@ -275,9 +269,10 @@ private fun ColumnScope.LookTab(vm: LauncherViewModel) {
     SystemPanel("Match my phone") {
         Text("Use the colours of the wallpaper you set in HyperOS / Poco, like Poco Launcher does.", color = Sys.Dim, fontSize = 13.sp)
         Toggle("Follow my phone's colours", "Changes by itself when you change wallpaper", vm.followPhone) { vm.toggleFollowPhone() }
-        Toggle("Glass finish", "Frosted panels over the Novrin wave · off for plain solid panels", vm.glass) { vm.toggleGlass() }
-        Toggle("Light by day, dark at night", if (vm.darkHours.isBlank()) "Follows the tablet's dark mode" else "On your own schedule below", vm.autoDark) { vm.toggleAutoDark() }
-        if (vm.autoDark) Choices(listOf("" to "Tablet's dark mode", "19-7" to "Dark 19:00–07:00", "20-7" to "Dark 20:00–07:00",
+        Toggle("Glass finish", "Clear glass cards · off for plain solid panels", vm.glass) { vm.toggleGlass() }
+        // Novrin has one look, day and night.
+        if (!Sys.deep) Toggle("Light by day, dark at night", if (vm.darkHours.isBlank()) "Follows the tablet's dark mode" else "On your own schedule below", vm.autoDark) { vm.toggleAutoDark() }
+        if (vm.autoDark && !Sys.deep) Choices(listOf("" to "Tablet's dark mode", "19-7" to "Dark 19:00–07:00", "20-7" to "Dark 20:00–07:00",
             "21-6" to "Dark 21:00–06:00", "22-7" to "Dark 22:00–07:00"), vm.darkHours) { vm.pickDarkHours(it) }
         Toggle("Standby while charging", "Clock, next event and smart home after a minute idle on charge", vm.standby) { vm.toggleStandby() }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

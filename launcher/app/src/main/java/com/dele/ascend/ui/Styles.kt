@@ -65,8 +65,8 @@ data class OsStyle(
 )
 
 val OS_STYLES = listOf(
-    OsStyle("Aevora", "Novrin", "Signature look", "Frosted glass and side menu · light by day, dark glass at night",
-        "aevora_dark", "aevora_light", "SQUIRCLE", "ORIGINAL", "SANS", "AEVORA", 56, "SLIDE", "NOTIFY"),
+    OsStyle("Aevora", "Novrin", "Signature look", "Deep colours, clear glass and emblems, like Novrin on the Mac",
+        Themes.NOVRIN_ID, Themes.NOVRIN_ID, "SQUIRCLE", "ORIGINAL", "SANS", "AEVORA", 56, "SLIDE", "NOTIFY"),
     OsStyle("IOS", "iPhone", "Inspired by iOS", "iPhone colours and squircle icons, with glass",
         "ios_dark", "ios_light", "SQUIRCLE", "ORIGINAL", "SANS", "AEVORA", 60, "SLIDE", "SEARCH"),
     OsStyle("IPAD", "iPad", "Inspired by iPadOS", "iPad colours, roomy icons and glass",

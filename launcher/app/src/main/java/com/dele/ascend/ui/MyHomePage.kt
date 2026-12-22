@@ -114,7 +114,7 @@ fun MyHomePage(vm: LauncherViewModel, onSockets: () -> Unit) {
 private fun HomeFooter(vm: LauncherViewModel, onSockets: () -> Unit) {
     var leaving by remember { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        GlassButton(if (SmartHome.linked) "Sockets added to Novrin" else "Add sockets without Home Assistant", onClick = onSockets)
+        GlassButton(if (SmartHome.linked) "Sockets added to Novrin" else if (HomeAssistant.linked) "Add other sockets" else "Add sockets without Home Assistant", onClick = onSockets)
         if (HomeAssistant.linked) GlassButton("Disconnect Home Assistant") { leaving = true }
     }
     Spacer(Modifier.height(8.dp))
@@ -155,9 +155,9 @@ private fun HomeRooms(vm: LauncherViewModel) {
     val rooms = ha.rooms
     val shown = rooms.filter { it.name == room }.ifEmpty { rooms }
     val lights = shown.flatMap { it.entities }.filter { it.startsWith("light.") && ha.entities[it]?.isOn == true }
-    val on = rooms.sumOf { r -> r.entities.count { it.startsWith("light.") && ha.entities[it]?.isOn == true } }
+    val on = rooms.sumOf { r -> r.entities.count { (it.startsWith("light.") || it.startsWith("switch.")) && ha.entities[it]?.isOn == true } }
     PageHeader(Section.MY_HOME, when (ha.status) {
-        Status.LIVE -> if (rooms.isEmpty()) "Connected" else if (on == 0) "All lights are off" else if (on == 1) "1 light is on" else "$on lights are on"
+        Status.LIVE -> if (rooms.isEmpty()) "Connected" else if (on == 0) "Everything is off" else if (on == 1) "1 thing is on" else "$on things are on"
         Status.CONNECTING -> "Connecting to your home…"
         else -> "Not connected"
     }) {
@@ -192,7 +192,9 @@ private fun HomeRooms(vm: LauncherViewModel) {
         }
     }
     shown.forEach { r ->
-        Text(r.name, color = Sys.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        val unsorted = rooms.size == 1 && r.name == HaModel.OTHER_ROOM
+        Text(if (unsorted) "Your devices" else r.name, color = Sys.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        if (unsorted) Text("To see rooms here, give each device an area in the Home Assistant app.", color = Sys.Dim, fontSize = 14.sp)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val cols = (maxWidth.value / 236f).toInt().coerceIn(1, 5)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

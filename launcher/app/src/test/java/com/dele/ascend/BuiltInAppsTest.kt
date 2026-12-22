@@ -26,4 +26,20 @@ class BuiltInAppsTest {
         assertTrue(File("src/main/AndroidManifest.xml").readText().contains("android:networkSecurityConfig=\"@xml/network_security\""))
         assertTrue(File("src/main/res/xml/network_security.xml").readText().contains("<base-config cleartextTrafficPermitted=\"true\""))
     }
+
+    /** A page can use an element by its id alone, unless the browser already has something of that name: then it silently gets that instead. */
+    @Test fun `no toolkit page mistakes a browser function for one of its own fields`() {
+        val taken = setOf("find", "name", "status", "print", "stop", "open", "close", "top", "parent", "self", "length", "event", "history", "screen",
+            "origin", "external", "focus", "blur", "scroll", "location", "performance", "frames", "alert", "confirm", "prompt", "fetch", "menubar", "toolbar")
+        val pages = File("src/main/assets/steam").walkTopDown().filter { it.extension == "html" }.toList()
+        assertTrue(pages.isNotEmpty())
+        val wrong = pages.flatMap { page ->
+            val text = page.readText()
+            Regex("""\bid=["'](\w+)["']""").findAll(text).map { it.groupValues[1] }.filter { it in taken }.distinct()
+                .filter { id -> !Regex("""\b(const|let|var)\b[^;\n]*\b$id\s*=""").containsMatchIn(text) }
+                .filter { id -> Regex("""(?<![\w.$'"#-])$id\.(value|innerHTML|textContent|oninput|onchange|onclick|checked|style)\b""").containsMatchIn(text) }
+                .map { "${page.name}: $it" }
+        }
+        assertEquals(emptyList<String>(), wrong)
+    }
 }

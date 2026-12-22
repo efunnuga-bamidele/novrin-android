@@ -80,11 +80,17 @@ class HaAuth(private val http: OkHttpClient) {
     }
 }
 
+/** The device moved to a network that isn't your home's, so the sign-in was not sent. */
+class OtherNetwork : Exception()
+
 /** Something answered, but not the way Home Assistant does. */
 class NotHomeAssistant(val code: Int) : Exception("HTTP $code")
 
-/** One live connection to Home Assistant. Everything it hears is passed to [Listener], in order, on OkHttp's thread. */
-class HaClient(private val http: OkHttpClient, private val base: String, private val access: String, private val listener: Listener) {
+/**
+ * One live connection to Home Assistant. Everything it hears is passed to [Listener], in order, on OkHttp's thread.
+ * [access] is only asked for once the other side has introduced itself the way Home Assistant does, so nothing else gets the sign-in.
+ */
+class HaClient(private val http: OkHttpClient, private val base: String, private val access: () -> String, private val listener: Listener) {
     interface Listener {
         fun onStates(states: List<HaEntity>)
         fun onChanged(id: String, entity: HaEntity?)
@@ -129,7 +135,7 @@ class HaClient(private val http: OkHttpClient, private val base: String, private
 
     private fun handle(ws: WebSocket, m: JSONObject) {
         when (m.optString("type")) {
-            "auth_required" -> ws.send(JSONObject().put("type", "auth").put("access_token", access).toString())
+            "auth_required" -> { val key = access(); if (!over.get()) ws.send(JSONObject().put("type", "auth").put("access_token", key).toString()) }
             "auth_invalid" -> end(HaSignInException("Home Assistant didn't accept the sign-in. Please sign in again."))
             "auth_ok" -> begin()
             "event" -> m.optJSONObject("event")?.optJSONObject("data")?.let { d ->

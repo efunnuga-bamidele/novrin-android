@@ -38,7 +38,7 @@ class HaClientTest {
     private fun connect(pretend: Pretend): Pair<HaClient, Heard> {
         server.enqueue(MockResponse().withWebSocketUpgrade(pretend))
         val heard = Heard()
-        return HaClient(http, base, "good", heard).also { it.connect() } to heard
+        return HaClient(http, base, { "good" }, heard).also { it.connect() } to heard
     }
 
     @Test fun `reads every state and room, then follows changes`() {
@@ -100,7 +100,7 @@ class HaClientTest {
     @Test fun `something else at the address is named as such`() {
         server.enqueue(MockResponse().setResponseCode(200).setBody("a printer"))
         val heard = Heard()
-        HaClient(http, base, "good", heard).connect()
+        HaClient(http, base, { "good" }, heard).connect()
         assertTrue(haProblem(heard.next() as Throwable, base).contains("isn't Home Assistant"))
         assertTrue(haProblem(UnknownHostException(), "http://home.local:8123").startsWith("Can't find home.local:8123"))
     }

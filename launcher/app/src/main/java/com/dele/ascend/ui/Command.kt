@@ -359,6 +359,7 @@ val HUBS = listOf(
     Hub("finance", "💷", "Finance", "Savings goal · Banking\nCalculator"),
     Hub("command", "▦", "Command Centre", "Split screen · Edge panel\nAppearance · Layout"),
     Hub("pen", "✎", "Pen & Notes", "Pen Pad · Sketch · Handwriting\nNotes apps"),
+    Hub("smart", "🏠", "My Home", "Rooms · Lights · Heating\nHome Assistant · Sockets"),
 )
 
 @Composable

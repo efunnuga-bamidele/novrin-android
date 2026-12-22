@@ -6,12 +6,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import java.net.SocketTimeoutException
@@ -20,7 +18,9 @@ import java.net.SocketTimeoutException
  * Stays connected to Home Assistant and holds the live picture of the home.
  * Everything here happens on [scope]'s one thread (the main thread in the app).
  */
-class HaLink(private val scope: CoroutineScope, private val http: OkHttpClient, private val waits: List<Long> = listOf(2_000, 5_000, 10_000, 30_000, 60_000)) {
+class HaLink(private val scope: CoroutineScope, private val http: OkHttpClient, private val waits: List<Long> = listOf(2_000, 5_000, 10_000, 30_000, 60_000),
+             /** False on a network where this sign-in must not be used. Asked before every use, from any thread. */
+             private val atHome: (HaSignIn) -> Boolean = { true }) {
     enum class Status { NOT_SET_UP, CONNECTING, LIVE, UNREACHABLE, OTHER_NETWORK, SIGN_IN }
 
     var status by mutableStateOf(Status.NOT_SET_UP); private set
@@ -39,7 +39,7 @@ class HaLink(private val scope: CoroutineScope, private val http: OkHttpClient, 
     private val nudge = Channel<Unit>(Channel.CONFLATED)
 
     /** Uses [s] from now on. */
-    fun use(s: HaSignIn, allowed: Boolean = true) { forget(); signIn = s; start(allowed) }
+    fun use(s: HaSignIn) { forget(); signIn = s; start() }
 
     fun forget() {
         stop()
@@ -47,10 +47,10 @@ class HaLink(private val scope: CoroutineScope, private val http: OkHttpClient, 
         status = Status.NOT_SET_UP
     }
 
-    /** Connects, or tries again at once when it is waiting to. [allowed] is false on a network that isn't your home's. */
-    fun start(allowed: Boolean = true) {
+    /** Connects, or tries again at once when it is waiting to. */
+    fun start() {
         val s = signIn ?: return
-        if (!allowed) { stop(); problem = ""; status = Status.OTHER_NETWORK; return }
+        if (!atHome(s)) { stop(); problem = ""; status = Status.OTHER_NETWORK; return }
         if (loop?.isActive == true) { nudge.trySend(Unit); return }
         if (status == Status.SIGN_IN) return
         status = Status.CONNECTING
@@ -75,7 +75,10 @@ class HaLink(private val scope: CoroutineScope, private val http: OkHttpClient, 
             var patience: Job? = null
             var mine: HaClient? = null
             val reason: Throwable = try {
-                val access = if (s.refresh) withContext(Dispatchers.IO) { auth.refresh(s.base, s.secret).access } else s.secret
+                val access = {
+                    if (!atHome(s)) throw OtherNetwork()
+                    if (s.refresh) auth.refresh(s.base, s.secret).access else s.secret
+                }
                 patience = scope.launch { delay(25_000); if (!wasLive) ended.trySend(SocketTimeoutException()) }
                 mine = HaClient(http, s.base, access, object : HaClient.Listener {
                     override fun onStates(states: List<HaEntity>) = post {
@@ -100,6 +103,7 @@ class HaLink(private val scope: CoroutineScope, private val http: OkHttpClient, 
                 patience?.cancel(); mine?.close()
                 if (current === me) { client = null; current = null }
             }
+            if (reason is OtherNetwork || !atHome(s)) { problem = ""; status = Status.OTHER_NETWORK; return }
             problem = haProblem(reason, s.base)
             if (reason is HaSignInException) { status = Status.SIGN_IN; return }
             status = Status.UNREACHABLE

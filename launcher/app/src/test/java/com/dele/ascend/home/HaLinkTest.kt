@@ -25,7 +25,8 @@ class HaLinkTest {
     private val scope = CoroutineScope(SupervisorJob() + thread.asCoroutineDispatcher())
     private val http = HaAuth.http()
     private val server = MockWebServer()
-    private val link = on { HaLink(scope, http, listOf(50)) }
+    @Volatile private var home = true
+    private val link = on { HaLink(scope, http, listOf(50)) { home } }
 
     private fun <T> on(f: () -> T): T = thread.submit(Callable { f() }).get(5, TimeUnit.SECONDS)
     private fun wait(what: String, test: () -> Boolean) {
@@ -65,11 +66,66 @@ class HaLinkTest {
         assertEquals("worked", answers.poll(5, TimeUnit.SECONDS))
     }
 
+    /** Holds the first sign-in back until [slow], then answers it with [late]. Everything else works. */
+    private fun holdFirst(slow: CountDownLatch, asked: AtomicInteger, late: MockResponse) {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.path != "/auth/token") return MockResponse().withWebSocketUpgrade(Pretend())
+                if (asked.incrementAndGet() == 1) { slow.await(5, TimeUnit.SECONDS); return late }
+                return MockResponse().setBody("""{"access_token":"good","expires_in":1800}""")
+            }
+        }
+    }
+
+    @Test fun `an old attempt that is refused late changes nothing`() {
+        val slow = CountDownLatch(1); val asked = AtomicInteger()
+        holdFirst(slow, asked, MockResponse().setResponseCode(400))
+        on { link.use(HaSignIn(base(), "R", true)) }
+        wait("first attempt is under way") { asked.get() == 1 }
+        on { link.stop(); link.start() }
+        wait("live") { link.status == Status.LIVE }
+        slow.countDown(); Thread.sleep(300)
+        assertEquals(Status.LIVE, on { link.status })
+    }
+
+    @Test fun `after disconnecting, a late failure doesn't bring it back`() {
+        val slow = CountDownLatch(1); val asked = AtomicInteger()
+        holdFirst(slow, asked, MockResponse().setResponseCode(500))
+        on { link.use(HaSignIn(base(), "R", true)) }
+        wait("first attempt is under way") { asked.get() == 1 }
+        on { link.forget() }
+        slow.countDown(); Thread.sleep(300)
+        assertEquals(Status.NOT_SET_UP, on { link.status })
+    }
+
     @Test fun `nothing is sent on a network that isn't home`() {
-        on { link.use(HaSignIn(base(), "good", false)); link.start(allowed = false) }
+        home = false
+        on { link.use(HaSignIn(base(), "good", false)) }
         Thread.sleep(200)
         assertEquals(Status.OTHER_NETWORK, on { link.status })
         assertEquals(0, server.requestCount)
+    }
+
+    @Test fun `moving to another network stops it, coming home starts it`() {
+        val first = Pretend()
+        server.enqueue(MockResponse().withWebSocketUpgrade(first)); server.enqueue(MockResponse().withWebSocketUpgrade(Pretend()))
+        on { link.use(HaSignIn(base(), "good", false)) }
+        wait("live") { link.status == Status.LIVE }
+        home = false
+        first.socket!!.close(1001, "wi-fi changed")
+        wait("noticed") { link.status == Status.OTHER_NETWORK }
+        Thread.sleep(200)
+        assertEquals(1, server.requestCount)
+        home = true
+        on { link.start() }
+        wait("live again") { link.status == Status.LIVE }
+    }
+
+    @Test fun `something that doesn't act like Home Assistant never gets the sign-in`() {
+        server.dispatcher = object : Dispatcher() { override fun dispatch(request: RecordedRequest) = MockResponse().setBody("router login") }
+        on { link.use(HaSignIn(base(), "R", true)) }
+        wait("refused") { link.status == Status.UNREACHABLE }
+        repeat(server.requestCount) { assertEquals("/api/websocket", server.takeRequest().path) }
     }
 
     @Test fun `a question must be answered before anything is sent`() {

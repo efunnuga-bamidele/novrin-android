@@ -2,7 +2,10 @@ package com.dele.ascend.home
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import androidx.compose.runtime.getValue
@@ -24,7 +27,7 @@ object HomeAssistant {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val http by lazy { HaAuth.http() }
     private val auth by lazy { HaAuth(http) }
-    private val link by lazy { HaLink(scope, http) }
+    private val link by lazy { HaLink(scope, http, atHome = ::atHome) }
     private var app: Context? = null
     private var store: HaStore? = null
     private var signIn: HaSignIn? = null
@@ -47,22 +50,48 @@ object HomeAssistant {
         app = ctx.applicationContext
         leaving?.cancel()
         val s = store ?: HaStore(ctx).also { store = it }
-        if (signIn == null) s.load()?.let { signIn = it; address = it.base; link.use(it, allowed = atHome(it)) }
+        if (signIn == null) s.load()?.let { signIn = it; address = it.base; link.use(it) }
         else retry()
+        watch(ctx.applicationContext)
     }
 
     /** Another app is in front: let go after a minute, so the tablet can rest. */
     fun onHidden() {
         leaving?.cancel()
-        leaving = scope.launch { delay(60_000); link.stop() }
+        leaving = scope.launch { delay(60_000); unwatch(); link.stop() }
+    }
+
+    /** The Wi-Fi came, went or changed: connect, or let go. */
+    private val changes = object : ConnectivityManager.NetworkCallback() {
+        override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) = look()
+        override fun onLost(network: Network) = look()
+        private fun look() { scope.launch { onNetwork = networkNow().isNotEmpty(); if (watching) link.start() } }
+    }
+    private var watching = false
+    /** On Wi-Fi or a cable. */
+    var onNetwork by mutableStateOf(false); private set
+
+    private fun watch(ctx: Context) {
+        onNetwork = networkNow().isNotEmpty()
+        if (watching) return
+        watching = runCatching {
+            ctx.getSystemService(ConnectivityManager::class.java).registerNetworkCallback(NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(), changes)
+        }.isSuccess
+    }
+
+    private fun unwatch() {
+        if (!watching) return
+        watching = false
+        runCatching { app?.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(changes) }
     }
 
     /** Try again now, instead of waiting for the next try. */
-    fun retry() { signIn?.let { link.start(allowed = atHome(it)) } }
+    fun retry() = link.start()
 
     /** You said this network is fine too: remember it and connect. */
     fun trustThisNetwork() {
-        val s = signIn?.copy(network = networkNow()) ?: return
+        val here = networkNow().ifEmpty { return }
+        val s = signIn?.copy(network = here) ?: return
         signIn = s
         scope.launch { withContext(Dispatchers.IO) { store?.save(s) }; link.use(s) }
     }

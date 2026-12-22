@@ -146,7 +146,13 @@ fun AscendApp(vm: LauncherViewModel, actions: HostActions) {
     var splitPick by remember { mutableStateOf(false) }
     // On the Novrin layout every hub is a page beside the menu; the other layouts keep their pop-ups.
     val pages = vm.homeLayout == "AEVORA"
-    val goTo: (Int) -> Unit = { p -> if (pages) hub = ""; scope.launch { pager.animateScrollToPage(p) } }
+    val goTo: (Int) -> Unit = { p ->
+        // Behind a section page the pager isn't on screen: jump. An animation would use its size from before the
+        // tablet was turned, and stop halfway between two pages.
+        val hidden = pages && hub.isNotEmpty()
+        if (pages) hub = ""
+        scope.launch { if (hidden) pager.scrollToPage(p) else pager.animateScrollToPage(p) }
+    }
     val current = Section.ofHub(hub) ?: if (pages && hub == "sockets") Section.MY_HOME else when (pager.currentPage) { PAGE_HOME -> Section.HOME; PAGE_SEARCH -> Section.SEARCH; else -> Section.APPS }
     Sys.homeSection = current
     val pick: (Section) -> Unit = { s ->
@@ -164,9 +170,10 @@ fun AscendApp(vm: LauncherViewModel, actions: HostActions) {
         query = ""; selected = null; folder = null; pickFor = null; showControl = false; managePlaces = false; ask = ""; renaming = null
         wantSearch = false
         vm.arranging = false
+        val hidden = pages && hub.isNotEmpty()
         hub = ""; splitPick = false; vm.slider = ""
         if (vm.homeSignal > 0) vm.slide++
-        pager.animateScrollToPage(PAGE_HOME)
+        if (hidden) pager.scrollToPage(PAGE_HOME) else pager.animateScrollToPage(PAGE_HOME)
     }
     // Home Sockets' "Send to Aevora" (or the standby button) asks for the Smart home page.
     LaunchedEffect(com.dele.ascend.SmartHome.openRequested) {

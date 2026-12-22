@@ -169,10 +169,11 @@ private fun HomeRooms(vm: LauncherViewModel) {
         GlassButton("Try again now", bright = true) { ha.retry() }
     }
     if (ha.status == Status.OTHER_NETWORK) Column(Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(18.dp), strong = true).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("This isn't the network you signed in on", color = Color(0xFFFFC857), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        Text("To keep your sign-in safe, Novrin only connects to ${short(ha.address)} on your home network. If you are at home and only your router changed, connect here.",
+        Text(if (ha.onNetwork) "This isn't the network you signed in on" else "You are not on Wi-Fi", color = Color(0xFFFFC857), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text("To keep your sign-in safe, Novrin only connects to ${short(ha.address)} on your home network." +
+            if (ha.onNetwork) " If you are at home and only your router changed, connect here." else " It connects by itself when you are back on it.",
             color = Sys.Text, fontSize = 15.sp, lineHeight = 21.sp)
-        GlassButton("I'm at home, connect") { ha.trustThisNetwork() }
+        if (ha.onNetwork) GlassButton("I'm at home, connect") { ha.trustThisNetwork() }
     }
     if (rooms.isEmpty()) {
         if (ha.live) Text("Home Assistant has no lights, switches or other devices to show yet.", color = Sys.Dim, fontSize = 15.sp)

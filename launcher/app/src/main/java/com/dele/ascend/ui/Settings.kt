@@ -511,6 +511,10 @@ private fun ColumnScope.HomeTab(vm: LauncherViewModel, actions: HostActions, onE
         ActionLine("Mode: ${nice(vm.modeOverride)}  ›") { vm.cycleMode() }
         Text("Auto switches to Work mode on weekdays 7am–6pm.", color = Sys.Dim, fontSize = 12.sp)
     }
+    SystemPanel("My Home") {
+        ActionLine("Rooms, lights and heating  ›") { com.dele.ascend.SmartHome.openRequested = true; onClose() }
+        Text("Connect Home Assistant, or manage the connection.", color = Sys.Dim, fontSize = 12.sp)
+    }
     SystemPanel("Home layout") {
         Choices(HOME_LAYOUTS, vm.homeLayout) { vm.chooseLayout(it) }
         Text("Each layout has its own clock at the top. Classic shows a greeting and the clock widget instead.",

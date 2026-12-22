@@ -69,7 +69,7 @@ object HaModel {
     /** Covers that only let light in or out. Anything else might be a way into the house. */
     private val SOFT_COVERS = setOf("blind", "curtain", "shade", "shutter", "awning")
     /** Matched inside words too ("Frontdoor"). Asking once too often is fine; not asking is not. */
-    private val WAY_IN = Regex("(?<!\\bin)(?<!\\bout)door|gate|garage|(?<!\\bc)(?<!\\bb)lock|alarm|disarm|latch|bolt|entry", RegexOption.IGNORE_CASE)
+    private val WAY_IN = Regex("(?<!\\bin)(?<!\\bout)door|gate|garage|(?<!\\bc)(?<!\\bb)lock|alarm|disarm|latch|bolt|entry|entrance", RegexOption.IGNORE_CASE)
 
     fun shown(e: HaEntity): Boolean = when (e.domain) {
         "sensor" -> e.kind in SENSORS

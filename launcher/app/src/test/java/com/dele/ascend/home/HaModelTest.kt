@@ -48,7 +48,7 @@ class HaModelTest {
     }
 
     @Test fun `names written as one word are recognised, clocks and outdoor lights are not`() {
-        listOf("Frontdoor", "Garage2", "Doorlock", "Gate_relay", "Side entry").forEach { assertNotNull(it, HaModel.tap(e("switch.x", "off", """{"friendly_name":"$it"}"""))!!.question) }
+        listOf("Frontdoor", "Garage2", "Doorlock", "Gate_relay", "Side entry", "Main entrance").forEach { assertNotNull(it, HaModel.tap(e("switch.x", "off", """{"friendly_name":"$it"}"""))!!.question) }
         listOf("Alarm clock").forEach { assertNotNull(it, HaModel.tap(e("switch.x", "off", """{"friendly_name":"$it"}"""))!!.question) }
         listOf("Clock", "Outdoor heater", "Indoor fan", "Kettle").forEach { assertNull(it, HaModel.tap(e("switch.x", "off", """{"friendly_name":"$it"}"""))!!.question) }
     }
